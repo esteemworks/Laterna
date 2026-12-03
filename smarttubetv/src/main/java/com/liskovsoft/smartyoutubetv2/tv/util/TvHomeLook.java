@@ -114,11 +114,15 @@ public final class TvHomeLook {
             int start = besideRail ? c.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_start) : dp(c, 20);
             clipToGlass(rows, start);
             shelfGlass(rows, start);
-            rows.setPaddingRelative(rows.getPaddingStart() + dp(c, 36), rows.getPaddingTop(), rows.getPaddingEnd(), rows.getPaddingBottom());
-            if (!besideRail && rows instanceof androidx.recyclerview.widget.RecyclerView) {
-                // Leanback's rows keep their own margin inside; without the rail the shelf moves left, and the rows
-                // with it, so cards and titles stand as far in from the glass's edge as on every other screen.
-                final float shift = -(c.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_start) - start + dp(c, 20));
+            // Leanback keeps a margin of its own inside every row (lb_browse_padding_start, 56dp) before the heading
+            // and the first card. As in the design, both stand 28dp in from the glass's edge: the list starts that much
+            // further left, under the glass's edge, which clips what scrolls past it (clipToGlass).
+            int inner = c.getResources().getDimensionPixelSize(R.dimen.lb_browse_padding_start);
+            int lead = start + dp(c, GRID_MARGIN_DP) - inner;
+            rows.setPaddingRelative(Math.max(0, lead), rows.getPaddingTop(), rows.getPaddingEnd(), rows.getPaddingBottom());
+            if (lead < 0 && rows instanceof androidx.recyclerview.widget.RecyclerView) {
+                // Without the rail the shelf starts so close to the screen's edge that the rest is a shift of the rows.
+                final float shift = lead;
                 ((androidx.recyclerview.widget.RecyclerView) rows).addOnChildAttachStateChangeListener(
                         new androidx.recyclerview.widget.RecyclerView.OnChildAttachStateChangeListener() {
                             @Override
