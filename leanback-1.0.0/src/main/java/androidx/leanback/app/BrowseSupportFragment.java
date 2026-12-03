@@ -1371,8 +1371,18 @@ public class BrowseSupportFragment extends BaseSupportFragment {
         });
     }
 
+    private boolean mHeadersOverlay;
+
+    /**
+     * Laterna: the list opens over the page as a menu; the page stays as it is without the list, its title and its
+     * rows' headings included.
+     */
+    public void setHeadersOverlay(boolean overlay) {
+        mHeadersOverlay = overlay;
+    }
+
     void updateTitleViewVisibility() {
-        if (!mShowingHeaders) {
+        if (!mShowingHeaders || mHeadersOverlay) {
             boolean showTitleView;
             if (mIsPageRow && mMainFragmentAdapter != null) {
                 // page fragment case:
@@ -1466,10 +1476,10 @@ public class BrowseSupportFragment extends BaseSupportFragment {
         MarginLayoutParams params = (MarginLayoutParams) mScaleFrameLayout.getLayoutParams();
         params.setMarginStart(!expand ? mContainerListMarginStart : 0);
         mScaleFrameLayout.setLayoutParams(params);
-        mMainFragmentAdapter.setExpand(expand);
+        mMainFragmentAdapter.setExpand(expand || mHeadersOverlay);
 
         setMainFragmentAlignment();
-        final float scaleFactor = !expand
+        final float scaleFactor = !expand && !mHeadersOverlay
                 && mMainFragmentScaleEnabled
                 && mMainFragmentAdapter.isScalingEnabled() ? mScaleFactor : 1;
         mScaleFrameLayout.setLayoutScaleY(scaleFactor);
@@ -1694,7 +1704,7 @@ public class BrowseSupportFragment extends BaseSupportFragment {
     }
 
     private void onExpandTransitionStart(boolean expand, final Runnable callback) {
-        if (expand) {
+        if (expand || mHeadersOverlay) {
             callback.run();
             return;
         }

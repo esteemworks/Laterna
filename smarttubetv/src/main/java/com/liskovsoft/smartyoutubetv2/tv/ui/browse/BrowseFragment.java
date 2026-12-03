@@ -39,6 +39,7 @@ import com.liskovsoft.smartyoutubetv2.tv.ui.browse.dialog.ErrorDialogFragment;
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.headers.ExtendedHeadersSupportFragment;
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.misc.ProgressBarManager;
 import com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook;
+import com.liskovsoft.smartyoutubetv2.tv.util.TvHomeMenu;
 import com.liskovsoft.smartyoutubetv2.tv.util.TvHomeRail;
 
 import java.util.HashMap;
@@ -63,6 +64,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(null);
+        TvHomeMenu.noShift(this);
 
         if (getContext() == null) {
             return;
@@ -104,9 +106,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
             setBrowseTransitionListener(new BrowseTransitionListener() {
                 @Override
                 public void onHeadersTransitionStart(boolean withHeaders) {
-                    if (withHeaders) {
-                        mTvHomeRail.hide(getTitleView());
-                    }
+                    TvHomeMenu.transition(BrowseFragment.this, withHeaders, getTitleView());
                 }
 
                 @Override
@@ -123,6 +123,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
     private void updateTvHome() {
         if (mTvHomeRail != null && mSectionRowAdapter != null) {
             mTvHomeRail.update(mSectionRowAdapter, getSelectedPosition(), isShowingHeaders(), getTitleView());
+            TvHomeMenu.settle(getHeadersSupportFragment(), isShowingHeaders());
         }
     }
 

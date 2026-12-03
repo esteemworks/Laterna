@@ -1020,17 +1020,8 @@ public final class TvHomeLook {
         if (view == null || !isOn(view.getContext())) {
             return;
         }
-        Context context = view.getContext();
-        // A menu over the screen: milkier glass, a light from above, the deepest shadow (launcher, menus).
-        float radius = TvHomeGlass.px(context, 44);
-        view.setBackground(TvHomeGlass.glass(view, radius, TvHomeGlass.GLASS_MENU, true,
-                TvHomeGlass.SoftShadow.floating(context, radius), dp(context, 20), dp(context, 20), dp(context, 14), dp(context, 20)));
-        VerticalGridView list = headers.getVerticalGridView();
-        if (list != null) {
-            list.setVerticalSpacing(dp(context, 1));
-            markCurrent(list);
-            list.setPadding(dp(context, 14), dp(context, 12), dp(context, 12), dp(context, 12));
-        }
+        // The list is the rail and grows into the menu (TvHomeMenu).
+        TvHomeMenu.panel(headers);
     }
 
     /** Which section is open, for the mark in the section list. */
@@ -1057,6 +1048,7 @@ public final class TvHomeLook {
             label.setTypeface(TvHomeGlass.text(context, 700, 30));
             label.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 30));
         }
+        TvHomeMenu.headerItem(view);
         view.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override
             public void onViewAttachedToWindow(View v) {
@@ -1077,6 +1069,9 @@ public final class TvHomeLook {
     public static void headerLevel(View view, float level) {
         if (view.getBackground() instanceof TvHomeGlass.FocusPlate) {
             view.getBackground().setAlpha(Math.round(255 * level));
+        }
+        if (TvHomeMenu.isCurrent(view)) {
+            view.setAlpha(1f);
         }
     }
 
@@ -1119,7 +1114,8 @@ public final class TvHomeLook {
         if (section == null) {
             return;
         }
-        section.animate().translationX(aside ? dp(section.getContext(), 236) : 0).alpha(aside ? 0.55f : 1f)
+        // Right of the open glass (TvHomeMenu: 40 + 400, then 40 of room), dimmed.
+        section.animate().translationX(aside ? TvHomeGlass.px(section.getContext(), 300) : 0).alpha(aside ? 0.55f : 1f)
                 .setDuration(TvHomeGlass.ms(section.getContext(), TvHomeGlass.GLIDE)).setInterpolator(TvHomeGlass.EASE_OUT).start();
     }
 

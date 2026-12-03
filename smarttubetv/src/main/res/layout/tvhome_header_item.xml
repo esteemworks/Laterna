@@ -1,25 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- An entry of the section list in the TV Home look: outline icon, label, focus plate. Same ids as icon_header_item. -->
+<!-- An entry of the section list in the TV Home look: the icon as a tile of 58 px, the label beside it, focus plate.
+     Closed, the list shows the tiles alone as the rail; open, the labels fade in (TvHomeMenu). Same ids as icon_header_item. -->
 <androidx.leanback.widget.NonOverlappingLinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="31dp"
+    android:layout_height="29dp"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingStart="10dp"
-    android:paddingEnd="10dp">
+    android:clipChildren="false">
 
     <ImageView
         android:id="@+id/header_icon"
-        android:layout_width="16dp"
-        android:layout_height="16dp"
+        android:layout_width="29dp"
+        android:layout_height="29dp"
+        android:padding="7dp"
+        android:scaleType="fitCenter"
         android:contentDescription="@string/header_icon" />
 
     <com.liskovsoft.smartyoutubetv2.tv.ui.widgets.marqueetextviewcompat.HeaderMarqueeTextViewCompat
         android:id="@+id/header_label"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="11dp"
+        android:layout_marginStart="9dp"
+        android:layout_marginEnd="10dp"
         android:singleLine="true"
         android:maxWidth="150sp"
         android:marqueeRepeatLimit="marquee_forever"

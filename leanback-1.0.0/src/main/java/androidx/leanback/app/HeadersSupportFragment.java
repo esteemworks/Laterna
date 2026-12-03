@@ -186,13 +186,21 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
         if (listView != null) {
             getView().setVisibility(mHeadersGone ? View.GONE : View.VISIBLE);
             if (!mHeadersGone) {
-                if (mHeadersEnabled) {
+                if (mHeadersEnabled || mChildrenAlwaysVisible) {
                     listView.setChildrenVisibility(View.VISIBLE);
                 } else {
                     listView.setChildrenVisibility(View.INVISIBLE);
                 }
             }
         }
+    }
+
+    private boolean mChildrenAlwaysVisible;
+
+    /** Laterna: the closed list stays on screen as a rail of icons, its entries visible. */
+    public void setChildrenAlwaysVisible(boolean visible) {
+        mChildrenAlwaysVisible = visible;
+        updateListViewVisibility();
     }
 
     void setHeadersEnabled(boolean enabled) {
