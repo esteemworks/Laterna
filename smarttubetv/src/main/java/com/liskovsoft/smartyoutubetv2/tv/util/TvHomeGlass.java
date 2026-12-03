@@ -138,13 +138,41 @@ public final class TvHomeGlass {
     // ----- the blurred picture behind the glass (Wallpaper.blur, frosted) -----
 
     private static Bitmap sBlurred;
+    private static int sBlurredOf;
+
+    /**
+     * The dune scene for this hour, as the launcher's fixed dark mode picks it (Look.kt, Sun and the phase of a fixed
+     * mode): evening light in the hours after sunrise and after sunset, the night picture by day and at night. The
+     * place is the middle of Germany, as on the launcher.
+     */
+    public static int backdrop() {
+        java.util.Calendar now = java.util.Calendar.getInstance();
+        int day = now.get(java.util.Calendar.DAY_OF_YEAR);
+        double offset = now.getTimeZone().getOffset(now.getTimeInMillis()) / 60000.0;
+        double b = 2 * Math.PI * (day - 81) / 364.0;
+        double equationOfTime = 9.87 * Math.sin(2 * b) - 7.53 * Math.cos(b) - 1.5 * Math.sin(b);
+        double declination = Math.toRadians(-23.44) * Math.cos(2 * Math.PI / 365.0 * (day + 10));
+        double latitude = Math.toRadians(51.2);
+        double cosHour = (Math.sin(Math.toRadians(-0.833)) - Math.sin(latitude) * Math.sin(declination))
+                / (Math.cos(latitude) * Math.cos(declination));
+        double halfDay = Math.toDegrees(Math.acos(Math.max(-1.0, Math.min(1.0, cosHour)))) * 4;
+        double noon = 720 - 4 * 10.4 - equationOfTime + offset;
+        int rise = (int) Math.round(noon - halfDay);
+        int set = (int) Math.round(noon + halfDay);
+        int minute = now.get(java.util.Calendar.HOUR_OF_DAY) * 60 + now.get(java.util.Calendar.MINUTE);
+        boolean morning = minute >= rise && minute < Math.min(rise + 150, set);
+        boolean evening = minute >= set && minute < set + 150;
+        return morning || evening ? R.drawable.tvhome_backdrop : R.drawable.tvhome_backdrop_night;
+    }
 
     /** A small, strongly blurred copy of the scene. Scaled up with filtering it reads as a wide blur. */
     public static Bitmap blurred(Context context) {
-        if (sBlurred == null) {
+        int scene = backdrop();
+        if (sBlurred == null || sBlurredOf != scene) {
+            sBlurredOf = scene;
             BitmapFactory.Options options = new BitmapFactory.Options();
             options.inSampleSize = 4;
-            Bitmap source = BitmapFactory.decodeResource(context.getResources(), R.drawable.tvhome_backdrop, options);
+            Bitmap source = BitmapFactory.decodeResource(context.getResources(), scene, options);
             int w = 160;
             int h = Math.max(9, w * source.getHeight() / source.getWidth());
             Bitmap small = Bitmap.createScaledBitmap(source, w, h, true);

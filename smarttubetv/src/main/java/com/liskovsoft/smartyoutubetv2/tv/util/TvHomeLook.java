@@ -451,6 +451,18 @@ public final class TvHomeLook {
         return true;
     }
 
+    /** The window shows the scene for this hour (TvHomeGlass.backdrop); the theme only knows the evening one. */
+    public static void backdrop(android.app.Activity activity) {
+        if (activity != null && isOn(activity) && activity.getWindow() != null) {
+            activity.getWindow().setBackgroundDrawable(ContextCompat.getDrawable(activity, TvHomeGlass.backdrop()));
+        }
+    }
+
+    /** The background manager's default picture: the scene for this hour. */
+    public static android.graphics.drawable.Drawable backdrop(Context context, android.graphics.drawable.Drawable fallback) {
+        return context != null && isOn(context) ? ContextCompat.getDrawable(context, TvHomeGlass.backdrop()) : fallback;
+    }
+
     public static void playerPanel(View row) {
         if (row == null || !isOn(row.getContext())) {
             return;
