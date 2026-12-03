@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Laterna's page of the settings. -->
+<resources>
+    <string name="laterna_settings" translatable="false">Laterna</string>
+    <string name="laterna_accent">Accent</string>
+    <string name="laterna_backdrop">Background</string>
+    <string name="laterna_backdrop_auto">With the time of day</string>
+    <string name="laterna_backdrop_evening">Evening</string>
+    <string name="laterna_backdrop_night">Night</string>
+    <string name="laterna_motion">Motion</string>
+    <string name="laterna_motion_on">On</string>
+    <string name="laterna_motion_off">Off, everything changes at once</string>
+</resources>

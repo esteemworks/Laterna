@@ -41,6 +41,14 @@ public class AppDataSourceManager {
     public List<SettingsItem> getSettingItems(Context context) {
         List<SettingsItem> settingItems = new ArrayList<>();
 
+        if (context.getPackageName().endsWith(".laterna")) {
+            // Laterna's own page first: its accent, background and motion.
+            settingItems.add(new SettingsItem(
+                    context.getString(R.string.laterna_settings),
+                    () -> com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.LaternaSettingsPresenter.instance(context).show(),
+                    R.drawable.settings_laterna));
+        }
+
         settingItems.add(new SettingsItem(
                 context.getString(R.string.settings_accounts), () -> AccountSettingsPresenter.instance(context).show(), R.drawable.settings_account));
         settingItems.add(new SettingsItem(

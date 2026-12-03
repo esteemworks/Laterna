@@ -52,15 +52,15 @@ public final class TvHomeGlass {
     public static final int GLASS_LINE = 0x24FFFFFF;
     public static final int FOCUS = Color.WHITE;
     /** mix(tone, white, 0.60): where the edge of light lets the light out again, lower right. */
-    public static final int FOCUS_END = 0xFFEC8588;
+    public static int FOCUS_END = 0xFFEC8588;
     public static final int FOCUS_FILL = 0x2EFFFFFF;
     public static final int FOCUS_FILL_END = 0x14FFFFFF;
-    /** alpha(mix(tone, white, 0.78), 0.62): the light a focused tile throws on the glass. */
-    public static final int FOCUS_GLOW = 0x9EE76164;
+    /** The accent itself, as the design's accglow: a focused tile glows in the color it stands in, not in white. */
+    public static int FOCUS_GLOW = 0x99E03438;
     public static final int FOCUS_INNER = 0x59000000;
     public static final int TILE_SHADE = 34;
     /** mix(tone, white, 0.52): the accent for words and marks. */
-    public static final int ACCENT = 0xFFEF9598;
+    public static int ACCENT = 0xFFEF9598;
 
     // ----- motion (Motion.kt) -----
 
@@ -81,7 +81,20 @@ public final class TvHomeGlass {
      * The duration to hand to an animator so that it takes {@code real} ms on this TV. The TV runs its animations at
      * half the time (developer settings, 0.5); a glide written as 160 ms was over after 80 and looked like a jump.
      */
+    /**
+     * The focus and its light in the chosen accent (Laterna's settings). mix() takes the share of its first color: the
+     * ring's end 60 % accent, the words' tone 52 %, the glow the accent itself (Leon: it glows in the color it has).
+     */
+    public static void accent(int color) {
+        FOCUS_END = mix(color, 0xFFFFFFFF, 0.60f) | 0xFF000000;
+        FOCUS_GLOW = (color & 0x00FFFFFF) | 0x99000000;
+        ACCENT = mix(color, 0xFFFFFFFF, 0.52f) | 0xFF000000;
+    }
+
     public static long ms(Context context, int real) {
+        if (!com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.motion()) {
+            return 0; // Laterna's settings: no motion
+        }
         if (sAnimatorScale < 0) {
             sAnimatorScale = Settings.Global.getFloat(context.getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1f);
         }
@@ -162,6 +175,13 @@ public final class TvHomeGlass {
         int minute = now.get(java.util.Calendar.HOUR_OF_DAY) * 60 + now.get(java.util.Calendar.MINUTE);
         boolean morning = minute >= rise && minute < Math.min(rise + 150, set);
         boolean evening = minute >= set && minute < set + 150;
+        String chosen = com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.backdrop();
+        if (com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.BACKDROP_EVENING.equals(chosen)) {
+            return R.drawable.tvhome_backdrop;
+        }
+        if (com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.BACKDROP_NIGHT.equals(chosen)) {
+            return R.drawable.tvhome_backdrop_night;
+        }
         return morning || evening ? R.drawable.tvhome_backdrop : R.drawable.tvhome_backdrop_night;
     }
 
@@ -422,7 +442,8 @@ public final class TvHomeGlass {
 
         /** Around the tile with the focus: light in the color of the accent, wider than the shadow and all around. */
         public static SoftShadow glow(Context c) {
-            return of(px(c, 24), px(c, 26), px(c, 4), Color.alpha(FOCUS_GLOW) / 255f, FOCUS_GLOW | 0xFF000000);
+            // The design's 0 18px 50px: wide, and more below the tile than above it.
+            return of(px(c, 24), px(c, 40), px(c, 14), Color.alpha(FOCUS_GLOW) / 255f, FOCUS_GLOW | 0xFF000000);
         }
 
         /** Under a tile: close and short, the tile lies on the glass. */

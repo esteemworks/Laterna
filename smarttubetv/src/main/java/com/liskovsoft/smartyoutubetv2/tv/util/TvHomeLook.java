@@ -163,8 +163,8 @@ public final class TvHomeLook {
             int disc = TvHomeGlass.pxi(c, 120);
             FrameLayout avatar = new FrameLayout(c);
             GradientDrawable round = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] {
-                    TvHomeGlass.mix(ContextCompat.getColor(c, R.color.tvhome_accent), 0xFFFFFFFF, 0.28f),
-                    ContextCompat.getColor(c, R.color.tvhome_accent)});
+                    TvHomeGlass.mix(accent(c), 0xFFFFFFFF, 0.28f),
+                    accent(c)});
             round.setShape(GradientDrawable.OVAL);
             avatar.setBackground(round);
             avatar.setOutlineProvider(new android.view.ViewOutlineProvider() {
@@ -206,7 +206,7 @@ public final class TvHomeLook {
             subs.setId(R.id.tvhome_channel_subs);
             subs.setTypeface(TvHomeGlass.cut(c, 600, 75, 24));
             subs.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(c, 32));
-            subs.setTextColor(ContextCompat.getColor(c, R.color.tvhome_accent_light));
+            subs.setTextColor(accentLight(c));
             subs.setIncludeFontPadding(false);
             subs.setSingleLine(true);
             LinearLayout.LayoutParams subsParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -415,7 +415,7 @@ public final class TvHomeLook {
         float width = Math.max(1f, progress.width());
         if (!(made instanceof Float) || (Float) made != width) {
             played.setShader(new android.graphics.LinearGradient(progress.left, 0, progress.left + width, 0,
-                    ContextCompat.getColor(c, R.color.tvhome_accent_light), ContextCompat.getColor(c, R.color.tvhome_accent),
+                    accentLight(c), accent(c),
                     android.graphics.Shader.TileMode.CLAMP));
             bar.setTag(R.id.tvhome_seek_shader, width);
         }
@@ -435,7 +435,7 @@ public final class TvHomeLook {
         boolean lit = bar.isFocused();
         float core = TvHomeGlass.px(c, lit ? 15 : 13);
         float ring = TvHomeGlass.px(c, 5);
-        int accent = ContextCompat.getColor(c, R.color.tvhome_accent);
+        int accent = accent(c);
         android.graphics.Paint p = SEEK_PAINT;
         p.setStyle(android.graphics.Paint.Style.FILL);
         p.setShader(null);
@@ -456,7 +456,22 @@ public final class TvHomeLook {
     }
 
     /** The window shows the scene for this hour (TvHomeGlass.backdrop); the theme only knows the evening one. */
+    /** The accent chosen in Laterna's settings, Laterna's red until then. */
+    public static int accent(Context context) {
+        com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.instance(context);
+        return com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.accentColor();
+    }
+
+    /** The accent's light tone, for words on the dark glass. */
+    public static int accentLight(Context context) {
+        return TvHomeGlass.mix(accent(context), 0xFFFFFFFF, 0.52f) | 0xFF000000;
+    }
+
     public static void backdrop(android.app.Activity activity) {
+        if (activity != null) {
+            // Laterna's settings are read once at the start of every screen, before anything is drawn.
+            TvHomeGlass.accent(accent(activity));
+        }
         if (activity != null && isOn(activity) && activity.getWindow() != null) {
             activity.getWindow().setBackgroundDrawable(ContextCompat.getDrawable(activity, TvHomeGlass.backdrop()));
         }
@@ -571,7 +586,7 @@ public final class TvHomeLook {
         // Round buttons as on the launcher's bar: clear discs with an outline symbol, the lit plate on focus.
         // The microphone is the one red disc, as in the design.
         int[][] orbs = {
-                {R.id.lb_search_bar_speech_orb, ContextCompat.getColor(context, R.color.tvhome_accent), 0},
+                {R.id.lb_search_bar_speech_orb, accent(context), 0},
                 {R.id.search_settings_orb, 0x00000000, R.drawable.tvhome_ic_tune},
                 {R.id.lb_search_bar_search_orb, 0x00000000, R.drawable.tvhome_ic_search}};
         for (int[] o : orbs) {
@@ -788,7 +803,7 @@ public final class TvHomeLook {
     /** The round buttons at the top in dark glass; only the focused one lights up in the accent. */
     public static SearchOrbView.Colors orbColors(Context context, int iconColor) {
         return new SearchOrbView.Colors(ContextCompat.getColor(context, R.color.tvhome_orb),
-                ContextCompat.getColor(context, R.color.tvhome_accent), iconColor);
+                accent(context), iconColor);
     }
 
     public static void styleSearch(BrandedSupportFragment browse, Context context) {
@@ -877,7 +892,7 @@ public final class TvHomeLook {
                 glassOrb((SearchOrbView) orbs.getChildAt(i), 0x00000000);
             }
         }
-        glassOrb(account, ContextCompat.getColor(context, R.color.tvhome_accent));
+        glassOrb(account, accent(context));
 
         TextView section = new TextView(context);
         section.setId(R.id.tvhome_section_title);
@@ -1063,7 +1078,7 @@ public final class TvHomeLook {
             text.setSpan(new android.text.style.TypefaceSpan(TvHomeGlass.cut(context, 600, 75, 24)), start, text.length(),
                     Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
-        text.setSpan(new ForegroundColorSpan(ContextCompat.getColor(context, R.color.tvhome_accent_light)), start,
+        text.setSpan(new ForegroundColorSpan(accentLight(context)), start,
                 text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         section.setText(text);
     }
@@ -1134,7 +1149,7 @@ public final class TvHomeLook {
         Context context = list.getContext();
         list.setClipToPadding(false);
         final Paint mark = new Paint(Paint.ANTI_ALIAS_FLAG);
-        mark.setColor(ContextCompat.getColor(context, R.color.tvhome_accent));
+        mark.setColor(accent(context));
         list.addItemDecoration(new androidx.recyclerview.widget.RecyclerView.ItemDecoration() {
             @Override
             public void onDrawOver(@androidx.annotation.NonNull Canvas c, @androidx.annotation.NonNull androidx.recyclerview.widget.RecyclerView parent,
@@ -1257,7 +1272,7 @@ public final class TvHomeLook {
             return second;
         }
         SpannableStringBuilder text = new SpannableStringBuilder(kept.get(0));
-        text.setSpan(new ForegroundColorSpan(ContextCompat.getColor(context, R.color.tvhome_accent_light)), 0, text.length(),
+        text.setSpan(new ForegroundColorSpan(accentLight(context)), 0, text.length(),
                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         if (VERSION.SDK_INT >= 28) {
             text.setSpan(new android.text.style.TypefaceSpan(TvHomeGlass.text(context, 600, 22)), 0, text.length(),
@@ -1317,7 +1332,7 @@ public final class TvHomeLook {
         Context context = badge.getContext();
         boolean plain = color == ContextCompat.getColor(context, R.color.black);
         ((GradientDrawable) badge.getBackground()).setColor(plain ? ContextCompat.getColor(context, R.color.tvhome_badge)
-                : ContextCompat.getColor(context, R.color.tvhome_accent));
+                : accent(context));
         return true;
     }
 
