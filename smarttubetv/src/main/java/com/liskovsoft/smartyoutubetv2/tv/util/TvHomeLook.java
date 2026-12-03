@@ -112,11 +112,13 @@ public final class TvHomeLook {
         if (rows != null && isOn(rows.getContext())) {
             Context c = rows.getContext();
             int start = besideRail ? c.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_start) : dp(c, 20);
-            clipToGlass(rows, start);
             shelfGlass(rows, start);
+            if (rows instanceof ViewGroup) {
+                glassChildren((ViewGroup) rows, rows, start, false);
+            }
             // Leanback keeps a margin of its own inside every row (lb_browse_padding_start, 56dp) before the heading
             // and the first card. As in the design, both stand 28dp in from the glass's edge: the list starts that much
-            // further left, under the glass's edge, which clips what scrolls past it (clipToGlass).
+            // further left, under the glass's edge, where the rows fade out (glassChildren).
             int inner = c.getResources().getDimensionPixelSize(R.dimen.lb_browse_padding_start);
             int lead = start + dp(c, GRID_MARGIN_DP) - inner;
             rows.setPaddingRelative(Math.max(0, lead), rows.getPaddingTop(), rows.getPaddingEnd(), rows.getPaddingBottom());
@@ -326,13 +328,15 @@ public final class TvHomeLook {
         int start = c.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_start);
         int top = c.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_top);
         int end = c.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_end);
-        clipToGlass(grid, start);
         shelfGlass(grid, start);
+        if (grid instanceof ViewGroup) {
+            glassChildren((ViewGroup) grid, grid, start, false);
+        }
         int margin = dp(c, GRID_MARGIN_DP);
         grid.setPaddingRelative(start + margin, top + margin, end + margin, grid.getPaddingBottom());
         if (grid instanceof ViewGroup) {
             ((ViewGroup) grid).setClipToPadding(false);
-            // The ring and glow of a focused tile lie outside it; the glass's edge clips them (clipToGlass).
+            // The ring and glow of a focused tile lie outside it; only the glass's top edge cuts them (glassChildren).
             ((ViewGroup) grid).setClipChildren(false);
         }
         // The shelf spans the screen on every page; a grid narrower than that keeps its columns in the middle.
@@ -651,8 +655,6 @@ public final class TvHomeLook {
         if (list.getTranslationX() != lead) {
             list.setTranslationX(lead);
         }
-        int glassTop = c.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_top);
-        boolean onlyChipsAbove = true;
         ViewGroup rows = (ViewGroup) list;
         float lift = -dp(c, 18); // the suggestions keep a gap above the glass's edge, as in the design
         for (int i = 0; i < rows.getChildCount(); i++) {
@@ -665,22 +667,7 @@ public final class TvHomeLook {
                 row.setTranslationY(0); // a recycled row
             }
         }
-        for (int i = 0; i < rows.getChildCount(); i++) {
-            View row = rows.getChildAt(i);
-            float top = list.getTop() + list.getTranslationY() + row.getTop() + row.getTranslationY();
-            if (top < glassTop - TvHomeGlass.pxi(c, 2) && row.getVisibility() == View.VISIBLE
-                    && row.findViewById(R.id.text_tag_name) == null) {
-                onlyChipsAbove = false;
-                break;
-            }
-        }
-        android.graphics.Rect clip = new android.graphics.Rect(dp(c, 20) + TvHomeGlass.pxi(c, 2),
-                onlyChipsAbove ? 0 : glassTop + TvHomeGlass.pxi(c, 2),
-                results.getWidth() - c.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_end) - TvHomeGlass.pxi(c, 2),
-                results.getHeight());
-        if (!clip.equals(results.getClipBounds())) {
-            results.setClipBounds(clip);
-        }
+        fitToGlass(rows, results, dp(c, 20), true);
     }
 
     private static void hideEmptyHeaders(View view) {
@@ -1403,14 +1390,71 @@ public final class TvHomeLook {
      * Rows end at the edge of their glass: a card scrolled out to the left goes under the edge, not on over the rail
      * and the bare scene. Rows and cards let ring and light out past each card, so this list is what holds them in.
      */
-    static void clipToGlass(View view, int startInset) {
-        view.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
-            Context c = v.getContext();
-            v.setClipBounds(new android.graphics.Rect(startInset + TvHomeGlass.pxi(c, 2),
-                    c.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_top) + TvHomeGlass.pxi(c, 2),
-                    r - l - c.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_end) - TvHomeGlass.pxi(c, 2),
-                    b - t));
+    /**
+     * What lies on a shelf ends at its glass, as on the launcher, while the glass itself, its rounded corners and its
+     * shadow stay whole: each child is cut at the glass's top edge, and a row that runs past the glass at either side
+     * sinks into it over the strip between the text edge and the glass's edge (launcher, Edges). Cutting the whole
+     * view to a rectangle cut the glass's shadow too, and its corners showed square.
+     */
+    static void glassChildren(final ViewGroup list, final View glassHost, final int startInset, final boolean chipsFree) {
+        list.getViewTreeObserver().addOnPreDrawListener(() -> {
+            fitToGlass(list, glassHost, startInset, chipsFree);
+            return true;
         });
+    }
+
+    private static final int[] sAt = new int[2];
+
+    /** [chipsFree]: the suggestions of the search may stand above the glass, as in the design. */
+    static void fitToGlass(ViewGroup list, View host, int startInset, boolean chipsFree) {
+        if (!list.isAttachedToWindow() || host.getWidth() == 0) {
+            return;
+        }
+        Context c = list.getContext();
+        host.getLocationInWindow(sAt);
+        int edge = TvHomeGlass.pxi(c, 2);
+        int glassLeft = sAt[0] + startInset + edge;
+        int glassTop = sAt[1] + c.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_top) + edge;
+        int glassRight = sAt[0] + host.getWidth() - c.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_end) - edge;
+        int keep = TvHomeGlass.pxi(c, 10); // the focus ring of the first card stays whole
+        int fade = dp(c, GRID_MARGIN_DP);
+        for (int i = 0; i < list.getChildCount(); i++) {
+            View child = list.getChildAt(i);
+            boolean free = chipsFree && child.findViewById(R.id.text_tag_name) != null;
+            child.getLocationInWindow(sAt);
+            int cut = glassTop - sAt[1];
+            android.graphics.Rect want = free || cut <= 0 ? null
+                    : new android.graphics.Rect(-child.getWidth(), cut, child.getWidth() * 2, child.getHeight() * 2);
+            android.graphics.Rect has = child.getClipBounds();
+            if (want == null ? has != null : !want.equals(has)) {
+                child.setClipBounds(want);
+            }
+            View content = child.findViewById(R.id.row_content);
+            if (content instanceof androidx.leanback.widget.HorizontalGridView && content.getWidth() > 0) {
+                androidx.leanback.widget.HorizontalGridView row = (androidx.leanback.widget.HorizontalGridView) content;
+                row.getLocationInWindow(sAt);
+                int lowEdge = glassLeft - sAt[0];
+                int lowLength = row.getPaddingLeft() - keep - lowEdge;
+                boolean low = lowEdge > 0 && lowLength > 0;
+                if (row.getFadingLeftEdge() != low) {
+                    row.setFadingLeftEdge(low);
+                }
+                if (low && (row.getFadingLeftEdgeLength() != lowLength || row.getFadingLeftEdgeOffset() != keep)) {
+                    row.setFadingLeftEdgeLength(lowLength);
+                    row.setFadingLeftEdgeOffset(keep);
+                }
+                int highEdge = glassRight - sAt[0];
+                boolean high = highEdge < row.getWidth();
+                int highOffset = highEdge - (row.getWidth() - row.getPaddingRight()) - fade;
+                if (row.getFadingRightEdge() != high) {
+                    row.setFadingRightEdge(high);
+                }
+                if (high && (row.getFadingRightEdgeLength() != fade || row.getFadingRightEdgeOffset() != highOffset)) {
+                    row.setFadingRightEdgeLength(fade);
+                    row.setFadingRightEdgeOffset(highOffset);
+                }
+            }
+        }
     }
 
     /** The shelf of glass behind rows and grids: from right of the rail to the right edge, past the bottom. */
