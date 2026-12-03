@@ -204,7 +204,8 @@ public class VideoCardPresenter extends LongClickPresenter {
     }
 
     protected boolean isCardTextAutoScrollEnabled(Context context) {
-        return MainUIData.instance(context).isCardTextAutoScrollEnabled();
+        // TV Home: captions stay put and end in an ellipsis, as on the launcher.
+        return MainUIData.instance(context).isCardTextAutoScrollEnabled() && !TvHomeLook.isOn(context);
     }
 
     protected int getCardPreviewType(Context context) {

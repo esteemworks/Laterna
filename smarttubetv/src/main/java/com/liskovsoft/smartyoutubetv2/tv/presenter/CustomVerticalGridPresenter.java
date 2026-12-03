@@ -4,6 +4,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import androidx.leanback.widget.VerticalGridPresenter;
+import com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook;
 import com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil;
 
 public class CustomVerticalGridPresenter extends VerticalGridPresenter {
@@ -26,6 +27,8 @@ public class CustomVerticalGridPresenter extends VerticalGridPresenter {
      */
     @Override
     protected ViewHolder createGridViewHolder(ViewGroup parent) {
+        TvHomeLook.styleGrid(this, parent.getContext());
+
         if (mLayoutResId > 0 && mRootResId > 0) {
             View root = LayoutInflater.from(parent.getContext()).inflate(
                     mLayoutResId, parent, false);
@@ -33,6 +36,7 @@ public class CustomVerticalGridPresenter extends VerticalGridPresenter {
         }
 
         ViewHolder viewHolder = super.createGridViewHolder(parent);
+        TvHomeLook.shelfGrid(viewHolder.getGridView());
 
         // Not working!!!
         // Tweaking grid to fix broken UI layout on some devices like Shield

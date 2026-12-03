@@ -81,6 +81,11 @@ public class GridFragmentHelper {
         float cardWidthPx = res.getDimensionPixelSize(cardWidthResId) * cardScale;
         float cardSpacingPx = res.getDimensionPixelSize(R.dimen.grid_item_horizontal_spacing);
 
+        if (com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook.isOn(context)) {
+            // The grid lies on the shelf of glass: its columns fill the glass less its inner margins.
+            return (displayWidthPx - com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook.gridSides(context)) / (cardWidthPx + cardSpacingPx);
+        }
+
         // Get into consideration space from grid sides
         return (displayWidthPx - displayWidthPx * 0.1f * uiScale) / (cardWidthPx + cardSpacingPx);
     }

@@ -85,6 +85,15 @@ public final class TvHomeLook {
         }
     }
 
+    /** Grids as the rows: no zoom, no shadow box, no outline clip; the card's ring is the focus. */
+    public static void styleGrid(androidx.leanback.widget.VerticalGridPresenter grid, Context context) {
+        if (isOn(context)) {
+            Helpers.setField(grid, "mFocusZoomFactor", FocusHighlight.ZOOM_FACTOR_NONE);
+            grid.setShadowEnabled(false);
+            grid.enableChildRoundedCorners(false);
+        }
+    }
+
     /** The line below a card's title (channel, age) in the soft text color of the launcher. */
     public static int softTextColor(Context context, int fallback) {
         return isOn(context) ? ContextCompat.getColor(context, R.color.tvhome_text_soft) : fallback;
@@ -103,6 +112,33 @@ public final class TvHomeLook {
             int end = rows.getPaddingEnd();
             shelfGlass(rows, rows.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_start));
             rows.setPaddingRelative(start + dp(rows.getContext(), 36), rows.getPaddingTop(), end, rows.getPaddingBottom());
+        }
+    }
+
+    /** Inner margin of a grid on its shelf, at the sides and above the first line of cards. */
+    private static final int GRID_MARGIN_DP = 28;
+
+    /** The width a grid on the shelf loses at its sides: the shelf's insets and the inner margins. */
+    public static int gridSides(Context context) {
+        return context.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_start)
+                + context.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_end) + 2 * dp(context, GRID_MARGIN_DP);
+    }
+
+    /** A grid of cards on the shelf of glass, with the same margin all round inside the glass. */
+    public static void shelfGrid(View grid) {
+        if (grid == null || !isOn(grid.getContext())) {
+            return;
+        }
+        Context c = grid.getContext();
+        int start = c.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_start);
+        int top = c.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_top);
+        int end = c.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_end);
+        clipToGlass(grid, start);
+        shelfGlass(grid, start);
+        int margin = dp(c, GRID_MARGIN_DP);
+        grid.setPaddingRelative(start + margin, top + margin, end + margin, grid.getPaddingBottom());
+        if (grid instanceof ViewGroup) {
+            ((ViewGroup) grid).setClipToPadding(false);
         }
     }
 
@@ -611,7 +647,8 @@ public final class TvHomeLook {
         if (text == null || !isOn(text.getContext())) {
             return false;
         }
-        text.setMinLines(1);
+        // Always the same height, focused or not, short or long: cards line up and nothing jumps (launcher, captions).
+        text.setMinLines(lines);
         text.setMaxLines(lines);
         return true;
     }
