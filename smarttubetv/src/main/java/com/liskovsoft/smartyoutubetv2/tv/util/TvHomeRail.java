@@ -92,8 +92,10 @@ public final class TvHomeRail {
             view.setScaleType(ImageView.ScaleType.FIT_CENTER);
             view.setPadding(inset, inset, inset, inset);
             if (i == selected) {
-                view.setBackgroundResource(R.drawable.tvhome_rail_on);
-                view.setElevation(dp(context, 6));
+                // The current section as the launcher's lit point: a tile in the accent over its own soft glow.
+                view.setBackground(railOn(context));
+                mRail.setClipChildren(false);
+                mRail.setClipToPadding(false);
             } else {
                 view.setAlpha(SOFT_ALPHA);
             }
@@ -112,5 +114,37 @@ public final class TvHomeRail {
 
     private static int dp(Context context, int value) {
         return Math.round(value * context.getResources().getDisplayMetrics().density);
+    }
+
+    private static android.graphics.drawable.Drawable railOn(Context context) {
+        // The launcher's focus glow, drawn small enough for a tile of the rail (the large one skips small shapes).
+        final TvHomeGlass.SoftShadow glow = new TvHomeGlass.SoftShadow(TvHomeGlass.px(context, 12), TvHomeGlass.px(context, 18),
+                TvHomeGlass.px(context, 3), 0.7f, TvHomeGlass.FOCUS_GLOW | 0xFF000000);
+        final android.graphics.Paint fill = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        fill.setColor(androidx.core.content.ContextCompat.getColor(context, R.color.tvhome_accent));
+        final float radius = TvHomeGlass.px(context, 20);
+        return new android.graphics.drawable.Drawable() {
+            @Override
+            public void draw(@androidx.annotation.NonNull android.graphics.Canvas canvas) {
+                android.graphics.Rect b = getBounds();
+                glow.draw(canvas, b.left, b.top, b.right, b.bottom, 1f);
+                canvas.drawRoundRect(b.left, b.top, b.right, b.bottom, radius, radius, fill);
+            }
+
+            @Override
+            public void setAlpha(int alpha) {
+                fill.setAlpha(alpha);
+            }
+
+            @Override
+            public void setColorFilter(@androidx.annotation.Nullable android.graphics.ColorFilter filter) {
+                fill.setColorFilter(filter);
+            }
+
+            @Override
+            public int getOpacity() {
+                return android.graphics.PixelFormat.TRANSLUCENT;
+            }
+        };
     }
 }
