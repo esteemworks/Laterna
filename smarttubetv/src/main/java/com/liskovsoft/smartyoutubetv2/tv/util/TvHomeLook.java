@@ -1228,7 +1228,13 @@ public final class TvHomeLook {
         // Not a GradientDrawable: SearchOrbView then leaves the color alone when the focus moves.
         disc.setBackground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] {plain, plate}));
         disc.setOutlineProvider(null);
-        View.OnFocusChangeListener before = orb.getOnFocusChangeListener();
+        // Set up again (SmartTube renews its orbs now and then), the orb keeps its own listener, not a chain of ours.
+        Object kept = orb.getTag(R.id.tvhome_orb_focus);
+        View.OnFocusChangeListener before = kept instanceof View.OnFocusChangeListener
+                ? (View.OnFocusChangeListener) kept : orb.getOnFocusChangeListener();
+        if (before != null) {
+            orb.setTag(R.id.tvhome_orb_focus, before);
+        }
         orb.setOnFocusChangeListener((v, has) -> {
             if (before != null) {
                 before.onFocusChange(v, has);
@@ -1272,7 +1278,7 @@ public final class TvHomeLook {
                 && ((View) searchOrb.getParent()).getId() == R.id.tvhome_search_disc) {
             View inner = searchOrb.findViewById(R.id.search_orb);
             if (inner != null && inner.getLayoutParams() != null
-                    && inner.getLayoutParams().width != TvHomeGlass.pxi(searchOrb.getContext(), 56)) {
+                    && inner.getLayoutParams().width != TvHomeGlass.pxi(searchOrb.getContext(), 72)) {
                 glassOrb((SearchOrbView) searchOrb, 0x00000000);
             } else if (inner != null && inner.getLayoutParams() != null && inner.getWidth() > 0
                     && inner.getWidth() != inner.getLayoutParams().width) {
@@ -1403,6 +1409,12 @@ public final class TvHomeLook {
         VerticalGridView list = headers.getVerticalGridView();
         if (list != null && isOn(list.getContext())) {
             list.setWindowAlignment(VerticalGridView.WINDOW_ALIGN_BOTH_EDGE);
+            // Leanback keeps the focused entry at a line near the top, so the list rolls at once; this line lies low,
+            // and the list rolls only once the focus nears its end.
+            list.setItemAlignmentOffset(0);
+            list.setItemAlignmentOffsetPercent(50f);
+            list.setWindowAlignmentOffset(0);
+            list.setWindowAlignmentOffsetPercent(80f);
         }
     }
 

@@ -52,6 +52,8 @@ public final class TvHomeMenu {
     /** The gap that sets Home and Settings apart, a fine line in its middle. */
     private static final int GAP = 16;
     private static final int PAD = 14;
+    /** Between the account and Home: more than between two sections (Leon). */
+    private static final int ACCOUNT_GAP = 32;
     private static final PathInterpolator CURVE = new PathInterpolator(0.4f, 0f, 0.2f, 1f);
 
     private TvHomeMenu() {
@@ -190,7 +192,7 @@ public final class TvHomeMenu {
         list.setLayoutParams(params);
         int side = px(c, (CLOSED - TILE) / 2);
         // Room at the top for the account and a gap below it (Leon: a real gap, no line).
-        list.setPadding(side, px(c, PAD + TILE + GAP), side, px(c, PAD));
+        list.setPadding(side, px(c, PAD + TILE + ACCOUNT_GAP), side, px(c, PAD));
         list.setClipToPadding(false);
         list.setClipChildren(false);
         list.setWindowAlignment(VerticalGridView.WINDOW_ALIGN_BOTH_EDGE);
@@ -199,8 +201,13 @@ public final class TvHomeMenu {
             fit(list);
             // Rows that scroll up end below the account instead of sliding under it; sideways the marks and plates
             // keep drawing past the list's edges.
-            int w = list.getWidth();
-            list.setClipBounds(new android.graphics.Rect(-w, list.getPaddingTop() - px(c, 8), 2 * w, list.getHeight()));
+            clip(list);
+        });
+        list.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override
+            public void onScrolled(@NonNull RecyclerView view, int dx, int dy) {
+                clip(list);
+            }
         });
         list.addOnChildViewHolderSelectedListener(new OnChildViewHolderSelectedListener() {
             @Override
@@ -222,6 +229,21 @@ public final class TvHomeMenu {
         apply(root, 0f, false);
         sRoot = new java.lang.ref.WeakReference<>(root);
         adopt();
+    }
+
+    /**
+     * Rows that roll up end below the account instead of sliding under it. At rest Home's tile keeps 8 above it for its
+     * glow; rolled, the edge lies right at the list's top, so no sliver of a hidden entry shows.
+     */
+    private static void clip(VerticalGridView list) {
+        int w = list.getWidth();
+        View first = list.getChildCount() > 0 ? list.getLayoutManager().findViewByPosition(0) : null;
+        boolean rest = first != null && first.getTop() >= list.getPaddingTop() - 1;
+        int top = list.getPaddingTop() - (rest ? px(list.getContext(), 8) : 0);
+        android.graphics.Rect had = list.getClipBounds();
+        if (had == null || had.top != top || had.right != 2 * w || had.bottom != list.getHeight()) {
+            list.setClipBounds(new android.graphics.Rect(-w, top, 2 * w, list.getHeight()));
+        }
     }
 
     /** An entry: the tile's glow may lie outside it, the frame Leanback puts around it spans the list. */
@@ -261,8 +283,49 @@ public final class TvHomeMenu {
         }
         HeadersSupportFragment headers = browse.getHeadersSupportFragment();
         if (headers != null && headers.getView() != null) {
+            VerticalGridView list = headers.getVerticalGridView();
+            if (!open && list != null) {
+                // Left without OK: the list's focus goes back to the section that is shown.
+                int active = active(list);
+                if (active >= 0 && list.getSelectedPosition() != active) {
+                    headers.setSelectedPosition(active, false);
+                }
+            }
             animate(headers.getView(), open);
         }
+    }
+
+    /**
+     * OK on a section: it becomes the one shown. True if that is another than [shown], which the caller then opens;
+     * the focus alone no longer switches the page (BrowseFragment).
+     */
+    public static boolean choose(@Nullable HeadersSupportFragment headers, int position, int shown) {
+        VerticalGridView list = headers != null ? headers.getVerticalGridView() : null;
+        if (list == null || !TvHomeLook.isOn(list.getContext())) {
+            return false;
+        }
+        list.setTag(R.id.tvhome_active, position);
+        markCurrent(list);
+        return position != shown;
+    }
+
+    /** The section that is shown, after every switch, also one made by the app itself. */
+    public static void shown(@Nullable HeadersSupportFragment headers, int position) {
+        VerticalGridView list = headers != null ? headers.getVerticalGridView() : null;
+        if (list == null || position < 0) {
+            return;
+        }
+        list.setTag(R.id.tvhome_active, position);
+        markCurrent(list);
+    }
+
+    /** The section shown on the page, which is not always the one the focus is on. */
+    static int active(RecyclerView list) {
+        Object at = list.getTag(R.id.tvhome_active);
+        if (at instanceof Integer) {
+            return (Integer) at;
+        }
+        return list instanceof VerticalGridView ? ((VerticalGridView) list).getSelectedPosition() : -1;
     }
 
     /** After a switch, or when the screen comes back: the glass as the list is, without a motion. */
@@ -398,8 +461,53 @@ public final class TvHomeMenu {
      * plate alone frames the entry. It alone stays at full strength.
      */
     static void markCurrent(VerticalGridView list) {
-        int current = list.getSelectedPosition();
-        int tile = Math.round(255 * (1f - (list.getParent() instanceof View ? openness((View) list.getParent()) : 0f)));
+        morphTo(list, list.getSelectedPosition() == active(list) ? 1f : 0f);
+        paint(list);
+    }
+
+    /**
+     * How far the shown section's tile has turned into the bar left of it: as far as the list is open, while the focus
+     * is on that section. With the focus elsewhere the tile stays, so the shown section is always marked.
+     */
+    private static float bar(RecyclerView list) {
+        float f = list.getParent() instanceof View ? openness((View) list.getParent()) : 0f;
+        Object m = list.getTag(R.id.tvhome_morph);
+        return f * (m instanceof Float ? (Float) m : 1f);
+    }
+
+    /** The focus comes to the shown section or leaves it: the tile glides into the bar or back, on the launcher's curve. */
+    private static void morphTo(VerticalGridView list, float target) {
+        Object had = list.getTag(R.id.tvhome_morph_target);
+        if (had instanceof Float && (Float) had == target) {
+            return;
+        }
+        list.setTag(R.id.tvhome_morph_target, target);
+        Object running = list.getTag(R.id.tvhome_morph_anim);
+        if (running instanceof ValueAnimator) {
+            ((ValueAnimator) running).cancel();
+        }
+        Object now = list.getTag(R.id.tvhome_morph);
+        float from = now instanceof Float ? (Float) now : target;
+        Context c = list.getContext();
+        boolean open = list.getParent() instanceof View && openness((View) list.getParent()) > 0f;
+        if (!open || from == target || !TvHomeGlass.motion(c)) {
+            list.setTag(R.id.tvhome_morph, target);
+            return;
+        }
+        ValueAnimator anim = ValueAnimator.ofFloat(from, target);
+        anim.setDuration(Math.round(TvHomeGlass.ms(c, 240) * Math.abs(target - from)));
+        anim.setInterpolator(CURVE);
+        anim.addUpdateListener(a -> {
+            list.setTag(R.id.tvhome_morph, (Float) a.getAnimatedValue());
+            paint(list);
+        });
+        list.setTag(R.id.tvhome_morph_anim, anim);
+        anim.start();
+    }
+
+    private static void paint(VerticalGridView list) {
+        int current = active(list);
+        int tile = Math.round(255 * (1f - bar(list)));
         for (int i = 0; i < list.getChildCount(); i++) {
             View child = list.getChildAt(i);
             ImageView icon = child.findViewById(R.id.header_icon);
@@ -419,6 +527,7 @@ public final class TvHomeMenu {
                 entry.setAlpha(1f);
             }
         }
+        list.invalidate();
     }
 
     /** Whether the entry is current, for the strength of its row (IconHeaderItemPresenter dims the others). */
@@ -478,6 +587,8 @@ public final class TvHomeMenu {
         private final float mMarkWidth;
         private final float mMarkHeight;
         private final float mMarkGap;
+        private final float mTileRadius;
+        private final float[] mAt = new float[2];
         private final int mGap;
         private final float mInset;
         private final float mThick;
@@ -488,6 +599,7 @@ public final class TvHomeMenu {
             mMarkWidth = TvHomeGlass.px(c, 6);
             mMarkHeight = TvHomeGlass.px(c, 24);
             mMarkGap = TvHomeGlass.px(c, 8);
+            mTileRadius = TvHomeGlass.px(c, 20);
             mGap = px(c, GAP);
             mInset = TvHomeGlass.px(c, 8);
             mThick = TvHomeGlass.px(c, 2);
@@ -520,27 +632,61 @@ public final class TvHomeMenu {
                 float r = parent.getWidth() - parent.getPaddingRight() - mInset;
                 canvas.drawRoundRect(l, y - mThick / 2, r, y + mThick / 2, mThick / 2, mThick / 2, mLine);
             }
+            piece(canvas, parent);
         }
 
-        /** Open, the current section has the design's bar in the accent at its left; it fades in as the tile fades out. */
-        @Override
-        public void onDrawOver(@NonNull Canvas canvas, @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {
-            float f = parent.getParent() instanceof View ? openness((View) parent.getParent()) : 0f;
-            if (f <= 0f || !(parent instanceof VerticalGridView)) {
+        /**
+         * The shown section's mark on its way from the tile behind the symbol to the bar left of the entry: one shape
+         * of the accent that shrinks and slides, under the entry, while the tile itself fades.
+         */
+        private void piece(Canvas canvas, RecyclerView parent) {
+            float b = bar(parent);
+            if (b <= 0f) {
                 return;
             }
-            int current = ((VerticalGridView) parent).getSelectedPosition();
+            int active = active(parent);
             for (int i = 0; i < parent.getChildCount(); i++) {
                 View child = parent.getChildAt(i);
-                if (parent.getChildAdapterPosition(child) != current) {
+                if (parent.getChildAdapterPosition(child) != active) {
                     continue;
                 }
-                mMark.setAlpha(Math.round(255 * f));
-                float x = child.getLeft() - mMarkGap;
+                View icon = child.findViewById(R.id.header_icon);
+                if (icon == null) {
+                    return;
+                }
+                offset(icon, parent, mAt);
+                float l0 = mAt[0];
+                float t0 = mAt[1];
+                float r0 = l0 + icon.getWidth();
+                float b0 = t0 + icon.getHeight();
+                float x = child.getLeft() + child.getTranslationX() - mMarkGap;
                 float y = (child.getTop() + child.getBottom()) / 2f + child.getTranslationY();
-                canvas.drawRoundRect(x - mMarkWidth, y - mMarkHeight / 2, x, y + mMarkHeight / 2, mMarkWidth / 2, mMarkWidth / 2, mMark);
+                float l1 = x - mMarkWidth;
+                float t1 = y - mMarkHeight / 2;
+                float b1 = y + mMarkHeight / 2;
+                float radius = mTileRadius + (mMarkWidth / 2 - mTileRadius) * b;
+                mMark.setAlpha(255);
+                canvas.drawRoundRect(l0 + (l1 - l0) * b, t0 + (t1 - t0) * b, r0 + (x - r0) * b, b0 + (b1 - b0) * b,
+                        radius, radius, mMark);
+                return;
             }
         }
+
+    }
+
+    /** Where [view] lies in [ancestor], moves included. */
+    private static void offset(View view, View ancestor, float[] out) {
+        float x = 0;
+        float y = 0;
+        View at = view;
+        while (at != null && at != ancestor) {
+            x += at.getLeft() + at.getTranslationX();
+            y += at.getTop() + at.getTranslationY();
+            ViewParent parent = at.getParent();
+            at = parent instanceof View ? (View) parent : null;
+        }
+        out[0] = x;
+        out[1] = y;
     }
 
     private static int px(Context c, int designPx) {

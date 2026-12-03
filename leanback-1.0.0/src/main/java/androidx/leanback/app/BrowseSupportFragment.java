@@ -722,6 +722,12 @@ public class BrowseSupportFragment extends BaseSupportFragment {
     boolean mHeadersBackStackEnabled = true;
     String mWithHeadersBackStackName;
     boolean mShowingHeaders = true;
+    // MOD: switch the page only when a header is clicked, not while the focus walks the headers
+    private boolean mHeaderSelectionDeferred;
+
+    public void setHeaderSelectionDeferred(boolean deferred) {
+        mHeaderSelectionDeferred = deferred;
+    }
     boolean mCanShowHeaders = true;
     private int mContainerListMarginStart;
     private int mContainerListAlignTop;
@@ -1546,7 +1552,7 @@ public class BrowseSupportFragment extends BaseSupportFragment {
             if (DEBUG) Log.v(TAG, "header selected position " + position);
             // Layout of Headers Fragment in hidden state may triggers the onRowSelected and
             // reset to 0. Skip in that case.
-            if (mShowingHeaders) {
+            if (mShowingHeaders && !mHeaderSelectionDeferred) {
                 onRowSelected(position);
             }
         }

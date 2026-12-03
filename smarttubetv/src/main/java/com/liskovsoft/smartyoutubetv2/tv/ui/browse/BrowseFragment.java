@@ -124,6 +124,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
     private void updateTvHome() {
         if (mTvHomeRail != null && mSectionRowAdapter != null) {
             mTvHomeRail.update(mSectionRowAdapter, getSelectedPosition(), isShowingHeaders(), getTitleView());
+            TvHomeMenu.shown(getHeadersSupportFragment(), getSelectedPosition());
             TvHomeMenu.settle(getHeadersSupportFragment(), isShowingHeaders());
         }
     }
@@ -133,6 +134,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         super.onActivityCreated(savedInstanceState);
 
         setupEventListeners();
+        setHeaderSelectionDeferred(TvHomeLook.isOn(getContext())); // TV Home: the page switches on OK only
 
         prepareEntranceTransition();
 
@@ -157,7 +159,11 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
                     long headerId = row.getHeaderItem().getId();
                     int newPosition = indexOf(headerId);
 
-                    if (getHeadersSupportFragment().getSelectedPosition() != newPosition) {
+                    if (TvHomeMenu.choose(getHeadersSupportFragment(), newPosition, getSelectedPosition())) {
+                        mFocusOnContent = true; // TV Home: OK opens the section the focus is on, the focus goes into it
+                        setSelectedPosition(newPosition, false);
+                        startHeadersTransitionSafe(false);
+                    } else if (getHeadersSupportFragment().getSelectedPosition() != newPosition) {
                         // touch screen support
                         getHeadersSupportFragment().setSelectedPosition(newPosition);
                     } else {
