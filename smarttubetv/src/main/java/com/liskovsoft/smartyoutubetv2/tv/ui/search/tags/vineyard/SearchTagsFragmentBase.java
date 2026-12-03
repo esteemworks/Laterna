@@ -63,6 +63,7 @@ public abstract class SearchTagsFragmentBase extends SearchSupportFragment
         mProgressBarManager = new ProgressBarManager();
         mResultsPresenter = new CustomListRowPresenter();
         mResultsPresenter.enableChildRoundedCorners(getMainUIData().isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS));
+        com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook.styleRows(mResultsPresenter, getContext());
         mResultsAdapter = new ArrayObjectAdapter(mResultsPresenter);
         mTagsPresenter = new TagPresenter();
         mSearchTagsAdapter = new TagAdapter(getContext(), mTagsPresenter, "");

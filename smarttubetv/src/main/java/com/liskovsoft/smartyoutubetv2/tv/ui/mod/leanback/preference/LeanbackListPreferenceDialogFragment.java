@@ -210,6 +210,7 @@ public class LeanbackListPreferenceDialogFragment extends LeanbackPreferenceDial
             parent.removeView(verticalGridView);
         }
 
+        com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook.preferencePanel(view);
         return view;
     }
 

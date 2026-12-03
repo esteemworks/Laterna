@@ -22,7 +22,11 @@ import androidx.core.content.ContextCompat;
 import androidx.core.content.res.ResourcesCompat;
 import androidx.leanback.app.BrandedSupportFragment;
 import androidx.leanback.app.HeadersSupportFragment;
+import androidx.leanback.widget.SearchBar;
+import androidx.leanback.widget.SpeechOrbView;
 import androidx.leanback.widget.VerticalGridView;
+import com.liskovsoft.sharedutils.helpers.Helpers;
+import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.vineyard.TagCardView;
 import androidx.leanback.widget.SearchOrbView;
 import androidx.leanback.widget.ImageCardView;
 import androidx.leanback.widget.ListRowPresenter;
@@ -89,6 +93,119 @@ public final class TvHomeLook {
         int bottom = row.getPaddingBottom();
         row.setBackgroundResource(R.drawable.tvhome_player_panel);
         row.setPaddingRelative(start, top + dp(row.getContext(), 22), end, bottom + dp(row.getContext(), 14));
+    }
+
+    /**
+     * Search field as a pill of glass with white, bold text; its buttons in glass like the ones on the home screen.
+     * SearchBar keeps its text colors in final fields and sets them again on every focus change, so they are replaced.
+     */
+    public static void styleSearchBar(SearchBar bar) {
+        if (bar == null || !isOn(bar.getContext())) {
+            return;
+        }
+        Context context = bar.getContext();
+        int text = ContextCompat.getColor(context, R.color.tvhome_text);
+        int soft = ContextCompat.getColor(context, R.color.tvhome_text_soft);
+        View field = bar.findViewById(R.id.lb_search_bar_items);
+        if (field != null) {
+            field.setBackgroundResource(R.drawable.tvhome_search_field);
+        }
+        Helpers.setField(bar, "mTextColor", text);
+        Helpers.setField(bar, "mTextColorSpeechMode", text);
+        Helpers.setField(bar, "mTextHintColor", soft);
+        Helpers.setField(bar, "mTextHintColorSpeechMode", soft);
+        TextView editor = bar.findViewById(R.id.lb_search_text_editor);
+        if (editor != null) {
+            editor.setTextColor(text);
+            editor.setHintTextColor(soft);
+            editor.setTypeface(Typeface.create(ResourcesCompat.getFont(context, R.font.bricolage_grotesque), Typeface.BOLD));
+        }
+        SearchOrbView.Colors glass = orbColors(context, text);
+        for (int id : new int[] {R.id.search_settings_orb, R.id.lb_search_bar_search_orb}) {
+            View orb = bar.findViewById(id);
+            if (orb instanceof SearchOrbView) {
+                ((SearchOrbView) orb).setOrbColors(glass);
+            }
+        }
+        View speech = bar.findViewById(R.id.lb_search_bar_speech_orb);
+        if (speech instanceof SpeechOrbView) {
+            ((SpeechOrbView) speech).setNotListeningOrbColors(glass);
+        }
+    }
+
+    /** The search results on a shelf of glass, below the suggestions. Paddings stay as Leanback set them. */
+    public static void searchShelf(View results) {
+        if (results == null || !isOn(results.getContext())) {
+            return;
+        }
+        int start = results.getPaddingStart();
+        int top = results.getPaddingTop();
+        int end = results.getPaddingEnd();
+        int bottom = results.getPaddingBottom();
+        results.setBackgroundResource(R.drawable.tvhome_shelf_wide);
+        results.setPaddingRelative(start, top, end, bottom);
+    }
+
+    /** A search suggestion as a pill of glass, focused on a light plate with a ring. False while the look is off. */
+    public static boolean chip(TagCardView chip, boolean selected) {
+        if (!isOn(chip.getContext())) {
+            return false;
+        }
+        chip.setBackgroundResource(R.drawable.tvhome_chip); // a selector: the focus follows the selected state
+        int h = dp(chip.getContext(), 8);
+        chip.setPadding(h, dp(chip.getContext(), 2), h, dp(chip.getContext(), 2));
+        chip.setTextColor(ContextCompat.getColor(chip.getContext(), R.color.tvhome_text));
+        return true;
+    }
+
+    /**
+     * A settings dialog as a floating panel of glass: no colored title bar, the title in the launcher's font, rows with
+     * a light plate and a ring on focus, as in the design (Settings).
+     */
+    public static void preferencePanel(@Nullable View view) {
+        if (view == null || !isOn(view.getContext())) {
+            return;
+        }
+        Context context = view.getContext();
+        View frame = view.findViewById(R.id.main_frame);
+        (frame != null ? frame : view).setBackgroundResource(R.drawable.tvhome_pref_panel);
+        View titleBox = view.findViewById(R.id.decor_title_container);
+        if (titleBox != null) {
+            titleBox.setBackgroundColor(ContextCompat.getColor(context, R.color.tvhome_clear));
+            titleBox.setElevation(0);
+        }
+        View title = view.findViewById(R.id.decor_title);
+        if (title instanceof TextView) {
+            ((TextView) title).setTypeface(Typeface.create(ResourcesCompat.getFont(context, R.font.bricolage_grotesque),
+                    Typeface.BOLD));
+            ((TextView) title).setTextColor(ContextCompat.getColor(context, R.color.tvhome_text));
+        }
+        for (int id : new int[] {android.R.id.list, R.id.list}) {
+            View list = view.findViewById(id);
+            if (list instanceof VerticalGridView) {
+                Typeface font = ResourcesCompat.getFont(context, R.font.bricolage_grotesque);
+                ((VerticalGridView) list).setOnChildLaidOutListener((parent, child, position, itemId) -> {
+                    child.setBackgroundResource(R.drawable.tvhome_pref_item);
+                    for (int textId : new int[] {android.R.id.title, android.R.id.summary}) {
+                        View text = child.findViewById(textId);
+                        if (text instanceof TextView) {
+                            ((TextView) text).setTypeface(font);
+                        }
+                    }
+                });
+            }
+        }
+    }
+
+    /** The dialog's outer container stays clear, so only the panel of glass shows, without the old slab behind it. */
+    public static void preferenceContainer(@Nullable View parent) {
+        View container = parent != null ? parent.findViewById(R.id.settings_preference_fragment_container) : null;
+        if (container == null || !isOn(container.getContext())) {
+            return;
+        }
+        container.setBackgroundColor(ContextCompat.getColor(container.getContext(), R.color.tvhome_clear));
+        container.setOutlineProvider(ViewOutlineProvider.BACKGROUND);
+        container.setElevation(0);
     }
 
     /** The round buttons at the top in dark glass; only the focused one lights up in the accent. */

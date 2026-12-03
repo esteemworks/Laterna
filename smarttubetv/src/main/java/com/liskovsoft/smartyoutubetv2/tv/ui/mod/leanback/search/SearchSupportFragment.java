@@ -417,6 +417,9 @@ public class SearchSupportFragment extends Fragment {
 
         // End MOD
 
+        com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook.styleSearchBar(mSearchBar);
+        com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook.searchShelf(root.findViewById(R.id.lb_results_frame));
+
         readArguments(getArguments());
         if (null != mBadgeDrawable) {
             setBadgeDrawable(mBadgeDrawable);

@@ -1,5 +1,6 @@
 package com.liskovsoft.smartyoutubetv2.tv.presenter.vineyard;
 
+import com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook;
 import android.os.Build.VERSION;
 import android.view.ViewGroup;
 
@@ -32,16 +33,20 @@ public class TagPresenter extends LongClickPresenter {
         TagCardView cardView = new TagCardView(parent.getContext()) {
             @Override
             public void setSelected(boolean selected) {
-                updateCardBackgroundColor(this, selected);
-                updateCardTextColor(this, selected);
+                if (!TvHomeLook.chip(this, selected)) {
+                    updateCardBackgroundColor(this, selected);
+                    updateCardTextColor(this, selected);
+                }
                 super.setSelected(selected);
             }
         };
 
         cardView.setFocusable(true);
         cardView.setFocusableInTouchMode(true);
-        updateCardBackgroundColor(cardView, false);
-        updateCardTextColor(cardView, false);
+        if (!TvHomeLook.chip(cardView, false)) {
+            updateCardBackgroundColor(cardView, false);
+            updateCardTextColor(cardView, false);
+        }
         //if (VERSION.SDK_INT >= 23 && MainUIData.instance(parent.getContext()).isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS)) {
         //    cardView.setForeground(ContextCompat.getDrawable(parent.getContext(), R.drawable.lb_card_outline));
         //}

@@ -40,6 +40,8 @@ public final class TvHomeRail {
         rail.setBackgroundResource(R.drawable.tvhome_rail);
         rail.setFocusable(false);
         rail.setVisibility(View.INVISIBLE);
+        // Above the cards: focused cards and settings tiles carry an elevation of their own.
+        rail.setElevation(dp(context, 16));
         int edge = dp(context, 20);
         rail.setPadding(0, dp(context, 12), 0, dp(context, 12));
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(

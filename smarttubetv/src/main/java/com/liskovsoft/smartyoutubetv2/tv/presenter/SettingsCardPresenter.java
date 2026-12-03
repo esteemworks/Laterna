@@ -1,5 +1,6 @@
 package com.liskovsoft.smartyoutubetv2.tv.presenter;
 
+import com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.os.Build.VERSION;
@@ -35,9 +36,19 @@ public class SettingsCardPresenter extends Presenter {
         mSelectedTextColor =
                 ContextCompat.getColor(context, R.color.card_selected_text_grey);
 
+        if (TvHomeLook.isOn(context)) {
+            // TV Home: the tile shows the focus (plate and ring), the label stays white on clear.
+            mSelectedBackgroundColor = mDefaultBackgroundColor;
+            mDefaultTextColor = ContextCompat.getColor(context, R.color.tvhome_text);
+            mSelectedTextColor = mDefaultTextColor;
+        }
+
         @SuppressLint("InflateParams")
         View container = LayoutInflater.from(context).inflate(R.layout.settings_card, null);
         container.setBackgroundColor(mDefaultBackgroundColor);
+        if (TvHomeLook.isOn(context)) {
+            container.setBackgroundResource(R.drawable.tvhome_tile);
+        }
         //if (VERSION.SDK_INT >= 23 && MainUIData.instance(context).isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS)) {
         //    container.setForeground(ContextCompat.getDrawable(context, R.drawable.lb_card_outline));
         //}
