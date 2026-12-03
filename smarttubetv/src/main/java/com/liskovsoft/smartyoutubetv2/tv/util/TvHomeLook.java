@@ -1153,8 +1153,8 @@ public final class TvHomeLook {
         }
         TextView title = card.findViewById(R.id.title_text);
         if (title != null) {
-            title.setTypeface(TvHomeGlass.text(context, 600, 26));
-            title.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 26));
+            title.setTypeface(TvHomeGlass.text(context, 700, 27));
+            title.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 27));
             title.setIncludeFontPadding(false);
             title.setFallbackLineSpacing(false);
             ViewGroup.LayoutParams params = title.getLayoutParams();
@@ -1166,10 +1166,12 @@ public final class TvHomeLook {
         }
         TextView content = card.findViewById(R.id.content_text);
         if (content != null) {
-            content.setTypeface(TvHomeGlass.text(context, 450, 24));
-            content.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 24));
+            content.setTypeface(TvHomeGlass.text(context, 450, 22));
+            content.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 22));
             content.setIncludeFontPadding(false);
             content.setFallbackLineSpacing(false);
+            // The channel on a line of its own, the facts on the next.
+            content.setLineSpacing(TvHomeGlass.px(context, 6), 1f);
         }
     }
 
@@ -1180,8 +1182,41 @@ public final class TvHomeLook {
         }
         // In a row a short title takes one line, as on the launcher. Grids hold the full height, see shelfGrid.
         text.setMinLines(1);
-        text.setMaxLines(lines);
+        // Below the title: the channel and the facts, a line each (cardMeta).
+        text.setMaxLines(text.getId() == R.id.content_text ? Math.max(lines, 2) : lines);
         return true;
+    }
+
+    /**
+     * The line YouTube gives below a card's title ("Channel \u2022 215k views \u2022 2 months ago") in two steps, as Leon
+     * asked: the channel on a line of its own in the accent, below it the rest in the soft color, joined by commas as
+     * in the design ("Alpine Lines, 3 days ago"), without the dots between.
+     */
+    public static CharSequence cardMeta(Context context, @Nullable CharSequence second) {
+        if (second == null || !isOn(context)) {
+            return second;
+        }
+        String[] parts = second.toString().split("\\s*[\u2022\u00B7|]\\s*");
+        java.util.List<String> kept = new java.util.ArrayList<>();
+        for (String part : parts) {
+            if (!part.trim().isEmpty()) {
+                kept.add(part.trim());
+            }
+        }
+        if (kept.isEmpty()) {
+            return second;
+        }
+        SpannableStringBuilder text = new SpannableStringBuilder(kept.get(0));
+        text.setSpan(new ForegroundColorSpan(ContextCompat.getColor(context, R.color.tvhome_accent_light)), 0, text.length(),
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        if (VERSION.SDK_INT >= 28) {
+            text.setSpan(new android.text.style.TypefaceSpan(TvHomeGlass.text(context, 600, 22)), 0, text.length(),
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        if (kept.size() > 1) {
+            text.append('\n').append(android.text.TextUtils.join(", ", kept.subList(1, kept.size())));
+        }
+        return text;
     }
 
     /**
