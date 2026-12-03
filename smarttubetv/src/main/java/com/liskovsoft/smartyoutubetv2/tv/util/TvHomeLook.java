@@ -1135,7 +1135,9 @@ public final class TvHomeLook {
             }
         }
         glassOrb(gear, 0x00000000);
-        glassOrb(account, accent(context), 56, 13);
+        // The account without a picture on a disc of clear glass, not in the accent: the red tile marks the section
+        // shown, and the two must not be taken for each other (Leon).
+        glassOrb(account, 0x2EFFFFFF, 56, 13);
         TvHomeMenu.account(account);
 
         TextView section = new TextView(context);
@@ -1957,6 +1959,19 @@ public final class TvHomeLook {
             }
         });
         grow.start();
+    }
+
+    /** A screen that opens over another (the search after its bar has grown) fades in instead of cutting in. */
+    public static void fadeIn(android.app.Activity activity) {
+        if (!isOn(activity)) {
+            return;
+        }
+        // Until its page draws, the window shows the scene, not a grey of its own.
+        activity.getWindow().setBackgroundDrawable(new android.graphics.drawable.BitmapDrawable(
+                activity.getResources(), TvHomeScene.still(activity, 480)));
+        if (TvHomeGlass.motion(activity)) {
+            activity.overridePendingTransition(R.anim.tvhome_fade_in, R.anim.tvhome_hold);
+        }
     }
 
     public static void floatingGlass(View view, float radiusPx) {

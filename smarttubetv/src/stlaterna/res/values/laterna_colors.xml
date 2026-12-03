@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Laterna: the window behind every screen is the scene's night, not SmartTube's grey. A screen that opens
+         (the search) shows it for a moment before its page draws, so it must not flash grey. -->
+    <color name="shelf_background_dark">#FF17122B</color>
+</resources>

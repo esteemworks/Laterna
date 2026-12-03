@@ -13,6 +13,7 @@ public class SearchTagsActivity extends LeanbackActivity {
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.fragment_search_tags);
+        com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook.fadeIn(this);
         mFragment = (SearchTagsFragment) getSupportFragmentManager()
                 .findFragmentById(R.id.search_tags_fragment);
     }

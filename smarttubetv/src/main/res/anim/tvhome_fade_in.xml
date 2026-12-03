@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A screen of the TV Home look comes in by fading over the one before (the launcher's 280 ms, eased out). -->
+<alpha xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="280"
+    android:fromAlpha="0"
+    android:toAlpha="1"
+    android:interpolator="@android:anim/decelerate_interpolator" />
