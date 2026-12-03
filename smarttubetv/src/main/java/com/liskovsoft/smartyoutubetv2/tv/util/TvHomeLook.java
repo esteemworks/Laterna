@@ -1093,13 +1093,6 @@ public final class TvHomeLook {
         TvHomeMenu.panel(headers);
     }
 
-    /** Which section is open, for the mark in the section list. */
-    private static int sCurrentSection = -1;
-
-    public static void currentSection(int index) {
-        sCurrentSection = index;
-    }
-
     /**
      * An entry of the section list takes the launcher's focus: a lit plate with an edge of light across the whole
      * panel, faded in with the selection. Leanback wraps the entry in a frame of its own size; that frame is widened.
@@ -1144,48 +1137,12 @@ public final class TvHomeLook {
         }
     }
 
-    /** The open section carries a short bar in the accent at its left, as in the design (Sections). */
-    static void markCurrent(VerticalGridView list) {
-        Context context = list.getContext();
-        list.setClipToPadding(false);
-        final Paint mark = new Paint(Paint.ANTI_ALIAS_FLAG);
-        mark.setColor(accent(context));
-        list.addItemDecoration(new androidx.recyclerview.widget.RecyclerView.ItemDecoration() {
-            @Override
-            public void onDrawOver(@androidx.annotation.NonNull Canvas c, @androidx.annotation.NonNull androidx.recyclerview.widget.RecyclerView parent,
-                                   @androidx.annotation.NonNull androidx.recyclerview.widget.RecyclerView.State state) {
-                for (int i = 0; i < parent.getChildCount(); i++) {
-                    View child = parent.getChildAt(i);
-                    if (parent.getChildAdapterPosition(child) != sCurrentSection) {
-                        continue;
-                    }
-                    float w = TvHomeGlass.px(context, 6);
-                    float h = TvHomeGlass.px(context, 26);
-                    float x = child.getLeft() - TvHomeGlass.px(context, 12);
-                    float y = (child.getTop() + child.getBottom()) / 2f + child.getTranslationY();
-                    c.drawRoundRect(x - w, y - h / 2, x, y + h / 2, w / 2, w / 2, mark);
-                }
-            }
-        });
-    }
-
     /** The section list stays put while it fits into the panel; Leanback would scroll it to a fixed line. */
     public static void headersAlignment(HeadersSupportFragment headers) {
         VerticalGridView list = headers.getVerticalGridView();
         if (list != null && isOn(list.getContext())) {
             list.setWindowAlignment(VerticalGridView.WINDOW_ALIGN_BOTH_EDGE);
         }
-    }
-
-    /** While the section list is open, the big title moves right of the panel and dims, as in the design. */
-    public static void sectionTitleAside(@Nullable View titleView, boolean aside) {
-        View section = titleView != null ? titleView.findViewById(R.id.tvhome_section_title) : null;
-        if (section == null) {
-            return;
-        }
-        // Right of the open glass (TvHomeMenu: 40 + 400, then 40 of room), dimmed.
-        section.animate().translationX(aside ? TvHomeGlass.px(section.getContext(), 300) : 0).alpha(aside ? 0.55f : 1f)
-                .setDuration(TvHomeGlass.ms(section.getContext(), TvHomeGlass.GLIDE)).setInterpolator(TvHomeGlass.EASE_OUT).start();
     }
 
     /** An entry of the section list: outline icon, label, focus plate. */

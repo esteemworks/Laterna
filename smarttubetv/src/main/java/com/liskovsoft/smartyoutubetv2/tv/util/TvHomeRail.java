@@ -30,8 +30,6 @@ public final class TvHomeRail {
     /** The big title names the chosen section and stands aside while the list is open. */
     public void update(ObjectAdapter sections, int selected, boolean showingHeaders, @Nullable View titleView) {
         int count = sections.size();
-        TvHomeLook.currentSection(selected);
-        TvHomeLook.sectionTitleAside(titleView, showingHeaders);
         if (titleView != null && selected >= 0 && selected < count && sections.get(selected) instanceof PageRow) {
             TvHomeLook.sectionTitle(titleView, ((PageRow) sections.get(selected)).getHeaderItem().getName());
         }
@@ -50,16 +48,25 @@ public final class TvHomeRail {
         fill.setColor(TvHomeLook.accent(context));
         final float radius = TvHomeGlass.px(context, 20);
         return new android.graphics.drawable.Drawable() {
+            private int mAlpha = 255;
+
             @Override
             public void draw(@androidx.annotation.NonNull android.graphics.Canvas canvas) {
+                if (mAlpha == 0) {
+                    return;
+                }
                 android.graphics.Rect b = getBounds();
-                glow.draw(canvas, b.left, b.top, b.right, b.bottom, 1f);
+                glow.draw(canvas, b.left, b.top, b.right, b.bottom, mAlpha / 255f);
                 canvas.drawRoundRect(b.left, b.top, b.right, b.bottom, radius, radius, fill);
             }
 
             @Override
             public void setAlpha(int alpha) {
-                fill.setAlpha(alpha);
+                if (alpha != mAlpha) {
+                    mAlpha = alpha;
+                    fill.setAlpha(alpha);
+                    invalidateSelf();
+                }
             }
 
             @Override
