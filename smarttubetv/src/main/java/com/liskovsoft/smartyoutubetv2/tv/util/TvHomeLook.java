@@ -567,6 +567,38 @@ public final class TvHomeLook {
                 }
             }
         }
+        searchBarLayout(bar, field);
+    }
+
+    /**
+     * The bar as in the design (Search): the field starts at the glass's edge and runs up to the buttons at the
+     * right, the red microphone sits inside it at its end.
+     */
+    private static void searchBarLayout(SearchBar bar, @Nullable View field) {
+        Context c = bar.getContext();
+        View mic = bar.findViewById(R.id.lb_search_bar_speech_orb);
+        if (field == null || mic == null
+                || !(field.getLayoutParams() instanceof android.widget.RelativeLayout.LayoutParams)
+                || !(mic.getLayoutParams() instanceof android.widget.RelativeLayout.LayoutParams)) {
+            return;
+        }
+        android.widget.RelativeLayout.LayoutParams fp = (android.widget.RelativeLayout.LayoutParams) field.getLayoutParams();
+        fp.removeRule(android.widget.RelativeLayout.END_OF);
+        fp.addRule(android.widget.RelativeLayout.ALIGN_PARENT_START);
+        fp.addRule(android.widget.RelativeLayout.START_OF, R.id.search_settings_orb);
+        fp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+        fp.setMarginStart(dp(c, 20));
+        fp.setMarginEnd(dp(c, 16));
+        field.setLayoutParams(fp);
+
+        android.widget.RelativeLayout.LayoutParams mp = (android.widget.RelativeLayout.LayoutParams) mic.getLayoutParams();
+        mp.addRule(android.widget.RelativeLayout.ALIGN_END, R.id.lb_search_bar_items);
+        mp.setMarginStart(0);
+        mp.setMarginEnd(TvHomeGlass.pxi(c, 12));
+        mic.setLayoutParams(mp);
+        mic.bringToFront(); // over the field's glass
+        // The text keeps clear of the microphone.
+        field.setPaddingRelative(field.getPaddingStart(), field.getPaddingTop(), TvHomeGlass.pxi(c, 112), field.getPaddingBottom());
     }
 
     /** The search results on a shelf of glass, below the suggestions. Paddings stay as Leanback set them. */
@@ -580,6 +612,83 @@ public final class TvHomeLook {
         int bottom = results.getPaddingBottom();
         shelfGlass(results, dp(results.getContext(), 20));
         results.setPaddingRelative(start, top, end, bottom);
+        // A row without a name (the suggestions) keeps no empty heading above it: the chips stand close under the
+        // glass's top edge. Leanback shows the heading again on every bind, so this runs after every layout.
+        results.getViewTreeObserver().addOnGlobalLayoutListener(() -> hideEmptyHeaders(results));
+        results.getViewTreeObserver().addOnPreDrawListener(() -> {
+            clipSearch(results);
+            return true;
+        });
+    }
+
+    /**
+     * Results stay inside the glass, as on every shelf: what scrolls past its top or its sides is cut at its edge.
+     * Only the suggestions may stand above it, as in the design, while they are the one row up there. Cards and
+     * headings start 28dp in from the glass's edge.
+     */
+    private static void clipSearch(View results) {
+        if (!(results instanceof ViewGroup) || results.getWidth() == 0) {
+            return;
+        }
+        Context c = results.getContext();
+        View list = results.findViewById(R.id.container_list);
+        if (!(list instanceof ViewGroup)) {
+            return;
+        }
+        float lead = dp(c, 20) + dp(c, GRID_MARGIN_DP) - c.getResources().getDimensionPixelSize(R.dimen.lb_browse_padding_start);
+        if (list.getTranslationX() != lead) {
+            list.setTranslationX(lead);
+        }
+        int glassTop = c.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_top);
+        boolean onlyChipsAbove = true;
+        ViewGroup rows = (ViewGroup) list;
+        float lift = -dp(c, 18); // the suggestions keep a gap above the glass's edge, as in the design
+        for (int i = 0; i < rows.getChildCount(); i++) {
+            View row = rows.getChildAt(i);
+            if (row.findViewById(R.id.text_tag_name) != null) {
+                if (row.getTranslationY() != lift) {
+                    row.setTranslationY(lift);
+                }
+            } else if (row.getTranslationY() == lift) {
+                row.setTranslationY(0); // a recycled row
+            }
+        }
+        for (int i = 0; i < rows.getChildCount(); i++) {
+            View row = rows.getChildAt(i);
+            float top = list.getTop() + list.getTranslationY() + row.getTop() + row.getTranslationY();
+            if (top < glassTop - TvHomeGlass.pxi(c, 2) && row.getVisibility() == View.VISIBLE
+                    && row.findViewById(R.id.text_tag_name) == null) {
+                onlyChipsAbove = false;
+                break;
+            }
+        }
+        android.graphics.Rect clip = new android.graphics.Rect(dp(c, 20) + TvHomeGlass.pxi(c, 2),
+                onlyChipsAbove ? 0 : glassTop + TvHomeGlass.pxi(c, 2),
+                results.getWidth() - c.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_end) - TvHomeGlass.pxi(c, 2),
+                results.getHeight());
+        if (!clip.equals(results.getClipBounds())) {
+            results.setClipBounds(clip);
+        }
+    }
+
+    private static void hideEmptyHeaders(View view) {
+        if (view.getVisibility() == View.GONE) {
+            return;
+        }
+        int id = view.getId();
+        if ((id == R.id.row_header || id == R.id.row_header_description) && view instanceof TextView) {
+            CharSequence text = ((TextView) view).getText();
+            if (text == null || text.toString().trim().isEmpty()) {
+                view.setVisibility(View.GONE);
+            }
+            return;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                hideEmptyHeaders(group.getChildAt(i));
+            }
+        }
     }
 
     /** A search suggestion as a pill of glass, focused on a light plate with a ring. False while the look is off. */
