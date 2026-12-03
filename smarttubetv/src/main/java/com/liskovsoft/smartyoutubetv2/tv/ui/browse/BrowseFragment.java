@@ -39,6 +39,7 @@ import com.liskovsoft.smartyoutubetv2.tv.ui.browse.dialog.ErrorDialogFragment;
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.headers.ExtendedHeadersSupportFragment;
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.misc.ProgressBarManager;
 import com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook;
+import com.liskovsoft.smartyoutubetv2.tv.util.TvHomeRail;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -53,6 +54,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
     private Map<Integer, BrowseSection> mSections;
     private BrowseSectionFragmentFactory mSectionFragmentFactory;
     private Handler mHandler;
+    private TvHomeRail mTvHomeRail;
     private ProgressBarManager mProgressBarManager;
     private boolean mIsFragmentCreated;
     private boolean mFocusOnContent;
@@ -97,7 +99,31 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
 
         mProgressBarManager.setRootView((ViewGroup) root);
 
+        mTvHomeRail = TvHomeRail.attach((ViewGroup) root);
+        if (mTvHomeRail != null) {
+            setBrowseTransitionListener(new BrowseTransitionListener() {
+                @Override
+                public void onHeadersTransitionStart(boolean withHeaders) {
+                    if (withHeaders) {
+                        mTvHomeRail.hide(getTitleView());
+                    }
+                }
+
+                @Override
+                public void onHeadersTransitionStop(boolean withHeaders) {
+                    updateTvHome();
+                }
+            });
+        }
+
         return root;
+    }
+
+    /** Rail and big title of the TV Home look follow the chosen section. */
+    private void updateTvHome() {
+        if (mTvHomeRail != null && mSectionRowAdapter != null) {
+            mTvHomeRail.update(mSectionRowAdapter, getSelectedPosition(), isShowingHeaders(), getTitleView());
+        }
     }
 
     @Override
@@ -156,6 +182,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
                 (row) -> {
                     focusOnContentIfNeeded();
                     mBrowsePresenter.onSectionFocused(getSelectedHeaderId());
+                    updateTvHome();
                 }
         );
 
@@ -340,6 +367,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
             // Need select again if current header is removed previously (can't check for it right now)
             // Fallback to the last section if index above size
             setSelectedPosition(index < mSectionRowAdapter.size() ? index : mSectionRowAdapter.size() - 1, false);
+            updateTvHome();
         }
     }
 

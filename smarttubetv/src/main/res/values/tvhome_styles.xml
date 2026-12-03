@@ -5,18 +5,26 @@
         <item name="android:fontFamily" tools:targetApi="26">@font/bricolage_grotesque</item>
         <item name="playbackProgressPrimaryColor">@color/tvhome_accent</item>
         <item name="playbackProgressSecondaryColor">@color/tvhome_accent_light</item>
-        <item name="playbackControlsIconHighlightColor">@color/tvhome_accent</item>
+        <item name="playbackControlsIconHighlightColor">@color/tvhome_accent_light</item>
+        <item name="playbackControlsButtonStyle">@style/TvHome.PlaybackControlsButton</item>
         <item name="cardProgressStyle">@style/ProgressBarHorizontal.TvHome</item>
         <item name="shelfBackground">@color/tvhome_shelf</item>
         <item name="cardDefaultBackground">@color/tvhome_card</item>
         <item name="cardSelectedBackground">@color/tvhome_card_focus</item>
         <item name="android:colorAccent" tools:targetApi="21">@color/tvhome_accent</item>
     </style>
+    <!-- Rounded plates instead of a grey circle on focus. The tint hides Leanback's circle, which is the button's src. -->
+    <style name="TvHome.PlaybackControlsButton" parent="Widget.Leanback.PlaybackControlsButtonStyle">
+        <item name="android:background">@drawable/tvhome_control_button</item>
+        <item name="android:tint">#00000000</item>
+        <item name="android:tintMode">src_in</item>
+    </style>
     <style name="App.Theme.TvHome.Browse" parent="App.Theme.Leanback.Browse">
         <item name="android:fontFamily" tools:targetApi="26">@font/bricolage_grotesque</item>
         <!-- The dune scene of the approved design (Cherry, evening), drawn once as a picture. -->
         <item name="android:windowBackground">@drawable/tvhome_backdrop</item>
-        <item name="brandColor">@color/tvhome_rail</item>
+        <!-- The section list is a floating panel of glass (TvHomeLook.headersPanel), not a colored block. -->
+        <item name="brandColor">@color/tvhome_clear</item>
         <item name="brandAccentColor">@color/tvhome_accent</item>
         <item name="cardProgressStyle">@style/ProgressBarHorizontal.TvHome</item>
         <!-- The background manager paints this over the window, so the scene goes here as well. -->

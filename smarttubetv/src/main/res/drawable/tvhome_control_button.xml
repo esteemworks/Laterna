@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Player buttons as rounded plates; the focused one in the accent with a light ring, as in the design (Player). -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true">
+        <inset android:inset="3dp">
+            <shape android:shape="rectangle">
+                <solid android:color="@color/tvhome_accent" />
+                <stroke android:width="1.5dp" android:color="#FFFFFFFF" />
+                <corners android:radius="13dp" />
+            </shape>
+        </inset>
+    </item>
+    <item>
+        <inset android:inset="4dp">
+            <shape android:shape="rectangle">
+                <solid android:color="#1FFFFFFF" />
+                <corners android:radius="12dp" />
+            </shape>
+        </inset>
+    </item>
+</selector>

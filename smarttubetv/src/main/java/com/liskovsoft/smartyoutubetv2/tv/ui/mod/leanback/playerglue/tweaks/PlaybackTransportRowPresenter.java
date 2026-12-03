@@ -1039,6 +1039,7 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
     protected RowPresenter.ViewHolder createRowViewHolder(ViewGroup parent) {
         View v = LayoutInflater.from(parent.getContext()).inflate(
                 com.liskovsoft.smartyoutubetv2.tv.R.layout.lb_playback_transport_controls_row, parent, false);
+        com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook.playerPanel(v);
         ViewHolder vh = new ViewHolder(v, mDescriptionPresenter);
         initRow(vh);
         return vh;
