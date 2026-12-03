@@ -539,24 +539,53 @@ public final class TvHomeLook {
         }
         View title = view.findViewById(R.id.decor_title);
         if (title instanceof TextView) {
-            ((TextView) title).setTypeface(Typeface.create(ResourcesCompat.getFont(context, R.font.bricolage_grotesque),
-                    Typeface.BOLD));
+            // The heading in the launcher's big cut, as the sheet's title in the design (Settings).
+            ((TextView) title).setTypeface(TvHomeGlass.display(context, 800, 100));
+            ((TextView) title).setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 44));
+            ((TextView) title).setLetterSpacing(-0.02f);
             ((TextView) title).setTextColor(ContextCompat.getColor(context, R.color.tvhome_text));
         }
         for (int id : new int[] {android.R.id.list, R.id.list}) {
             View list = view.findViewById(id);
             if (list instanceof VerticalGridView) {
-                Typeface font = ResourcesCompat.getFont(context, R.font.bricolage_grotesque);
-                ((VerticalGridView) list).setOnChildLaidOutListener((parent, child, position, itemId) -> {
-                    child.setBackgroundResource(R.drawable.tvhome_pref_item);
-                    for (int textId : new int[] {android.R.id.title, android.R.id.summary}) {
-                        View text = child.findViewById(textId);
-                        if (text instanceof TextView) {
-                            ((TextView) text).setTypeface(font);
-                        }
-                    }
-                });
+                ((VerticalGridView) list).setOnChildLaidOutListener((parent, child, position, itemId) -> menuRow(child));
             }
+        }
+    }
+
+    /**
+     * A row of a menu or settings sheet as on the launcher: the lit plate with its edge of light fades in with the
+     * focus, the name in the text cut, a second line soft below it.
+     */
+    static void menuRow(View row) {
+        Context context = row.getContext();
+        if (row.getTag(R.id.tvhome_menu_row) == null) {
+            TvHomeGlass.FocusPlate plate = new TvHomeGlass.FocusPlate(context, TvHomeGlass.px(context, 22));
+            plate.setAlpha(row.hasFocus() ? 255 : 0);
+            row.setTag(R.id.tvhome_menu_row, plate);
+            // The plate stands in from the glass's edge, as the rows of the launcher's menus.
+            int side = TvHomeGlass.pxi(context, 22);
+            int gap = TvHomeGlass.pxi(context, 4);
+            row.setBackground(new android.graphics.drawable.InsetDrawable(plate, side, gap, side, gap));
+            View.OnFocusChangeListener before = row.getOnFocusChangeListener();
+            row.setOnFocusChangeListener((v, has) -> {
+                if (before != null) {
+                    before.onFocusChange(v, has);
+                }
+                fade(v, plate, has);
+            });
+        }
+        View title = row.findViewById(android.R.id.title);
+        if (title instanceof TextView && ((TextView) title).getTypeface() != TvHomeGlass.text(context, 600, 30)) {
+            ((TextView) title).setTypeface(TvHomeGlass.text(context, 600, 30));
+            ((TextView) title).setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 30));
+            ((TextView) title).setTextColor(ContextCompat.getColor(context, R.color.tvhome_text));
+        }
+        View summary = row.findViewById(android.R.id.summary);
+        if (summary instanceof TextView && ((TextView) summary).getTypeface() != TvHomeGlass.text(context, 500, 26)) {
+            ((TextView) summary).setTypeface(TvHomeGlass.text(context, 500, 26));
+            ((TextView) summary).setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 26));
+            ((TextView) summary).setTextColor(ContextCompat.getColor(context, R.color.tvhome_text_soft));
         }
     }
 
@@ -1126,15 +1155,26 @@ public final class TvHomeLook {
     }
 
     /** Message and button of an empty screen, see {@link #errorBackground(View)}. */
+    /** SmartTube's strings shout ("SIGN IN"); the launcher writes buttons in sentence case. */
+    public static void sentenceCase(@Nullable TextView button) {
+        if (button == null || !isOn(button.getContext())) {
+            return;
+        }
+        CharSequence label = button.getText();
+        if (label != null && label.length() > 1 && label.toString().equals(label.toString().toUpperCase())) {
+            String text = label.toString().toLowerCase(java.util.Locale.getDefault());
+            button.setText(Character.toUpperCase(text.charAt(0)) + text.substring(1));
+        }
+    }
+
     public static void errorScreen(@Nullable TextView message, @Nullable TextView button) {
         Context context = message != null ? message.getContext() : null;
         if (context == null || !isOn(context)) {
             return;
         }
-        Typeface font = ResourcesCompat.getFont(context, R.font.bricolage_grotesque);
-        message.setTypeface(Typeface.create(font, Typeface.BOLD));
+        message.setTypeface(TvHomeGlass.text(context, 700, 38));
         message.setTextColor(ContextCompat.getColor(context, R.color.tvhome_text));
-        message.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
+        message.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 38));
         message.setLetterSpacing(-0.01f);
         message.setShadowLayer(0, 0, 0, 0);
         if (button != null) {
@@ -1142,9 +1182,10 @@ public final class TvHomeLook {
             button.setStateListAnimator(null);
             button.setElevation(0);
             button.setAllCaps(false);
-            button.setTypeface(Typeface.create(font, Typeface.BOLD));
+            sentenceCase(button);
+            button.setTypeface(TvHomeGlass.text(context, 700, 30));
             button.setTextColor(ContextCompat.getColor(context, R.color.tvhome_text));
-            button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+            button.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 30));
             button.setMinHeight(0);
             button.setMinimumHeight(0);
             button.setMinWidth(0);

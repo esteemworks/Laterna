@@ -8,4 +8,5 @@
     <item name="tvhome_channel_picture" type="id" />
     <item name="tvhome_channel_name" type="id" />
     <item name="tvhome_channel_subs" type="id" />
+    <item name="tvhome_menu_row" type="id" />
 </resources>

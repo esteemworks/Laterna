@@ -220,6 +220,7 @@ public class ErrorSupportFragment extends BrandedSupportFragment {
     private void updateButton() {
         if (mButton != null) {
             mButton.setText(mButtonText);
+            TvHomeLook.sentenceCase(mButton);
             mButton.setOnClickListener(mButtonClickListener);
             mButton.setVisibility(TextUtils.isEmpty(mButtonText) ? View.GONE : View.VISIBLE);
             // MOD: don't autofocus (header menu will be collapsed).
