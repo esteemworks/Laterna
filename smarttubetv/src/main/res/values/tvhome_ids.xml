@@ -14,4 +14,6 @@
     <item name="tvhome_menu_open" type="id" />
     <item name="tvhome_menu_anim" type="id" />
     <item name="tvhome_menu_on" type="id" />
+    <item name="tvhome_notifications_orb" type="id" />
+    <item name="tvhome_top_right" type="id" />
 </resources>

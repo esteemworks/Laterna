@@ -850,8 +850,27 @@ public final class TvHomeLook {
         floatingGlass(logo, 28);
         // The pill 40 px from the top and the right edge, where the glass ends; the title starts where the glass starts.
         title.setPaddingRelative(0, TvHomeGlass.pxi(context, 40), TvHomeGlass.pxi(context, 40), 0);
-        if (logo.getLayoutParams() instanceof FrameLayout.LayoutParams) {
-            ((FrameLayout.LayoutParams) logo.getLayoutParams()).gravity = Gravity.TOP | Gravity.END;
+        // Left of the pill, a disc of its own for the notifications (Leon): they are no section of the rail.
+        LinearLayout topRight = new LinearLayout(context);
+        topRight.setId(R.id.tvhome_top_right);
+        topRight.setOrientation(LinearLayout.HORIZONTAL);
+        topRight.setGravity(Gravity.CENTER_VERTICAL);
+        topRight.setClipChildren(false);
+        topRight.setClipToPadding(false);
+        ViewGroup host = (ViewGroup) logo.getParent();
+        int pillAt = host.indexOfChild(logo);
+        host.removeView(logo);
+        topRight.addView(notificationsOrb(context), new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams pillParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        pillParams.setMarginStart(TvHomeGlass.pxi(context, 16));
+        topRight.addView(logo, pillParams);
+        host.addView(topRight, Math.max(0, pillAt), new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END));
+        View search = logo.findViewById(R.id.title_orb);
+        if (search != null) {
+            search.setNextFocusLeftId(R.id.tvhome_notifications_orb);
         }
         for (int i = 0; i < orbs.getChildCount(); i++) {
             if (orbs.getChildAt(i) instanceof SearchOrbView) {
@@ -875,6 +894,41 @@ public final class TvHomeLook {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.START | Gravity.TOP);
         sectionParams.setMarginStart(context.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_start));
         title.addView(section, sectionParams);
+    }
+
+    /** The bell: a disc of glass as high as the pill, the symbol in a clear orb that takes the launcher's focus. */
+    private static View notificationsOrb(Context context) {
+        FrameLayout disc = new FrameLayout(context);
+        int inner = TvHomeGlass.pxi(context, 12);
+        disc.setPadding(inner, inner, inner, inner);
+        disc.setClipChildren(false);
+        SearchOrbView bell = new SearchOrbView(context);
+        bell.setId(R.id.tvhome_notifications_orb);
+        bell.setNextFocusRightId(R.id.title_orb);
+        bell.setOrbIcon(ContextCompat.getDrawable(context, R.drawable.icon_notification));
+        bell.setOnOrbClickedListener(v -> openNotifications(v.getContext()));
+        disc.addView(bell, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        glassOrb(bell, 0x00000000);
+        floatingGlass(disc, 44);
+        return disc;
+    }
+
+    /** The notifications as a grid of their own; without an account YouTube has none, so the bell leads to signing in. */
+    private static void openNotifications(Context context) {
+        com.liskovsoft.mediaserviceinterfaces.ServiceManager youTube = com.liskovsoft.youtubeapi.service.YouTubeServiceManager.instance();
+        if (!youTube.getSignInService().isSigned()) {
+            com.liskovsoft.smartyoutubetv2.common.app.presenters.SignInPresenter.instance(context).start();
+            return;
+        }
+        com.liskovsoft.smartyoutubetv2.common.app.presenters.ChannelUploadsPresenter uploads =
+                com.liskovsoft.smartyoutubetv2.common.app.presenters.ChannelUploadsPresenter.instance(context);
+        com.liskovsoft.sharedutils.rx.RxHelper.execute(youTube.getNotificationsService().getNotificationItemsObserve(),
+                group -> {
+                    uploads.clear();
+                    uploads.update(group);
+                },
+                error -> com.liskovsoft.sharedutils.helpers.MessageHelpers.showMessage(context, error.getMessage()));
     }
 
     /**
