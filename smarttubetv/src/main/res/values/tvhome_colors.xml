@@ -10,6 +10,7 @@
     <color name="tvhome_accent_light">#F2A5A7</color>
     <color name="tvhome_text">#FFFFFF</color>
     <color name="tvhome_text_soft">#C8C8C8</color>
+    <color name="tvhome_orb">#FF2A2333</color>
     <color name="tvhome_clear">#00000000</color>
     <color name="tvhome_glass_line">#24FFFFFF</color>
 </resources>

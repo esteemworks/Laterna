@@ -37,6 +37,7 @@ import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tooltips.TooltipCompatHandler;
 import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.search.LongClickSearchOrbView;
 import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.time.DateTimeView;
+import com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook;
 import com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil;
 
 import java.util.Locale;
@@ -219,6 +220,8 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
         mGlobalDate = findViewById(R.id.global_date);
         mGlobalDate.showTime(false);
         mGlobalDate.showDate(true);
+
+        TvHomeLook.styleTitle(mAccountView, mGlobalClock, mGlobalDate);
 
         updateButtonsVisibility();
     }

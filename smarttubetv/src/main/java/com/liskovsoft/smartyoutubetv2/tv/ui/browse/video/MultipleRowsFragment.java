@@ -2,6 +2,7 @@ package com.liskovsoft.smartyoutubetv2.tv.ui.browse.video;
 
 import android.os.Bundle;
 import android.widget.Toast;
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.leanback.app.RowsSupportFragment;
 import androidx.leanback.widget.ArrayObjectAdapter;
@@ -83,6 +84,12 @@ public abstract class MultipleRowsFragment extends RowsSupportFragment implement
         for (VideoGroup group : copyArray) {
             update(group);
         }
+    }
+
+    @Override
+    public void onViewCreated(@NonNull android.view.View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+        TvHomeLook.shelf(getVerticalGridView());
     }
 
     private void setupAdapter() {

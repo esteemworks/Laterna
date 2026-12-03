@@ -26,6 +26,16 @@
         <item name="cardSelectedBackground">@color/tvhome_clear</item>
         <!-- No app tile in the corner: the design shows only the clock there. -->
         <item name="appLogo">@null</item>
+        <item name="rowHeaderStyle">@style/TvHome.Row.Header</item>
+    </style>
+    <!-- Row titles white and bold, as on the launcher's shelf. -->
+    <style name="TvHome.Row.Header" parent="Widget.Leanback.Row.Header">
+        <item name="android:textAppearance">@style/TextAppearance.TvHome.Row.Header</item>
+    </style>
+    <style name="TextAppearance.TvHome.Row.Header" parent="TextAppearance.Leanback.Row.Header">
+        <item name="android:textColor">@color/tvhome_text</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily" tools:targetApi="26">@font/bricolage_grotesque</item>
     </style>
     <style name="App.Theme.TvHome.Preferences" parent="App.Theme.Leanback.Preferences">
         <item name="android:fontFamily" tools:targetApi="26">@font/bricolage_grotesque</item>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Measures of the TV Home look. The design is drawn at 1920 x 1080 px, which is 960 x 540 dp on the TV. -->
+<resources>
+    <dimen name="tvhome_shelf_inset_start">28dp</dimen>
+    <dimen name="tvhome_shelf_inset_top">92dp</dimen>
+    <dimen name="tvhome_shelf_inset_end">20dp</dimen>
+    <dimen name="tvhome_pill_padding_h">14dp</dimen>
+    <dimen name="tvhome_pill_padding_v">4dp</dimen>
+</resources>
