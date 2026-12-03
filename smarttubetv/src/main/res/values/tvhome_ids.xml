@@ -3,4 +3,9 @@
     <item name="tvhome_section_title" type="id" />
     <item name="tvhome_rail" type="id" />
     <item name="tvhome_tile_focus" type="id" />
+    <item name="tvhome_channel_header" type="id" />
+    <item name="tvhome_channel_initials" type="id" />
+    <item name="tvhome_channel_picture" type="id" />
+    <item name="tvhome_channel_name" type="id" />
+    <item name="tvhome_channel_subs" type="id" />
 </resources>

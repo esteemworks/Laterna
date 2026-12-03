@@ -104,15 +104,195 @@ public final class TvHomeLook {
      * rows scroll. Not blurred live: the TCL has 1.4 GB.
      */
     public static void shelf(View rows) {
+        shelf(rows, true);
+    }
+
+    /** [besideRail] false: no rail at the left (channel page), the shelf runs out to the screen edge as in the design. */
+    public static void shelf(View rows, boolean besideRail) {
         if (rows != null && isOn(rows.getContext())) {
-            clipToGlass(rows, rows.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_start));
-            // The shelf's insets become the list's padding. Top keeps them (the rows start below the title), the
-            // sides keep the list's own, so the cards stay where Leanback puts them.
-            int start = rows.getPaddingStart();
-            int end = rows.getPaddingEnd();
-            shelfGlass(rows, rows.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_start));
-            rows.setPaddingRelative(start + dp(rows.getContext(), 36), rows.getPaddingTop(), end, rows.getPaddingBottom());
+            Context c = rows.getContext();
+            int start = besideRail ? c.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_start) : dp(c, 20);
+            clipToGlass(rows, start);
+            shelfGlass(rows, start);
+            rows.setPaddingRelative(rows.getPaddingStart() + dp(c, 36), rows.getPaddingTop(), rows.getPaddingEnd(), rows.getPaddingBottom());
+            if (!besideRail && rows instanceof androidx.recyclerview.widget.RecyclerView) {
+                // Leanback's rows keep their own margin inside; without the rail the shelf moves left, and the rows
+                // with it, so cards and titles stand as far in from the glass's edge as on every other screen.
+                final float shift = -(c.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_start) - start + dp(c, 20));
+                ((androidx.recyclerview.widget.RecyclerView) rows).addOnChildAttachStateChangeListener(
+                        new androidx.recyclerview.widget.RecyclerView.OnChildAttachStateChangeListener() {
+                            @Override
+                            public void onChildViewAttachedToWindow(@androidx.annotation.NonNull View child) {
+                                child.setTranslationX(shift);
+                            }
+
+                            @Override
+                            public void onChildViewDetachedFromWindow(@androidx.annotation.NonNull View child) {
+                            }
+                        });
+            }
         }
+    }
+
+    /**
+     * The channel page's head, as in the design (Channel): the channel's picture as a disc (its initials on the accent
+     * while there is none), its name in the big cut, the subscribers in the accent's narrow cut below it.
+     */
+    public static void channelHeader(@Nullable android.app.Activity activity, @Nullable com.liskovsoft.smartyoutubetv2.common.app.models.data.Video channel,
+                                     @Nullable String channelId, @Nullable com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup group) {
+        if (activity == null || !isOn(activity)) {
+            return;
+        }
+        ViewGroup content = activity.findViewById(android.R.id.content);
+        if (content == null) {
+            return;
+        }
+        Context c = activity;
+        LinearLayout head = content.findViewById(R.id.tvhome_channel_header);
+        if (head == null) {
+            head = new LinearLayout(c);
+            head.setId(R.id.tvhome_channel_header);
+            head.setOrientation(LinearLayout.HORIZONTAL);
+            head.setGravity(Gravity.CENTER_VERTICAL);
+            int disc = TvHomeGlass.pxi(c, 120);
+            FrameLayout avatar = new FrameLayout(c);
+            GradientDrawable round = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] {
+                    TvHomeGlass.mix(ContextCompat.getColor(c, R.color.tvhome_accent), 0xFFFFFFFF, 0.28f),
+                    ContextCompat.getColor(c, R.color.tvhome_accent)});
+            round.setShape(GradientDrawable.OVAL);
+            avatar.setBackground(round);
+            avatar.setOutlineProvider(new android.view.ViewOutlineProvider() {
+                @Override
+                public void getOutline(View view, Outline outline) {
+                    outline.setOval(0, 0, view.getWidth(), view.getHeight());
+                }
+            });
+            avatar.setClipToOutline(true);
+            avatar.setElevation(TvHomeGlass.px(c, 14));
+            TextView initials = new TextView(c);
+            initials.setId(R.id.tvhome_channel_initials);
+            initials.setTypeface(TvHomeGlass.display(c, 800, 100));
+            initials.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(c, 52));
+            initials.setLetterSpacing(-0.04f);
+            initials.setTextColor(0xFFFFFFFF);
+            initials.setIncludeFontPadding(false);
+            initials.setGravity(Gravity.CENTER);
+            avatar.addView(initials, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            android.widget.ImageView picture = new android.widget.ImageView(c);
+            picture.setId(R.id.tvhome_channel_picture);
+            picture.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+            avatar.addView(picture, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            head.addView(avatar, new LinearLayout.LayoutParams(disc, disc));
+
+            LinearLayout words = new LinearLayout(c);
+            words.setOrientation(LinearLayout.VERTICAL);
+            TextView name = new TextView(c);
+            name.setId(R.id.tvhome_channel_name);
+            name.setTypeface(TvHomeGlass.display(c, 800, 100));
+            name.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(c, 76));
+            name.setLetterSpacing(-0.03f);
+            name.setTextColor(ContextCompat.getColor(c, R.color.tvhome_text));
+            name.setIncludeFontPadding(false);
+            name.setSingleLine(true);
+            name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            words.addView(name);
+            TextView subs = new TextView(c);
+            subs.setId(R.id.tvhome_channel_subs);
+            subs.setTypeface(TvHomeGlass.cut(c, 600, 75, 24));
+            subs.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(c, 32));
+            subs.setTextColor(ContextCompat.getColor(c, R.color.tvhome_accent_light));
+            subs.setIncludeFontPadding(false);
+            subs.setSingleLine(true);
+            LinearLayout.LayoutParams subsParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            subsParams.topMargin = TvHomeGlass.pxi(c, 10);
+            words.addView(subs, subsParams);
+            LinearLayout.LayoutParams wordsParams = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            wordsParams.setMarginStart(TvHomeGlass.pxi(c, 36));
+            head.addView(words, wordsParams);
+
+            FrameLayout.LayoutParams headParams = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    c.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_top), Gravity.TOP);
+            headParams.setMarginStart(dp(c, 20) + dp(c, GRID_MARGIN_DP));
+            headParams.setMarginEnd(dp(c, 48));
+            content.addView(head, headParams);
+        }
+
+        String title = null;
+        String count = null;
+        String avatarUrl = null;
+        if (channel != null && channel.isChannel()) {
+            title = channel.getAuthor() != null ? channel.getAuthor() : channel.getTitle();
+            avatarUrl = channel.cardImageUrl;
+        }
+        if (channel != null) {
+            count = channel.subscriberCount;
+        }
+        // Otherwise the channel's own videos name it best: they carry it as their author.
+        if (title == null && group != null && group.getVideos() != null && !group.getVideos().isEmpty()) {
+            title = group.getVideos().get(0).getAuthor();
+        }
+        if (title == null && channel != null) {
+            title = channel.getAuthor();
+        }
+        if (title == null && channelId != null) {
+            title = channelId.startsWith("@") ? channelId.substring(1) : channelId;
+        }
+        ((TextView) head.findViewById(R.id.tvhome_channel_name)).setText(title);
+        TextView subs = head.findViewById(R.id.tvhome_channel_subs);
+        subs.setText(count);
+        subs.setVisibility(count != null && !count.isEmpty() ? View.VISIBLE : View.GONE);
+        ((TextView) head.findViewById(R.id.tvhome_channel_initials)).setText(initials(title));
+        android.widget.ImageView picture = head.findViewById(R.id.tvhome_channel_picture);
+        if (avatarUrl != null && !avatarUrl.equals(picture.getTag())) {
+            picture.setTag(avatarUrl);
+            com.bumptech.glide.Glide.with(c).load(avatarUrl).into(picture);
+        }
+    }
+
+    /**
+     * The channel's search and sorting sit in a row above its videos. The design does not show them: the row stays out
+     * of sight (it peeked over the glass's edge) until the focus comes up to it, then fades in.
+     */
+    public static void channelSearchRow(View row) {
+        if (!isOn(row.getContext())) {
+            return;
+        }
+        View bar = row.findViewById(R.id.lb_search_bar);
+        if (bar instanceof SearchBar) {
+            styleSearchBar((SearchBar) bar);
+        }
+        row.setAlpha(0f);
+        row.getViewTreeObserver().addOnGlobalFocusChangeListener((before, now) -> {
+            boolean inside = false;
+            for (View v = now; v != null; v = v.getParent() instanceof View ? (View) v.getParent() : null) {
+                if (v == row) {
+                    inside = true;
+                    break;
+                }
+            }
+            float target = inside ? 1f : 0f;
+            if (row.getAlpha() != target) {
+                row.animate().alpha(target).setDuration(TvHomeGlass.ms(row.getContext(), inside ? TvHomeGlass.FOCUS_IN : TvHomeGlass.FOCUS_OUT))
+                        .setInterpolator(TvHomeGlass.EASE_OUT).start();
+            }
+        });
+    }
+
+    /** Up to two letters of a name: the first of its first two words. */
+    static String initials(@Nullable String name) {
+        if (name == null) {
+            return "";
+        }
+        StringBuilder out = new StringBuilder();
+        for (String word : name.trim().split("\\s+")) {
+            if (!word.isEmpty() && Character.isLetterOrDigit(word.codePointAt(0))) {
+                out.appendCodePoint(Character.toUpperCase(word.codePointAt(0)));
+                if (out.length() >= 2) {
+                    break;
+                }
+            }
+        }
+        return out.toString();
     }
 
     /** Inner margin of a grid on its shelf, at the sides and above the first line of cards. */
@@ -139,6 +319,26 @@ public final class TvHomeLook {
         grid.setPaddingRelative(start + margin, top + margin, end + margin, grid.getPaddingBottom());
         if (grid instanceof ViewGroup) {
             ((ViewGroup) grid).setClipToPadding(false);
+        }
+        if (grid instanceof androidx.recyclerview.widget.RecyclerView) {
+            // Leanback stacks each column on its own: a card with a shorter caption pulls its column up. In the grid
+            // every caption keeps its full height, so the lines of cards stay straight.
+            ((androidx.recyclerview.widget.RecyclerView) grid).addOnChildAttachStateChangeListener(
+                    new androidx.recyclerview.widget.RecyclerView.OnChildAttachStateChangeListener() {
+                        @Override
+                        public void onChildViewAttachedToWindow(@androidx.annotation.NonNull View child) {
+                            for (int id : new int[] {R.id.title_text, R.id.content_text}) {
+                                View text = child.findViewById(id);
+                                if (text instanceof TextView) {
+                                    ((TextView) text).setMinLines(((TextView) text).getMaxLines());
+                                }
+                            }
+                        }
+
+                        @Override
+                        public void onChildViewDetachedFromWindow(@androidx.annotation.NonNull View child) {
+                        }
+                    });
         }
     }
 
@@ -169,8 +369,17 @@ public final class TvHomeLook {
         int text = ContextCompat.getColor(context, R.color.tvhome_text);
         int soft = ContextCompat.getColor(context, R.color.tvhome_text_soft);
         View field = bar.findViewById(R.id.lb_search_bar_items);
+        TvHomeGlass.FocusPlate plate = new TvHomeGlass.FocusPlate(context, 999);
+        plate.setAlpha(0);
         if (field != null) {
-            field.setBackgroundResource(R.drawable.tvhome_search_field);
+            float radius = TvHomeGlass.px(context, 999);
+            field.setBackground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] {
+                    TvHomeGlass.glass(field, radius, TvHomeGlass.GLASS_TINT, true, TvHomeGlass.SoftShadow.panel(context, TvHomeGlass.px(context, 56)), 0, 0, 0, 0),
+                    plate}));
+            if (field.getParent() instanceof ViewGroup) {
+                ((ViewGroup) field.getParent()).setClipChildren(false);
+                ((ViewGroup) field.getParent()).setClipToPadding(false);
+            }
         }
         Helpers.setField(bar, "mTextColor", text);
         Helpers.setField(bar, "mTextColorSpeechMode", text);
@@ -180,18 +389,33 @@ public final class TvHomeLook {
         if (editor != null) {
             editor.setTextColor(text);
             editor.setHintTextColor(soft);
-            editor.setTypeface(Typeface.create(ResourcesCompat.getFont(context, R.font.bricolage_grotesque), Typeface.BOLD));
-        }
-        SearchOrbView.Colors glass = orbColors(context, text);
-        for (int id : new int[] {R.id.search_settings_orb, R.id.lb_search_bar_search_orb}) {
-            View orb = bar.findViewById(id);
-            if (orb instanceof SearchOrbView) {
-                ((SearchOrbView) orb).setOrbColors(glass);
+            editor.setTypeface(TvHomeGlass.text(context, 700, 40));
+            editor.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 40));
+            editor.setLetterSpacing(-0.02f);
+            if (field != null) {
+                View.OnFocusChangeListener before = editor.getOnFocusChangeListener();
+                editor.setOnFocusChangeListener((v, has) -> {
+                    if (before != null) {
+                        before.onFocusChange(v, has);
+                    }
+                    fade(field, plate, has);
+                });
             }
         }
-        View speech = bar.findViewById(R.id.lb_search_bar_speech_orb);
-        if (speech instanceof SpeechOrbView) {
-            ((SpeechOrbView) speech).setNotListeningOrbColors(glass);
+        // Round buttons as on the launcher's bar: clear discs with an outline symbol, the lit plate on focus.
+        // The microphone is the one red disc, as in the design.
+        int[][] orbs = {
+                {R.id.lb_search_bar_speech_orb, ContextCompat.getColor(context, R.color.tvhome_accent), 0},
+                {R.id.search_settings_orb, 0x00000000, R.drawable.tvhome_ic_tune},
+                {R.id.lb_search_bar_search_orb, 0x00000000, R.drawable.tvhome_ic_search}};
+        for (int[] o : orbs) {
+            View orb = bar.findViewById(o[0]);
+            if (orb instanceof SearchOrbView) {
+                glassOrb((SearchOrbView) orb, o[1], 80, 22);
+                if (o[2] != 0) {
+                    ((SearchOrbView) orb).setOrbIcon(ContextCompat.getDrawable(context, o[2]));
+                }
+            }
         }
     }
 
@@ -363,13 +587,18 @@ public final class TvHomeLook {
      * the account), and on focus the lit plate with an edge of light, faded in. No zoom, no raised shadow.
      */
     public static void glassOrb(SearchOrbView orb, int base) {
+        glassOrb(orb, base, 56, 13);
+    }
+
+    /** [sizePx] the disc, [padPx] the room around the symbol, both in design px. */
+    public static void glassOrb(SearchOrbView orb, int base, int sizePx, int padPx) {
         Context context = orb.getContext();
         View disc = orb.findViewById(R.id.search_orb);
         if (disc == null) {
             return;
         }
         // The disc at the design's 56 px, the symbol in it at 30 px; a picture (avatar, flag) fills the disc.
-        int size = TvHomeGlass.pxi(context, 56);
+        int size = TvHomeGlass.pxi(context, sizePx);
         FrameLayout.LayoutParams discParams = new FrameLayout.LayoutParams(size, size, Gravity.CENTER);
         int margin = TvHomeGlass.pxi(context, 4);
         discParams.setMargins(margin, margin, margin, margin);
@@ -378,7 +607,8 @@ public final class TvHomeLook {
         if (icon instanceof ImageView) {
             icon.setLayoutParams(new FrameLayout.LayoutParams(size, size, Gravity.CENTER));
             ((ImageView) icon).setScaleType(ImageView.ScaleType.FIT_CENTER);
-            orbPicture(orb, false);
+            int pad = TvHomeGlass.pxi(context, padPx);
+            icon.setPadding(pad, pad, pad, pad);
         }
         if (orb.getId() == R.id.title_orb) {
             orb.setOrbIcon(ContextCompat.getDrawable(context, R.drawable.tvhome_ic_search));
@@ -647,8 +877,8 @@ public final class TvHomeLook {
         if (text == null || !isOn(text.getContext())) {
             return false;
         }
-        // Always the same height, focused or not, short or long: cards line up and nothing jumps (launcher, captions).
-        text.setMinLines(lines);
+        // In a row a short title takes one line, as on the launcher. Grids hold the full height, see shelfGrid.
+        text.setMinLines(1);
         text.setMaxLines(lines);
         return true;
     }

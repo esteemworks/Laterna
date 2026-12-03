@@ -1,5 +1,7 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.channel;
 
+import com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook;
+
 import android.os.Bundle;
 import android.view.ViewGroup;
 import androidx.annotation.NonNull;
@@ -91,6 +93,17 @@ public class ChannelFragment extends MultipleRowsFragment implements ChannelView
             setPosition(idx);
         });
         mCrashRestorer.restorePlayback();
+    }
+
+    @Override
+    protected boolean shelfBesideRail() {
+        return false;
+    }
+
+    @Override
+    public void update(com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup group) {
+        super.update(group);
+        TvHomeLook.channelHeader(getActivity(), mChannelPresenter.getChannel(), mChannelPresenter.getChannelId(), group);
     }
 
     @Override

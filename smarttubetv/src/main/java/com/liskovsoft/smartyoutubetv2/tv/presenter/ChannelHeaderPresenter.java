@@ -88,6 +88,7 @@ public class ChannelHeaderPresenter extends RowPresenter {
         LayoutInflater inflater = LayoutInflater.from(parent.getContext());
         View channelHeader = inflater.inflate(R.layout.channel_header, parent, false);
         init(channelHeader);
+        com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook.channelSearchRow(channelHeader);
 
         setSelectEffectEnabled(ViewUtil.ROW_SELECT_EFFECT_ENABLED);
 

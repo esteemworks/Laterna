@@ -89,7 +89,12 @@ public abstract class MultipleRowsFragment extends RowsSupportFragment implement
     @Override
     public void onViewCreated(@NonNull android.view.View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        TvHomeLook.shelf(getVerticalGridView());
+        TvHomeLook.shelf(getVerticalGridView(), shelfBesideRail());
+    }
+
+    /** Whether the rail of sections stands left of the rows (TV Home look). */
+    protected boolean shelfBesideRail() {
+        return true;
     }
 
     private void setupAdapter() {
