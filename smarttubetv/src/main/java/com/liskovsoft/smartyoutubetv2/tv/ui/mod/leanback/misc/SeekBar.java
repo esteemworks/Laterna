@@ -102,6 +102,7 @@ public final class SeekBar extends View {
                 R.dimen.lb_playback_transport_progressbar_active_bar_height);
         mActiveRadius = context.getResources().getDimensionPixelSize(
                 R.dimen.lb_playback_transport_progressbar_active_radius);
+        com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook.seekBar(this);
     }
 
     /**
@@ -146,6 +147,7 @@ public final class SeekBar extends View {
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
         final int radius = isFocused() ? mActiveRadius : mBarHeight / 2;
+        com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook.seekPaints(this, mBackgroundPaint, mSecondProgressPaint, mProgressPaint, mBackgroundRect, mProgressRect);
         canvas.drawRoundRect(mBackgroundRect, radius, radius, mBackgroundPaint);
         if (mSecondProgressRect.right > mSecondProgressRect.left) {
             canvas.drawRoundRect(mSecondProgressRect, radius, radius, mSecondProgressPaint);
@@ -156,7 +158,7 @@ public final class SeekBar extends View {
             canvas.drawRoundRect(rectangle.rect, radius, radius, rectangle.paint);
         }
 
-        canvas.drawCircle(mKnobx, getHeight() / 2, radius, mKnobPaint);
+        if (!com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook.seekKnob(this, canvas, mKnobx, getHeight() / 2f)) canvas.drawCircle(mKnobx, getHeight() / 2, radius, mKnobPaint);
     }
 
     /**

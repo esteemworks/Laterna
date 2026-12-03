@@ -9,4 +9,5 @@
     <item name="tvhome_channel_name" type="id" />
     <item name="tvhome_channel_subs" type="id" />
     <item name="tvhome_menu_row" type="id" />
+    <item name="tvhome_seek_shader" type="id" />
 </resources>

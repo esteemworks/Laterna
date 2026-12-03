@@ -384,6 +384,73 @@ public final class TvHomeLook {
     }
 
     /** The player's title, progress and buttons on one panel of glass at the bottom, as in the design (Player). */
+    /**
+     * The player's seek bar as in the design (Player): a bar of 10px, round at both ends, the played part in the
+     * accent's light to the accent, the buffered part a lighter frost; corners follow the bar, not the knob.
+     */
+    public static void seekBar(com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.misc.SeekBar bar) {
+        Context c = bar.getContext();
+        if (!isOn(c)) {
+            return;
+        }
+        bar.setBarHeight(TvHomeGlass.pxi(c, 10));
+        bar.setActiveBarHeight(TvHomeGlass.pxi(c, 12));
+        bar.setActiveRadius(TvHomeGlass.pxi(c, 6));
+    }
+
+    public static void seekPaints(View bar, android.graphics.Paint background, android.graphics.Paint buffered,
+                                  android.graphics.Paint played, android.graphics.RectF track, android.graphics.RectF progress) {
+        Context c = bar.getContext();
+        if (!isOn(c)) {
+            return;
+        }
+        background.setColor(0x2EFFFFFF);
+        buffered.setColor(0x5CFFFFFF);
+        Object made = bar.getTag(R.id.tvhome_seek_shader);
+        // The played part runs from the accent's light to the full accent at the knob, as in the design.
+        float width = Math.max(1f, progress.width());
+        if (!(made instanceof Float) || (Float) made != width) {
+            played.setShader(new android.graphics.LinearGradient(progress.left, 0, progress.left + width, 0,
+                    ContextCompat.getColor(c, R.color.tvhome_accent_light), ContextCompat.getColor(c, R.color.tvhome_accent),
+                    android.graphics.Shader.TileMode.CLAMP));
+            bar.setTag(R.id.tvhome_seek_shader, width);
+        }
+    }
+
+    private static final android.graphics.Paint SEEK_PAINT = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+
+    /**
+     * The knob as in the design: white, a ring of the accent around it, a soft shadow below; with the focus larger
+     * and with the launcher's glow of the accent around it.
+     */
+    public static boolean seekKnob(View bar, android.graphics.Canvas canvas, float x, float y) {
+        Context c = bar.getContext();
+        if (!isOn(c)) {
+            return false;
+        }
+        boolean lit = bar.isFocused();
+        float core = TvHomeGlass.px(c, lit ? 15 : 13);
+        float ring = TvHomeGlass.px(c, 5);
+        int accent = ContextCompat.getColor(c, R.color.tvhome_accent);
+        android.graphics.Paint p = SEEK_PAINT;
+        p.setStyle(android.graphics.Paint.Style.FILL);
+        p.setShader(null);
+        if (lit) {
+            float glow = core + ring + TvHomeGlass.px(c, 18);
+            p.setShader(new android.graphics.RadialGradient(x, y, glow,
+                    new int[] {(accent & 0x00FFFFFF) | 0x8C000000, (accent & 0x00FFFFFF) | 0x33000000, accent & 0x00FFFFFF},
+                    new float[] {(core + ring) / glow, 0.6f, 1f}, android.graphics.Shader.TileMode.CLAMP));
+            canvas.drawCircle(x, y, glow, p);
+            p.setShader(null);
+        }
+        // At rest the ring is a veil of the accent, as in the design; with the focus it is the full accent.
+        p.setColor(lit ? accent : (accent & 0x00FFFFFF) | 0x80000000);
+        canvas.drawCircle(x, y, core + ring, p);
+        p.setColor(0xFFFFFFFF);
+        canvas.drawCircle(x, y, core, p);
+        return true;
+    }
+
     public static void playerPanel(View row) {
         if (row == null || !isOn(row.getContext())) {
             return;
@@ -396,6 +463,12 @@ public final class TvHomeLook {
         float radius = TvHomeGlass.px(c, 44);
         row.setBackground(TvHomeGlass.glass(row, radius, 0xC416161C, true, null, dp(c, 20), 0, dp(c, 20), dp(c, 14)));
         row.setPaddingRelative(start, top + dp(row.getContext(), 22), end, bottom + dp(row.getContext(), 14));
+        // The knob and its glow reach past the bar's own bounds, at the ends and above and below.
+        View seek = row.findViewById(R.id.playback_progress);
+        if (seek != null && seek.getParent() instanceof ViewGroup) {
+            ((ViewGroup) seek.getParent()).setClipChildren(false);
+            ((ViewGroup) seek.getParent()).setClipToPadding(false);
+        }
 
         // Times and stream facts in the launcher's text cut, soft, with even figures; no old text shadow.
         for (int id : new int[] {R.id.current_time, R.id.total_time, R.id.quality_info, R.id.date_time, R.id.ending_time}) {
