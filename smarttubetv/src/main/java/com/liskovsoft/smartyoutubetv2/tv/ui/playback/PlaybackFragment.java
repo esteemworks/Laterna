@@ -844,6 +844,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
             mPlayerGlue.setSubtitle(video.getSecondTitleFull() != null ? createSubtitle(video) : "...");
             mPlayerGlue.setVideo(video);
         }
+        com.liskovsoft.smartyoutubetv2.tv.util.TvHomeAmbient.video(getActivity(), mBackgroundManager.getBackgroundManager(), video);
     }
 
     @Override

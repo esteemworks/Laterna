@@ -334,6 +334,16 @@ public final class TvHomeLook {
         }
         int margin = dp(c, GRID_MARGIN_DP);
         grid.setPaddingRelative(start + margin, top + margin, end + margin, grid.getPaddingBottom());
+        if (grid instanceof VerticalGridView) {
+            // The focused row's top keeps to the margin under the glass's edge, as the rows on Home do: the first row
+            // no longer rolls up under the edge, and further down the grid moves a row at a time.
+            VerticalGridView list = (VerticalGridView) grid;
+            list.setItemAlignmentOffset(0);
+            list.setItemAlignmentOffsetPercent(0f);
+            list.setWindowAlignmentOffset(top + margin);
+            list.setWindowAlignmentOffsetPercent(VerticalGridView.WINDOW_ALIGN_OFFSET_PERCENT_DISABLED);
+            list.setWindowAlignment(VerticalGridView.WINDOW_ALIGN_NO_EDGE);
+        }
         if (grid instanceof ViewGroup) {
             ((ViewGroup) grid).setClipToPadding(false);
             // The ring and glow of a focused tile lie outside it; only the glass's top edge cuts them (glassChildren).

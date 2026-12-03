@@ -86,6 +86,7 @@ public class UriBackgroundManager {
 
     public void removeBackground() {
         mBackgroundManager.setDrawable(null);
+        com.liskovsoft.smartyoutubetv2.tv.util.TvHomeAmbient.apply(mActivity, mBackgroundManager);
     }
 
     public void setDefaultBackground() {
@@ -166,6 +167,7 @@ public class UriBackgroundManager {
 
         if (mBackgroundManager != null) {
             mBackgroundManager.setColor(ContextCompat.getColor(mActivity, colorResId));
+            com.liskovsoft.smartyoutubetv2.tv.util.TvHomeAmbient.apply(mActivity, mBackgroundManager);
         }
     }
 }
