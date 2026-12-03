@@ -220,19 +220,28 @@ public final class TvHomeLook {
         String title = null;
         String count = null;
         String avatarUrl = null;
+        // The channel's own videos name it best: they carry it as their author. The channel item SmartTube keeps may
+        // carry the name of a tab instead ("Videos").
+        if (group != null && group.getVideos() != null) {
+            for (com.liskovsoft.smartyoutubetv2.common.app.models.data.Video video : group.getVideos()) {
+                if (video != null && video.hasVideo() && video.getAuthor() != null) {
+                    title = video.getAuthor();
+                    break;
+                }
+            }
+        }
+        TextView shown = head.findViewById(R.id.tvhome_channel_name);
+        if (title == null && shown.getText() != null && shown.getText().length() > 0) {
+            title = shown.getText().toString(); // a later group without videos keeps the name found before
+        }
         if (channel != null && channel.isChannel()) {
-            title = channel.getAuthor() != null ? channel.getAuthor() : channel.getTitle();
+            if (title == null) {
+                title = channel.getAuthor() != null ? channel.getAuthor() : channel.getTitle();
+            }
             avatarUrl = channel.cardImageUrl;
         }
         if (channel != null) {
             count = channel.subscriberCount;
-        }
-        // Otherwise the channel's own videos name it best: they carry it as their author.
-        if (title == null && group != null && group.getVideos() != null && !group.getVideos().isEmpty()) {
-            title = group.getVideos().get(0).getAuthor();
-        }
-        if (title == null && channel != null) {
-            title = channel.getAuthor();
         }
         if (title == null && channelId != null) {
             title = channelId.startsWith("@") ? channelId.substring(1) : channelId;
@@ -355,6 +364,42 @@ public final class TvHomeLook {
         float radius = TvHomeGlass.px(c, 44);
         row.setBackground(TvHomeGlass.glass(row, radius, 0xC416161C, true, null, dp(c, 20), 0, dp(c, 20), dp(c, 14)));
         row.setPaddingRelative(start, top + dp(row.getContext(), 22), end, bottom + dp(row.getContext(), 14));
+
+        // Times and stream facts in the launcher's text cut, soft, with even figures; no old text shadow.
+        for (int id : new int[] {R.id.current_time, R.id.total_time, R.id.quality_info, R.id.date_time, R.id.ending_time}) {
+            View view = row.findViewById(id);
+            if (view instanceof TextView) {
+                TextView text = (TextView) view;
+                text.setTypeface(TvHomeGlass.text(c, 600, 28));
+                text.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(c, 28));
+                text.setTextColor(ContextCompat.getColor(c, R.color.tvhome_text_soft));
+                text.setFontFeatureSettings("tnum");
+                text.setShadowLayer(0, 0, 0, 0);
+            }
+        }
+        // The line under the title (channel, views, age) soft, as the launcher's sublines; the title stays white.
+        View dock = row.findViewById(R.id.description_dock);
+        if (dock instanceof ViewGroup) {
+            ((ViewGroup) dock).setOnHierarchyChangeListener(new ViewGroup.OnHierarchyChangeListener() {
+                @Override
+                public void onChildViewAdded(View parent, View child) {
+                    for (int id : new int[] {R.id.lb_details_description_subtitle, R.id.lb_details_description_body}) {
+                        View view = child.findViewById(id);
+                        if (view instanceof TextView) {
+                            TextView text = (TextView) view;
+                            text.setTypeface(TvHomeGlass.text(c, 600, 30));
+                            text.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(c, 30));
+                            text.setTextColor(ContextCompat.getColor(c, R.color.tvhome_text_soft));
+                            text.setShadowLayer(0, 0, 0, 0);
+                        }
+                    }
+                }
+
+                @Override
+                public void onChildViewRemoved(View parent, View child) {
+                }
+            });
+        }
     }
 
     /**
