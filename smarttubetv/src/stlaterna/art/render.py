@@ -41,11 +41,11 @@ def shot(html, w, h, out):
 shot(page(mark, 2048, 2048), 2048, 2048, os.path.join(HERE, 'laterna-icon-2048.png'))
 shot(page(banner, 1920, 1080), 1920, 1080, os.path.join(HERE, 'laterna-banner-1920.png'))
 # Launcher icon with a small margin, as SmartTube's own icons have.
-shot(page(mark, 320, 320, pad=0.06), 320, 320, os.path.join(RES, 'mipmap-nodpi', 'app_icon_alt.png'))  # SmartTube's optional second icon
+shot(page(mark, 320, 320, pad=0.02), 320, 320, os.path.join(RES, 'mipmap-nodpi', 'app_icon_alt.png'))  # SmartTube's optional second icon
 for d in ('mipmap-nodpi', 'mipmap-nodpi-v30'):
-    shot(page(mark, 320, 320, pad=0.06), 320, 320, os.path.join(RES, d, 'app_icon.png'))
+    shot(page(mark, 320, 320, pad=0.02), 320, 320, os.path.join(RES, d, 'app_icon.png'))
 shot(page(banner, 640, 360), 640, 360, os.path.join(RES, 'mipmap-nodpi', 'app_banner.png'))
 # Logo in the corner of the browse screen.
-shot(page(mark, 180, 180, pad=0.04), 180, 180, os.path.join(RES, 'mipmap-nodpi', 'app_logo.png'))
-shot(page(mark, 180, 180, pad=0.04), 180, 180, os.path.join(RES, 'mipmap-nodpi', 'app_logo_semi_red.png'))
-shot(page(mark, 180, 180, pad=0.04, opacity=0.7), 180, 180, os.path.join(RES, 'mipmap-nodpi', 'app_logo_semi_grey.png'))
+shot(page(mark, 180, 180, pad=0.0), 180, 180, os.path.join(RES, 'mipmap-nodpi', 'app_logo.png'))
+shot(page(mark, 180, 180, pad=0.0), 180, 180, os.path.join(RES, 'mipmap-nodpi', 'app_logo_semi_red.png'))
+shot(page(mark, 180, 180, pad=0.0, opacity=0.7), 180, 180, os.path.join(RES, 'mipmap-nodpi', 'app_logo_semi_grey.png'))
