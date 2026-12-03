@@ -23,4 +23,6 @@
     <item name="tvhome_pref_value" type="id" />
     <item name="tvhome_shelf_veil" type="id" />
     <item name="tvhome_pref_switch" type="id" />
+    <item name="tvhome_orb_pad" type="id" />
+    <item name="tvhome_sheet_cards" type="id" />
 </resources>

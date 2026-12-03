@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- An entry of the section list in the TV Home look: the icon as a tile of 58 px, the label beside it, focus plate.
+<!-- An entry of the section list in the TV Home look: the icon in a tile of 72 px (the launcher's row), the symbol 32, the label beside it, focus plate.
      Closed, the list shows the tiles alone as the rail; open, the labels fade in (TvHomeMenu). Same ids as icon_header_item. -->
 <androidx.leanback.widget.NonOverlappingLinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="29dp"
+    android:layout_height="36dp"
     android:gravity="center_vertical"
     android:orientation="horizontal"
     android:clipChildren="false">
 
     <ImageView
         android:id="@+id/header_icon"
-        android:layout_width="29dp"
-        android:layout_height="29dp"
-        android:padding="7dp"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:padding="10dp"
         android:scaleType="fitCenter"
         android:contentDescription="@string/header_icon" />
 
@@ -21,14 +21,14 @@
         android:id="@+id/header_label"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="9dp"
+        android:layout_marginStart="3dp"
         android:layout_marginEnd="10dp"
         android:singleLine="true"
         android:maxWidth="150sp"
         android:marqueeRepeatLimit="marquee_forever"
         android:ellipsize="marquee"
         android:scrollHorizontally="true"
-        android:textSize="15sp"
+        android:textSize="14sp"
         android:textStyle="bold"
         android:textColor="@color/tvhome_text"
         android:fontFamily="@font/bricolage_grotesque" />

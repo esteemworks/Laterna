@@ -195,7 +195,7 @@ public final class TvHomeLook {
             TextView name = new TextView(c);
             name.setId(R.id.tvhome_channel_name);
             name.setTypeface(TvHomeGlass.display(c, 800, 100));
-            name.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(c, 76));
+            name.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(c, 72));
             name.setLetterSpacing(-0.03f);
             name.setTextColor(ContextCompat.getColor(c, R.color.tvhome_text));
             name.setIncludeFontPadding(false);
@@ -205,7 +205,7 @@ public final class TvHomeLook {
             TextView subs = new TextView(c);
             subs.setId(R.id.tvhome_channel_subs);
             subs.setTypeface(TvHomeGlass.cut(c, 600, 75, 24));
-            subs.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(c, 32));
+            subs.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(c, 28));
             subs.setTextColor(accentLight(c));
             subs.setIncludeFontPadding(false);
             subs.setSingleLine(true);
@@ -576,8 +576,8 @@ public final class TvHomeLook {
         if (editor != null) {
             editor.setTextColor(text);
             editor.setHintTextColor(soft);
-            editor.setTypeface(TvHomeGlass.text(context, 700, 40));
-            editor.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 40));
+            editor.setTypeface(TvHomeGlass.text(context, 700, 44));
+            editor.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 44));
             editor.setLetterSpacing(-0.02f);
             if (field != null) {
                 View.OnFocusChangeListener before = editor.getOnFocusChangeListener();
@@ -598,7 +598,7 @@ public final class TvHomeLook {
         for (int[] o : orbs) {
             View orb = bar.findViewById(o[0]);
             if (orb instanceof SearchOrbView) {
-                glassOrb((SearchOrbView) orb, o[1], 80, 22);
+                glassOrb((SearchOrbView) orb, o[1]);
                 if (o[2] != 0) {
                     ((SearchOrbView) orb).setOrbIcon(ContextCompat.getDrawable(context, o[2]));
                 }
@@ -734,7 +734,7 @@ public final class TvHomeLook {
         Context context = view.getContext();
         View frame = view.findViewById(R.id.main_frame);
         View sheet = frame != null ? frame : view;
-        float radius = TvHomeGlass.px(context, 44);
+        float radius = TvHomeGlass.px(context, 40);
         // A sheet over the screen: the strong glass of the launcher's settings, with the deepest shadow.
         sheet.setBackground(TvHomeGlass.glass(sheet, radius, TvHomeGlass.GLASS_STRONG, true,
                 TvHomeGlass.SoftShadow.floating(context, radius), 0, dp(context, 20), dp(context, 20), dp(context, 20)));
@@ -777,13 +777,35 @@ public final class TvHomeLook {
                     return android.graphics.PixelFormat.TRANSLUCENT;
                 }
             });
-            heading.setPadding(heading.getPaddingLeft(), heading.getPaddingTop(), heading.getPaddingRight(),
-                    TvHomeGlass.pxi(context, 22) + Math.round(barHeight));
+            // The launcher's head: 40 into the glass, the title in a head of 72, the line 8 below it.
+            heading.setPadding(0, 0, 0, TvHomeGlass.pxi(context, 8) + Math.round(barHeight));
+            heading.setMaxLines(1);
+            if (heading.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) heading.getLayoutParams();
+                // The sheet's padding already keeps it to the glass.
+                lp.topMargin = TvHomeGlass.pxi(context, 40);
+                lp.setMarginStart(TvHomeGlass.pxi(context, 40));
+                lp.setMarginEnd(TvHomeGlass.pxi(context, 40));
+                lp.height = TvHomeGlass.pxi(context, 72 + 8) + Math.round(barHeight);
+                heading.setLayoutParams(lp);
+            }
+            if (titleBox != null) {
+                // The first card 24 below the line.
+                titleBox.setPadding(0, 0, 0, TvHomeGlass.pxi(context, 24));
+            }
         }
         for (int id : new int[] {android.R.id.list, R.id.list}) {
             View list = view.findViewById(id);
             if (list instanceof VerticalGridView) {
-                ((VerticalGridView) list).setOnChildLaidOutListener((parent, child, position, itemId) -> menuRow(child));
+                VerticalGridView grid = (VerticalGridView) list;
+                grid.setOnChildLaidOutListener((parent, child, position, itemId) -> menuRow(child));
+                // The rows sit in cards 40 from the glass's edges.
+                int side = TvHomeGlass.pxi(context, 40 + Cards.OUT);
+                grid.setPaddingRelative(side, 0, side, TvHomeGlass.pxi(context, 32));
+                if (grid.getTag(R.id.tvhome_sheet_cards) == null) {
+                    grid.setTag(R.id.tvhome_sheet_cards, Boolean.TRUE);
+                    grid.addItemDecoration(new Cards(context));
+                }
             }
         }
     }
@@ -795,26 +817,33 @@ public final class TvHomeLook {
     static void menuRow(View row) {
         Context context = row.getContext();
         if (!row.isFocusable()) {
-            // A group's heading (General, Player): soft, smaller, with air above it, never lit.
+            // A group's heading (SmartTube, Player): soft and small over its card, never lit.
             View heading = row.findViewById(android.R.id.title);
-            if (heading instanceof TextView && ((TextView) heading).getTypeface() != TvHomeGlass.text(context, 600, 26)) {
+            if (heading instanceof TextView && ((TextView) heading).getTypeface() != TvHomeGlass.text(context, 600, 24)) {
                 TextView text = (TextView) heading;
-                text.setTypeface(TvHomeGlass.text(context, 600, 26));
-                text.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 26));
+                text.setTypeface(TvHomeGlass.text(context, 600, 24));
+                text.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 24));
                 text.setTextColor(ContextCompat.getColor(context, R.color.tvhome_text_soft));
                 text.setAllCaps(false);
-                row.setPadding(row.getPaddingLeft(), TvHomeGlass.pxi(context, 30), row.getPaddingRight(), TvHomeGlass.pxi(context, 10));
+                row.setPaddingRelative(0, TvHomeGlass.pxi(context, 12), 0, TvHomeGlass.pxi(context, 8));
             }
             return;
         }
         if (row.getTag(R.id.tvhome_menu_row) == null) {
-            TvHomeGlass.FocusPlate plate = new TvHomeGlass.FocusPlate(context, TvHomeGlass.px(context, 22));
+            // The launcher's settings row: 88 high, the lit plate fills it, the symbol in a slot of 48 at 16 from its
+            // start, the text from 88 on.
+            TvHomeGlass.FocusPlate plate = new TvHomeGlass.FocusPlate(context, TvHomeGlass.px(context, 16));
             plate.setAlpha(row.hasFocus() ? 255 : 0);
             row.setTag(R.id.tvhome_menu_row, plate);
-            // The plate stands in from the glass's edge, as the rows of the launcher's menus.
-            int side = TvHomeGlass.pxi(context, 22);
-            int gap = TvHomeGlass.pxi(context, 4);
-            row.setBackground(new android.graphics.drawable.InsetDrawable(plate, side, gap, side, gap));
+            row.setBackground(plate);
+            row.setMinimumHeight(TvHomeGlass.pxi(context, 88));
+            if (row instanceof LinearLayout) {
+                ((LinearLayout) row).setGravity(Gravity.CENTER_VERTICAL);
+            }
+            int side = TvHomeGlass.pxi(context, 16);
+            row.setPaddingRelative(side, row.getPaddingTop(), side, row.getPaddingBottom());
+            // Leanback's room above and below the text would make the row higher than 88.
+            noSpace(row);
             View.OnFocusChangeListener before = row.getOnFocusChangeListener();
             row.setOnFocusChangeListener((v, has) -> {
                 if (before != null) {
@@ -824,16 +853,27 @@ public final class TvHomeLook {
             });
         }
         View title = row.findViewById(android.R.id.title);
-        if (title instanceof TextView && ((TextView) title).getTypeface() != TvHomeGlass.text(context, 600, 30)) {
-            ((TextView) title).setTypeface(TvHomeGlass.text(context, 600, 30));
-            ((TextView) title).setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 30));
+        if (title instanceof TextView && ((TextView) title).getTypeface() != TvHomeGlass.text(context, 500, 28)) {
+            ((TextView) title).setTypeface(TvHomeGlass.text(context, 500, 28));
+            ((TextView) title).setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 28));
             ((TextView) title).setTextColor(ContextCompat.getColor(context, R.color.tvhome_text));
         }
         View summary = row.findViewById(android.R.id.summary);
-        if (summary instanceof TextView && ((TextView) summary).getTypeface() != TvHomeGlass.text(context, 500, 26)) {
-            ((TextView) summary).setTypeface(TvHomeGlass.text(context, 500, 26));
-            ((TextView) summary).setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 26));
+        if (summary instanceof TextView && ((TextView) summary).getTypeface() != TvHomeGlass.text(context, 500, 24)) {
+            ((TextView) summary).setTypeface(TvHomeGlass.text(context, 500, 24));
+            ((TextView) summary).setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 24));
             ((TextView) summary).setTextColor(ContextCompat.getColor(context, R.color.tvhome_text_soft));
+        }
+    }
+
+    private static void noSpace(View view) {
+        if (view instanceof android.widget.Space && view.getLayoutParams() != null) {
+            view.getLayoutParams().height = 0;
+            view.requestLayout();
+        } else if (view instanceof ViewGroup) {
+            for (int i = 0; i < ((ViewGroup) view).getChildCount(); i++) {
+                noSpace(((ViewGroup) view).getChildAt(i));
+            }
         }
     }
 
@@ -843,9 +883,125 @@ public final class TvHomeLook {
         if (container == null || !isOn(container.getContext())) {
             return;
         }
-        container.setBackgroundColor(ContextCompat.getColor(container.getContext(), R.color.tvhome_clear));
+        Context c = container.getContext();
+        container.setBackgroundColor(ContextCompat.getColor(c, R.color.tvhome_clear));
         container.setOutlineProvider(ViewOutlineProvider.BACKGROUND);
         container.setElevation(0);
+        // The launcher's sheet: 880 of glass, which ends 20 dp before the container's end.
+        ViewGroup.LayoutParams lp = container.getLayoutParams();
+        int width = TvHomeGlass.pxi(c, 880) + dp(c, 20);
+        if (lp != null && lp.width != width) {
+            lp.width = width;
+            container.setLayoutParams(lp);
+        }
+        // The shade over the page behind the sheet, as on the launcher.
+        if (container != parent) {
+            parent.setBackgroundColor(0x52000000);
+        }
+    }
+
+    /**
+     * The launcher's cards in a sheet: the rows between two headings share a card of glass (radius 24, 8 around the
+     * rows, an edge of 2), a hairline between two rows from where their text starts.
+     */
+    static final class Cards extends androidx.recyclerview.widget.RecyclerView.ItemDecoration {
+        /** The card's room around its rows: 8 and the edge of 2, in px on the TV's 1080 lines. */
+        static final int OUT = 10;
+        private final Paint mFill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint mEdge = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint mHair = new Paint();
+        private final int mOut;
+        private final int mLine;
+        private final float mRadius;
+        private final int mHairStart;
+        private final int mHairEnd;
+
+        Cards(Context c) {
+            mOut = TvHomeGlass.pxi(c, OUT);
+            mLine = TvHomeGlass.pxi(c, 2);
+            mRadius = TvHomeGlass.px(c, 24);
+            mHairStart = TvHomeGlass.pxi(c, 88);
+            mHairEnd = TvHomeGlass.pxi(c, 16);
+            mFill.setColor(0x0DFFFFFF);
+            mEdge.setStyle(Paint.Style.STROKE);
+            mEdge.setStrokeWidth(mLine);
+            mEdge.setColor(0x17FFFFFF);
+            mHair.setColor(0x17FFFFFF);
+        }
+
+        private static boolean inCard(androidx.recyclerview.widget.RecyclerView parent, int position) {
+            androidx.recyclerview.widget.RecyclerView.Adapter<?> adapter = parent.getAdapter();
+            if (adapter == null || position < 0 || position >= adapter.getItemCount()) {
+                return false;
+            }
+            if (adapter instanceof androidx.preference.PreferenceGroupAdapter) {
+                return !(((androidx.preference.PreferenceGroupAdapter) adapter).getItem(position)
+                        instanceof androidx.preference.PreferenceCategory);
+            }
+            return true;
+        }
+
+        @Override
+        public void getItemOffsets(@androidx.annotation.NonNull android.graphics.Rect out, @androidx.annotation.NonNull View view,
+                @androidx.annotation.NonNull androidx.recyclerview.widget.RecyclerView parent,
+                @androidx.annotation.NonNull androidx.recyclerview.widget.RecyclerView.State state) {
+            int position = parent.getChildAdapterPosition(view);
+            if (!inCard(parent, position)) {
+                return;
+            }
+            out.top = inCard(parent, position - 1) ? mLine : mOut;
+            out.bottom = inCard(parent, position + 1) ? 0 : mOut;
+        }
+
+        @Override
+        public void onDraw(@androidx.annotation.NonNull Canvas canvas, @androidx.annotation.NonNull androidx.recyclerview.widget.RecyclerView parent,
+                @androidx.annotation.NonNull androidx.recyclerview.widget.RecyclerView.State state) {
+            java.util.List<View> rows = new java.util.ArrayList<>();
+            for (int i = 0; i < parent.getChildCount(); i++) {
+                rows.add(parent.getChildAt(i));
+            }
+            java.util.Collections.sort(rows, (a, b) -> Integer.compare(parent.getChildAdapterPosition(a), parent.getChildAdapterPosition(b)));
+            float top = 0;
+            float bottom = 0;
+            float left = 0;
+            float right = 0;
+            boolean open = false;
+            int far = parent.getHeight();
+            for (View row : rows) {
+                int position = parent.getChildAdapterPosition(row);
+                if (position == androidx.recyclerview.widget.RecyclerView.NO_POSITION || !inCard(parent, position)) {
+                    if (open) {
+                        card(canvas, left, top, right, bottom);
+                        open = false;
+                    }
+                    continue;
+                }
+                float y = row.getTranslationY();
+                boolean above = inCard(parent, position - 1);
+                if (!open) {
+                    open = true;
+                    left = row.getLeft() - mOut;
+                    right = row.getRight() + mOut;
+                    top = above ? row.getTop() + y - far : row.getTop() + y - mOut;
+                }
+                if (above) {
+                    // From where the text starts: after the symbol's slot, or at the row's edge without one.
+                    View icon = row.findViewById(android.R.id.icon);
+                    int start = icon != null && icon.isShown() ? mHairStart : mHairEnd;
+                    canvas.drawRect(row.getLeft() + start, row.getTop() + y - mLine, row.getRight() - mHairEnd, row.getTop() + y, mHair);
+                }
+                bottom = inCard(parent, position + 1) ? row.getBottom() + y + far : row.getBottom() + y + mOut;
+            }
+            if (open) {
+                card(canvas, left, top, right, bottom);
+            }
+        }
+
+        private void card(Canvas canvas, float left, float top, float right, float bottom) {
+            canvas.drawRoundRect(left, top, right, bottom, mRadius, mRadius, mFill);
+            float h = mLine / 2f;
+            canvas.drawRoundRect(left + h, top + h, right - h, bottom - h, mRadius - h, mRadius - h, mEdge);
+        }
     }
 
     /** The round buttons at the top in dark glass; only the focused one lights up in the accent. */
@@ -871,8 +1027,8 @@ public final class TvHomeLook {
             return;
         }
         clock.setShadowLayer(0, 0, 0, 0);
-        clock.setTypeface(TvHomeGlass.text(context, 700, 40));
-        clock.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 40));
+        clock.setTypeface(TvHomeGlass.text(context, 800, 44));
+        clock.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 44));
         clock.setLetterSpacing(-0.03f);
         clock.setFontFeatureSettings("tnum");
         clock.setIncludeFontPadding(false);
@@ -882,7 +1038,8 @@ public final class TvHomeLook {
 
         View time = (View) clock.getParent();
         time.setBackground(null);
-        time.setPadding(TvHomeGlass.pxi(context, 14), 0, TvHomeGlass.pxi(context, 18), 0);
+        // 32 from the pill's edge (its 8 and 24), then 24 to the gear's symbol (its plate's 20 and 4).
+        time.setPadding(TvHomeGlass.pxi(context, 24), 0, TvHomeGlass.pxi(context, 4), 0);
 
         ViewGroup orbs = (ViewGroup) account.getParent();
         ViewGroup logo = (ViewGroup) time.getParent();
@@ -911,9 +1068,10 @@ public final class TvHomeLook {
                 child.setVisibility(View.GONE);
             }
         }
-        int inner = TvHomeGlass.pxi(context, 12);
+        // Discs and pill 88 high: the plate of 72 and 8 around it.
+        int inner = TvHomeGlass.pxi(context, 8);
         logo.setPadding(inner, inner, inner, inner);
-        floatingGlass(logo, 28);
+        floatingGlass(logo, 44);
         // The pill 40 px from the top and the right edge, where the glass ends; the title starts where the glass starts.
         title.setPaddingRelative(0, TvHomeGlass.pxi(context, 40), TvHomeGlass.pxi(context, 40), 0);
         // Left of the pill, a disc of its own for the notifications (Leon): they are no section of the rail.
@@ -943,7 +1101,7 @@ public final class TvHomeLook {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         orbsParams.setMarginEnd(TvHomeGlass.pxi(context, 16));
         topRight.addView(orbs, orbsParams);
-        // A fixed disc as the bell's (56 + 2 * 4 + 2 * 12): SmartTube hides and shows the search now and then, and a disc
+        // A fixed disc as the bell's (72 + 2 * 8): SmartTube hides and shows the search now and then, and a disc
         // that wrapped it kept the size of the hidden one.
         int discSize = TvHomeGlass.pxi(context, 88);
         topRight.addView(searchDisc, new LinearLayout.LayoutParams(discSize, discSize));
@@ -967,7 +1125,7 @@ public final class TvHomeLook {
             }
         }
         glassOrb(gear, 0x00000000);
-        glassOrb(account, accent(context));
+        glassOrb(account, accent(context), 56, 13);
         TvHomeMenu.account(account);
 
         TextView section = new TextView(context);
@@ -990,7 +1148,7 @@ public final class TvHomeLook {
     /** The bell: a disc of glass as high as the pill, the symbol in a clear orb that takes the launcher's focus. */
     private static View notificationsOrb(Context context) {
         FrameLayout disc = new FrameLayout(context);
-        int inner = TvHomeGlass.pxi(context, 12);
+        int inner = TvHomeGlass.pxi(context, 8);
         disc.setPadding(inner, inner, inner, inner);
         disc.setClipChildren(false);
         SearchOrbView bell = new SearchOrbView(context);
@@ -1028,7 +1186,7 @@ public final class TvHomeLook {
      * the account), and on focus the lit plate with an edge of light, faded in. No zoom, no raised shadow.
      */
     public static void glassOrb(SearchOrbView orb, int base) {
-        glassOrb(orb, base, 56, 13);
+        glassOrb(orb, base, 72, 20);
     }
 
     /** [sizePx] the disc, [padPx] the room around the symbol, both in design px. */
@@ -1038,12 +1196,10 @@ public final class TvHomeLook {
         if (disc == null) {
             return;
         }
-        // The disc at the design's 56 px, the symbol in it at 30 px; a picture (avatar, flag) fills the disc.
+        // The disc as the launcher's plate of 72, the symbol in it at 32; a picture (avatar, flag) fills the disc.
         int size = TvHomeGlass.pxi(context, sizePx);
-        FrameLayout.LayoutParams discParams = new FrameLayout.LayoutParams(size, size, Gravity.CENTER);
-        int margin = TvHomeGlass.pxi(context, 4);
-        discParams.setMargins(margin, margin, margin, margin);
-        disc.setLayoutParams(discParams);
+        disc.setLayoutParams(new FrameLayout.LayoutParams(size, size, Gravity.CENTER));
+        orb.setTag(R.id.tvhome_orb_pad, padPx);
         View icon = orb.findViewById(R.id.icon);
         if (icon instanceof ImageView) {
             icon.setLayoutParams(new FrameLayout.LayoutParams(size, size, Gravity.CENTER));
@@ -1087,7 +1243,8 @@ public final class TvHomeLook {
         if (icon == null || !isOn(orb.getContext())) {
             return;
         }
-        int pad = picture ? 0 : TvHomeGlass.pxi(orb.getContext(), 13);
+        Object symbol = orb.getTag(R.id.tvhome_orb_pad);
+        int pad = picture ? 0 : TvHomeGlass.pxi(orb.getContext(), symbol instanceof Integer ? (Integer) symbol : 20);
         icon.setPadding(pad, pad, pad, pad);
     }
 
@@ -1206,13 +1363,13 @@ public final class TvHomeLook {
         if (!isOn(context)) {
             return;
         }
-        TvHomeGlass.FocusPlate plate = new TvHomeGlass.FocusPlate(context, TvHomeGlass.px(context, 20));
+        TvHomeGlass.FocusPlate plate = new TvHomeGlass.FocusPlate(context, TvHomeGlass.px(context, 16));
         plate.setAlpha(0);
         view.setBackground(plate);
         TextView label = view.findViewById(R.id.header_label);
         if (label != null) {
-            label.setTypeface(TvHomeGlass.text(context, 700, 30));
-            label.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 30));
+            label.setTypeface(TvHomeGlass.text(context, 600, 28));
+            label.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 28));
         }
         TvHomeMenu.headerItem(view);
         view.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
@@ -1279,8 +1436,8 @@ public final class TvHomeLook {
         }
         TextView title = card.findViewById(R.id.title_text);
         if (title != null) {
-            title.setTypeface(TvHomeGlass.text(context, 700, 27));
-            title.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 27));
+            title.setTypeface(TvHomeGlass.text(context, 700, 28));
+            title.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 28));
             title.setIncludeFontPadding(false);
             title.setFallbackLineSpacing(false);
             ViewGroup.LayoutParams params = title.getLayoutParams();
@@ -1292,8 +1449,8 @@ public final class TvHomeLook {
         }
         TextView content = card.findViewById(R.id.content_text);
         if (content != null) {
-            content.setTypeface(TvHomeGlass.text(context, 450, 22));
-            content.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 22));
+            content.setTypeface(TvHomeGlass.text(context, 450, 24));
+            content.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 24));
             content.setIncludeFontPadding(false);
             content.setFallbackLineSpacing(false);
             // The channel on a line of its own, the facts on the next.
@@ -1527,9 +1684,9 @@ public final class TvHomeLook {
         if (context == null || !isOn(context)) {
             return;
         }
-        message.setTypeface(TvHomeGlass.text(context, 700, 38));
+        message.setTypeface(TvHomeGlass.text(context, 700, 30));
         message.setTextColor(ContextCompat.getColor(context, R.color.tvhome_text));
-        message.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 38));
+        message.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 30));
         message.setLetterSpacing(-0.01f);
         message.setShadowLayer(0, 0, 0, 0);
         if (button != null) {
@@ -1538,14 +1695,17 @@ public final class TvHomeLook {
             button.setElevation(0);
             button.setAllCaps(false);
             sentenceCase(button);
-            button.setTypeface(TvHomeGlass.text(context, 700, 30));
+            // The launcher's button: as high as its plates (72), the text 28, at least 240 wide.
+            button.setTypeface(TvHomeGlass.text(context, 600, 28));
             button.setTextColor(ContextCompat.getColor(context, R.color.tvhome_text));
-            button.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 30));
-            button.setMinHeight(0);
-            button.setMinimumHeight(0);
-            button.setMinWidth(0);
-            button.setMinimumWidth(0);
-            button.setPadding(dp(context, 24), dp(context, 10), dp(context, 24), dp(context, 10));
+            button.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 28));
+            button.setIncludeFontPadding(false);
+            button.setGravity(Gravity.CENTER);
+            button.setMinHeight(TvHomeGlass.pxi(context, 72));
+            button.setMinimumHeight(TvHomeGlass.pxi(context, 72));
+            button.setMinWidth(TvHomeGlass.pxi(context, 240));
+            button.setMinimumWidth(TvHomeGlass.pxi(context, 240));
+            button.setPadding(TvHomeGlass.pxi(context, 40), 0, TvHomeGlass.pxi(context, 40), 0);
         }
     }
 

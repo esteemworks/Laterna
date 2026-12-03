@@ -128,8 +128,8 @@ final class TvHomePreferences {
         if (value == null && holder.itemView instanceof LinearLayout) {
             value = new TextView(context);
             value.setId(R.id.tvhome_pref_value);
-            value.setTypeface(TvHomeGlass.text(context, 500, 28));
-            value.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 28));
+            value.setTypeface(TvHomeGlass.text(context, 500, 26));
+            value.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 26));
             value.setTextColor(ContextCompat.getColor(context, R.color.tvhome_text_soft));
             value.setSingleLine(true);
             value.setMaxWidth(TvHomeGlass.pxi(context, 360));
@@ -137,10 +137,10 @@ final class TvHomePreferences {
             value.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
             Drawable chevron = ContextCompat.getDrawable(context, R.drawable.tvhome_chevron);
             if (chevron != null) {
-                int size = TvHomeGlass.pxi(context, 28);
+                int size = TvHomeGlass.pxi(context, 32);
                 chevron.setBounds(0, 0, size, size);
                 value.setCompoundDrawablesRelative(null, null, chevron, null);
-                value.setCompoundDrawablePadding(TvHomeGlass.pxi(context, 12));
+                value.setCompoundDrawablePadding(TvHomeGlass.pxi(context, 8));
             }
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -165,7 +165,9 @@ final class TvHomePreferences {
                 lp.width = size;
                 lp.height = size;
                 if (lp instanceof ViewGroup.MarginLayoutParams) {
-                    ((ViewGroup.MarginLayoutParams) lp).setMarginEnd(TvHomeGlass.pxi(context, 24));
+                    // The symbol of 36 centered in a slot of 48, the text 24 after the slot.
+                    ((ViewGroup.MarginLayoutParams) lp).setMarginStart(TvHomeGlass.pxi(context, 6));
+                    ((ViewGroup.MarginLayoutParams) lp).setMarginEnd(TvHomeGlass.pxi(context, 30));
                 }
                 icon.setLayoutParams(lp);
             }

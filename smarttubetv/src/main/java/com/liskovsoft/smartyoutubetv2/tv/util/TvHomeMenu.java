@@ -47,10 +47,11 @@ public final class TvHomeMenu {
     private static final float DIM = 0.45f;
     /** Room right of the glass for its shadow. */
     private static final int SHADOW = 28;
-    private static final int TILE = 58;
+    /** A row of the launcher's menus: 72, the focus plate fills it. */
+    private static final int TILE = 72;
     /** The gap that sets Home and Settings apart, a fine line in its middle. */
-    private static final int GAP = 30;
-    private static final int PAD = 18;
+    private static final int GAP = 16;
+    private static final int PAD = 14;
     private static final PathInterpolator CURVE = new PathInterpolator(0.4f, 0f, 0.2f, 1f);
 
     private TvHomeMenu() {
@@ -88,15 +89,15 @@ public final class TvHomeMenu {
         row.addView(slot, new LinearLayout.LayoutParams(px(c, CLOSED), px(c, TILE)));
         TextView label = new TextView(c);
         label.setId(R.id.tvhome_account_label);
-        label.setTypeface(TvHomeGlass.text(c, 700, 26));
-        label.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(c, 26));
+        label.setTypeface(TvHomeGlass.text(c, 600, 28));
+        label.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(c, 28));
         label.setTextColor(0xFFFFFFFF);
         label.setSingleLine(true);
         label.setEllipsize(android.text.TextUtils.TruncateAt.END);
         label.setText(accountName(c));
         label.setAlpha(labelAlpha(root));
         LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        labelParams.setMarginStart(px(c, 4));
+        labelParams.setMarginStart(px(c, 6 - (CLOSED - TILE) / 2));
         row.addView(label, labelParams);
         android.widget.RelativeLayout.LayoutParams params = new android.widget.RelativeLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, px(c, TILE));
@@ -194,7 +195,13 @@ public final class TvHomeMenu {
         list.setClipChildren(false);
         list.setWindowAlignment(VerticalGridView.WINDOW_ALIGN_BOTH_EDGE);
         list.addItemDecoration(new Groups(c));
-        list.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> fit(list));
+        list.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            fit(list);
+            // Rows that scroll up end below the account instead of sliding under it; sideways the marks and plates
+            // keep drawing past the list's edges.
+            int w = list.getWidth();
+            list.setClipBounds(new android.graphics.Rect(-w, list.getPaddingTop() - px(c, 8), 2 * w, list.getHeight()));
+        });
         list.addOnChildViewHolderSelectedListener(new OnChildViewHolderSelectedListener() {
             @Override
             public void onChildViewHolderSelected(RecyclerView parent, RecyclerView.ViewHolder child, int position, int subposition) {
@@ -431,7 +438,7 @@ public final class TvHomeMenu {
         int avail = list.getHeight() - list.getPaddingTop() - list.getPaddingBottom();
         int gaps = (homeFirst(list) ? 1 : 0) + (settingsLast(list, n) ? 1 : 0);
         int spacing = (avail - n * px(c, TILE) - gaps * px(c, GAP)) / (n - 1);
-        spacing = Math.max(px(c, 4), Math.min(px(c, 16), spacing));
+        spacing = Math.max(0, Math.min(px(c, 8), spacing));
         if (list.getVerticalSpacing() != spacing) {
             list.setVerticalSpacing(spacing);
         }
