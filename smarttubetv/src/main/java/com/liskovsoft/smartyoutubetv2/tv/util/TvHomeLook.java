@@ -476,6 +476,16 @@ public final class TvHomeLook {
         return isOn(context) ? accentLight(context) : ContextCompat.getColor(context, R.color.red);
     }
 
+    /** The radio or check button of a choice: the chosen one in the accent, the others soft white, not a fixed red. */
+    public static void choiceButton(@Nullable View button) {
+        if (!(button instanceof android.widget.CompoundButton) || !isOn(button.getContext())) {
+            return;
+        }
+        int[][] states = {{android.R.attr.state_checked}, {}};
+        int[] colors = {accent(button.getContext()), 0x99FFFFFF};
+        ((android.widget.CompoundButton) button).setButtonTintList(new android.content.res.ColorStateList(states, colors));
+    }
+
     /** The accent's light tone, for words on the dark glass. */
     public static int accentLight(Context context) {
         return TvHomeGlass.mix(accent(context), 0xFFFFFFFF, 0.52f) | 0xFF000000;

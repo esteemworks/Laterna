@@ -359,6 +359,7 @@ public class LeanbackListPreferenceDialogFragment extends LeanbackPreferenceDial
         public ViewHolder(@NonNull View view, @NonNull OnItemClickListener listener) {
             super(view);
             mWidgetView = (Checkable) view.findViewById(androidx.leanback.preference.R.id.button);
+            com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook.choiceButton((View) mWidgetView); // TV Home: in the accent
             mContainer = (ViewGroup) view.findViewById(androidx.leanback.preference.R.id.container);
             mTitleView = (TextView) view.findViewById(android.R.id.title);
             mContainer.setOnClickListener(this);
