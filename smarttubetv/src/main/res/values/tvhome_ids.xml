@@ -2,4 +2,5 @@
 <resources>
     <item name="tvhome_section_title" type="id" />
     <item name="tvhome_rail" type="id" />
+    <item name="tvhome_tile_focus" type="id" />
 </resources>

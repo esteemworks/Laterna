@@ -13,6 +13,7 @@
  */
 package com.liskovsoft.smartyoutubetv2.tv.ui.mod.fragments;
 
+import com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook;
 import android.graphics.Paint;
 import android.graphics.Paint.FontMetricsInt;
 import android.graphics.PixelFormat;
@@ -172,6 +173,7 @@ public class ErrorSupportFragment extends BrandedSupportFragment {
 
         mButton = (Button) root.findViewById(R.id.button);
         updateButton();
+        TvHomeLook.errorScreen(mTextView, mButton);
 
         FontMetricsInt metrics = getFontMetricsInt(mTextView);
         int underImageBaselineMargin = container.getResources().getDimensionPixelSize(
@@ -187,6 +189,9 @@ public class ErrorSupportFragment extends BrandedSupportFragment {
 
     private void updateBackground() {
         if (mErrorFrame != null) {
+            if (mBackgroundDrawable == null && TvHomeLook.errorBackground(mErrorFrame)) {
+                return;
+            }
             if (mBackgroundDrawable != null) {
                 mErrorFrame.setBackground(mBackgroundDrawable);
             } else {

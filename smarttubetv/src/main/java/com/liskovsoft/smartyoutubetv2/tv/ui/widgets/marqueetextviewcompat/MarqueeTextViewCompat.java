@@ -151,7 +151,19 @@ public class MarqueeTextViewCompat extends TextView {
         // When executing the parent constructor, if AttributeSet contains textSize,
         // setTextSize will be called first, and mTextView is not initialized yet
         if (mTextView != null) {
-            mTextView.setTextSize(size);
+            mTextView.setTextSize(unit, size); // the unit was dropped: a size in px was read as sp
+            if (!isLayoutRequested()) {
+                requestLayout();
+            }
+        }
+    }
+
+    @Override
+    public void setTypeface(android.graphics.Typeface tf) {
+        super.setTypeface(tf);
+        // The scrolling copy draws the words: it needs the same face.
+        if (mTextView != null) {
+            mTextView.setTypeface(tf);
             if (!isLayoutRequested()) {
                 requestLayout();
             }

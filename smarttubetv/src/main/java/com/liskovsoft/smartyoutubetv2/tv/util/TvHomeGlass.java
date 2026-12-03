@@ -1,0 +1,625 @@
+package com.liskovsoft.smartyoutubetv2.tv.util;
+
+import android.animation.TimeInterpolator;
+import android.animation.ValueAnimator;
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.BitmapShader;
+import android.graphics.BlurMaskFilter;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.ColorFilter;
+import android.graphics.LinearGradient;
+import android.graphics.Matrix;
+import android.graphics.Paint;
+import android.graphics.PixelFormat;
+import android.graphics.Rect;
+import android.graphics.RectF;
+import android.graphics.Shader;
+import android.graphics.SweepGradient;
+import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.InsetDrawable;
+import android.provider.Settings;
+import android.view.View;
+import android.view.animation.PathInterpolator;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import com.liskovsoft.smartyoutubetv2.tv.R;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * Glass, shadow, focus, type and motion of the TV Home launcher (Ui.kt, Motion.kt, Look.kt), ported for Laterna.
+ * Sizes are written as on the launcher, in px of a 1920 x 1080 screen; {@link #px} scales them to the real one.
+ * Colors are the launcher's dark look in the world Cherry at evening, the look of the approved design.
+ */
+public final class TvHomeGlass {
+    private TvHomeGlass() {
+    }
+
+    // ----- colors (Look.kt, dark, Cherry, evening) -----
+
+    /** Glass of bar and shelf, frosted. */
+    public static final int GLASS_TINT = 0xA81A1A1E;
+    /** Glass of a menu: a little milkier, so its few words stay easy to read. */
+    public static final int GLASS_MENU = 0xC21A1A1E;
+    /** Glass of the sheets (settings): milkier again, for what is read on them. */
+    public static final int GLASS_STRONG = 0xCC1C1C20;
+    public static final int GLASS_SHEEN = 0x17FFFFFF;
+    public static final int GLASS_LINE = 0x24FFFFFF;
+    public static final int FOCUS = Color.WHITE;
+    /** mix(tone, white, 0.60): where the edge of light lets the light out again, lower right. */
+    public static final int FOCUS_END = 0xFFEC8588;
+    public static final int FOCUS_FILL = 0x2EFFFFFF;
+    public static final int FOCUS_FILL_END = 0x14FFFFFF;
+    /** alpha(mix(tone, white, 0.78), 0.62): the light a focused tile throws on the glass. */
+    public static final int FOCUS_GLOW = 0x9EE76164;
+    public static final int FOCUS_INNER = 0x59000000;
+    public static final int TILE_SHADE = 34;
+    /** mix(tone, white, 0.52): the accent for words and marks. */
+    public static final int ACCENT = 0xFFEF9598;
+
+    // ----- motion (Motion.kt) -----
+
+    /** Fast at first, then settling. Never easing in, that delays the answer to a key. */
+    public static final TimeInterpolator EASE_OUT = new PathInterpolator(0.23f, 1f, 0.32f, 1f);
+    public static final int FOCUS_IN = 140;
+    public static final int FOCUS_OUT = 100;
+    public static final int PRESS = 90;
+    public static final int GLIDE = 280;
+    public static final int MENU = 160;
+    public static final int REVEAL = 180;
+    public static final int SHEET_IN = 240;
+    public static final int SHEET_OUT = 120;
+
+    private static float sAnimatorScale = -1f;
+
+    /**
+     * The duration to hand to an animator so that it takes {@code real} ms on this TV. The TV runs its animations at
+     * half the time (developer settings, 0.5); a glide written as 160 ms was over after 80 and looked like a jump.
+     */
+    public static long ms(Context context, int real) {
+        if (sAnimatorScale < 0) {
+            sAnimatorScale = Settings.Global.getFloat(context.getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1f);
+        }
+        return sAnimatorScale > 0 ? (long) (real / sAnimatorScale) : 0;
+    }
+
+    public static boolean motion(Context context) {
+        return ms(context, 100) > 0;
+    }
+
+    // ----- sizes -----
+
+    /** A size of the 1920 x 1080 design on this screen. */
+    public static float px(Context context, float v) {
+        int w = Math.max(context.getResources().getDisplayMetrics().widthPixels, context.getResources().getDisplayMetrics().heightPixels);
+        return v * w / 1920f;
+    }
+
+    public static int pxi(Context context, float v) {
+        return Math.round(px(context, v));
+    }
+
+    // ----- type (Ui.kt, Display) -----
+
+    private static final Map<String, Typeface> sCuts = new HashMap<>();
+
+    /** Any cut of the family's face: weight, width in percent, optical size. */
+    public static Typeface cut(Context context, int weight, int width, int optical) {
+        String key = weight + " " + width + " " + optical;
+        Typeface face = sCuts.get(key);
+        if (face == null) {
+            try {
+                face = new Typeface.Builder(context.getAssets(), "fonts/BricolageGrotesque.ttf")
+                        .setFontVariationSettings("'wght' " + weight + ", 'wdth' " + width + ", 'opsz' " + optical).build();
+            } catch (Exception e) {
+                face = weight >= 600 ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT;
+            }
+            sCuts.put(key, face);
+        }
+        return face;
+    }
+
+    /** The cut for running words of {@code sizePx} (design px): small words get the open, sturdy drawing. */
+    public static Typeface text(Context context, int weight, int sizePx) {
+        int optical = sizePx <= 26 ? 12 : sizePx <= 32 ? 16 : sizePx <= 48 ? 24 : 48;
+        return cut(context, weight, 100, optical);
+    }
+
+    /** Large figures and titles: the fine drawing. */
+    public static Typeface display(Context context, int weight, int width) {
+        return cut(context, weight, width, 96);
+    }
+
+    // ----- the blurred picture behind the glass (Wallpaper.blur, frosted) -----
+
+    private static Bitmap sBlurred;
+
+    /** A small, strongly blurred copy of the scene. Scaled up with filtering it reads as a wide blur. */
+    public static Bitmap blurred(Context context) {
+        if (sBlurred == null) {
+            BitmapFactory.Options options = new BitmapFactory.Options();
+            options.inSampleSize = 4;
+            Bitmap source = BitmapFactory.decodeResource(context.getResources(), R.drawable.tvhome_backdrop, options);
+            int w = 160;
+            int h = Math.max(9, w * source.getHeight() / source.getWidth());
+            Bitmap small = Bitmap.createScaledBitmap(source, w, h, true);
+            int[] pixels = new int[w * h];
+            small.getPixels(pixels, 0, w, 0, 0, w, h);
+            for (int i = 0; i < 3; i++) {
+                boxBlur(pixels, w, h, 4);
+            }
+            Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            out.setPixels(pixels, 0, w, 0, 0, w, h);
+            if (small != source) {
+                small.recycle();
+            }
+            source.recycle();
+            sBlurred = out;
+        }
+        return sBlurred;
+    }
+
+    private static void boxBlur(int[] px, int w, int h, int radius) {
+        int[] line = new int[Math.max(w, h)];
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) line[x] = px[y * w + x];
+            for (int x = 0; x < w; x++) px[y * w + x] = average(line, x, radius, w);
+        }
+        for (int x = 0; x < w; x++) {
+            for (int y = 0; y < h; y++) line[y] = px[y * w + x];
+            for (int y = 0; y < h; y++) px[y * w + x] = average(line, y, radius, h);
+        }
+    }
+
+    private static int average(int[] line, int at, int radius, int size) {
+        int r = 0, g = 0, b = 0, n = 0;
+        for (int i = Math.max(0, at - radius); i <= Math.min(size - 1, at + radius); i++) {
+            int c = line[i];
+            r += (c >> 16) & 0xFF;
+            g += (c >> 8) & 0xFF;
+            b += c & 0xFF;
+            n++;
+        }
+        return 0xFF000000 | ((r / n) << 16) | ((g / n) << 8) | (b / n);
+    }
+
+    // ----- glass (Ui.kt, GlassPanel) -----
+
+    /**
+     * Frosted glass without a live blur: the blurred scene behind the place the glass is at, a tint, a light line
+     * along the edge, a light from above for glass that floats, and the soft shadow it casts on the scene.
+     */
+    public static final class Glass extends Drawable {
+        private final View mHost;
+        private final float mRadius;
+        private final Paint mPicture = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
+        private final Paint mTint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint mEdge = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint mLight = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Bitmap mBlurred;
+        private final boolean mSheen;
+        @Nullable private final SoftShadow mShadow;
+        private final Matrix mFit = new Matrix();
+        private final int[] mPlace = new int[2];
+        private final RectF mBox = new RectF();
+        private int mShown = 255;
+        private int mTintColor;
+
+        public Glass(View host, float radius, int tint, boolean sheen, @Nullable SoftShadow shadow) {
+            mHost = host;
+            mRadius = radius;
+            mBlurred = sceneBehind(host) ? blurred(host.getContext()) : null;
+            mSheen = sheen;
+            mShadow = shadow;
+            mTintColor = tint;
+            mTint.setColor(tint);
+            mEdge.setStyle(Paint.Style.STROKE);
+            mEdge.setStrokeWidth(px(host.getContext(), 2));
+            mEdge.setColor(GLASS_LINE);
+        }
+
+        @Override
+        protected void onBoundsChange(@NonNull Rect bounds) {
+            mLight.setShader(new LinearGradient(0, bounds.top, 0, bounds.top + bounds.height() * 0.5f, GLASS_SHEEN, 0x00FFFFFF,
+                    Shader.TileMode.CLAMP));
+        }
+
+        @Override
+        public void draw(@NonNull Canvas canvas) {
+            Rect b = getBounds();
+            if (b.isEmpty()) {
+                return;
+            }
+            if (mShadow != null) {
+                mShadow.draw(canvas, b.left, b.top, b.right, b.bottom, mShown / 255f);
+            }
+            mBox.set(b);
+            if (mBlurred == null) {
+                // Over a video there is no scene to see through: the glass is its tint alone.
+                drawTop(canvas);
+                return;
+            }
+            View root = mHost.getRootView();
+            int screenW = Math.max(1, root.getWidth());
+            int screenH = Math.max(1, root.getHeight());
+            mHost.getLocationInWindow(mPlace);
+            mFit.setScale((float) screenW / mBlurred.getWidth(), (float) screenH / mBlurred.getHeight());
+            // Glass shows what lies behind the place it is at; the host's own scroll moves the canvas, not the glass.
+            mFit.postTranslate(-mPlace[0] + mHost.getScrollX(), -mPlace[1] + mHost.getScrollY());
+            BitmapShader shader = new BitmapShader(mBlurred, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+            shader.setLocalMatrix(mFit);
+            mPicture.setShader(shader);
+            mPicture.setAlpha(mShown);
+            canvas.drawRoundRect(mBox, mRadius, mRadius, mPicture);
+            drawTop(canvas);
+        }
+
+        private void drawTop(Canvas canvas) {
+            mTint.setColor(mTintColor);
+            mTint.setAlpha(Color.alpha(mTintColor) * mShown / 255);
+            canvas.drawRoundRect(mBox, mRadius, mRadius, mTint);
+            if (mSheen) {
+                mLight.setAlpha(mShown);
+                canvas.drawRoundRect(mBox, mRadius, mRadius, mLight);
+            }
+            float half = mEdge.getStrokeWidth() / 2;
+            mBox.inset(half, half);
+            mEdge.setAlpha(Color.alpha(GLASS_LINE) * mShown / 255);
+            canvas.drawRoundRect(mBox, mRadius - half, mRadius - half, mEdge);
+        }
+
+        public void setTint(int tint) {
+            mTintColor = tint;
+            invalidateSelf();
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            mShown = alpha;
+            invalidateSelf();
+        }
+
+        @Override
+        public int getAlpha() {
+            return mShown;
+        }
+
+        @Override
+        public void setColorFilter(@Nullable ColorFilter colorFilter) {
+        }
+
+        @Override
+        public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
+        }
+    }
+
+    /** True where the scene lies behind the screen; over the player a video does, and glass shows its tint alone. */
+    static boolean sceneBehind(View host) {
+        Context context = host.getContext();
+        while (context instanceof android.content.ContextWrapper && !(context instanceof android.app.Activity)) {
+            context = ((android.content.ContextWrapper) context).getBaseContext();
+        }
+        return !(context instanceof android.app.Activity) || !context.getClass().getSimpleName().contains("Playback");
+    }
+
+    /** Glass inset into its view by these design px; the insets become the view's padding, as with an inset drawable. */
+    public static Drawable glass(View host, float radius, int tint, boolean sheen, @Nullable SoftShadow shadow,
+                                 int left, int top, int right, int bottom) {
+        Glass glass = new Glass(host, radius, tint, sheen, shadow);
+        if (left == 0 && top == 0 && right == 0 && bottom == 0) {
+            return glass;
+        }
+        return new InsetDrawable(glass, left, top, right, bottom);
+    }
+
+    // ----- shadows (Ui.kt, SoftShadow) -----
+
+    /**
+     * The soft shadow of a rounded rectangle, made once as a small blurred picture and laid under any shape of that
+     * rounding in nine parts. Shadows are what tells one layer from the next.
+     */
+    public static final class SoftShadow {
+        private final float mRadius;
+        private final float mDrop;
+        private final int mPad;
+        private final int mCorner;
+        private final int mSize;
+        private final int mKnee;
+        private final int mStrip;
+        private final Bitmap mPicture;
+        private final Paint mPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
+        private final Rect mSrc = new Rect();
+        private final RectF mDst = new RectF();
+
+        SoftShadow(float radius, float blur, float drop, float strength, int tone) {
+            mRadius = radius;
+            mDrop = drop;
+            mPad = (int) Math.ceil(blur);
+            mCorner = mPad + (int) Math.ceil(radius + blur);
+            mSize = mCorner * 2 + 2;
+            mKnee = mPad + (int) Math.ceil(radius + Math.max(drop, blur * 0.75f));
+            mStrip = mPad + (int) Math.ceil(drop) + 2;
+            mPicture = Bitmap.createBitmap(mSize, mSize, Bitmap.Config.ARGB_8888);
+            Paint soft = new Paint(Paint.ANTI_ALIAS_FLAG);
+            soft.setColor((tone & 0x00FFFFFF) | (Math.round(255 * Math.max(0f, Math.min(1f, strength))) << 24));
+            soft.setMaskFilter(new BlurMaskFilter(Math.max(0.5f, blur), BlurMaskFilter.Blur.NORMAL));
+            new Canvas(mPicture).drawRoundRect(mPad, mPad, mSize - mPad, mSize - mPad, radius, radius, soft);
+        }
+
+        private void part(Canvas canvas, int sl, int st, int sr, int sb, float dl, float dt, float dr, float db) {
+            mSrc.set(sl, st, sr, sb);
+            mDst.set(dl, dt, dr, db);
+            canvas.drawBitmap(mPicture, mSrc, mDst, mPaint);
+        }
+
+        /** Under an opaque shape with these bounds: only the rim of the shadow is drawn. */
+        public void draw(Canvas canvas, float left, float top, float right, float bottom, float strength) {
+            if (strength <= 0f || right - left < 2 * (mKnee - mPad) || bottom - top < 2 * (mKnee - mPad)) {
+                return;
+            }
+            mPaint.setAlpha((int) (Math.min(1f, strength) * 255));
+            float l = left - mPad;
+            float t = top - mPad + mDrop;
+            float r = right + mPad;
+            float b = bottom + mPad + mDrop;
+            float k = mKnee;
+            float s = mStrip;
+            part(canvas, 0, 0, mKnee, mKnee, l, t, l + k, t + k);
+            part(canvas, mSize - mKnee, 0, mSize, mKnee, r - k, t, r, t + k);
+            part(canvas, 0, mSize - mKnee, mKnee, mSize, l, b - k, l + k, b);
+            part(canvas, mSize - mKnee, mSize - mKnee, mSize, mSize, r - k, b - k, r, b);
+            part(canvas, mCorner, 0, mCorner + 2, mStrip, l + k, t, r - k, t + s);
+            part(canvas, mCorner, mSize - mStrip, mCorner + 2, mSize, l + k, b - s, r - k, b);
+            part(canvas, 0, mCorner, mStrip, mCorner + 2, l, t + k, l + s, b - k);
+            part(canvas, mSize - mStrip, mCorner, mSize, mCorner + 2, r - s, t + k, r, b - k);
+        }
+
+        private static final Map<String, SoftShadow> sMade = new HashMap<>();
+
+        private static SoftShadow of(float radius, float blur, float drop, float strength, int tone) {
+            String key = radius + " " + blur + " " + drop + " " + strength + " " + tone;
+            SoftShadow shadow = sMade.get(key);
+            if (shadow == null) {
+                shadow = new SoftShadow(radius, blur, drop, strength, tone);
+                sMade.put(key, shadow);
+            }
+            return shadow;
+        }
+
+        /** Around the tile with the focus: light in the color of the accent, wider than the shadow and all around. */
+        public static SoftShadow glow(Context c) {
+            return of(px(c, 24), px(c, 26), px(c, 4), Color.alpha(FOCUS_GLOW) / 255f, FOCUS_GLOW | 0xFF000000);
+        }
+
+        /** Under a tile: close and short, the tile lies on the glass. */
+        public static SoftShadow tile(Context c) {
+            return of(px(c, 24), px(c, 14), px(c, 6), 0.38f, Color.BLACK);
+        }
+
+        /** Under bar, shelf and the small clock: wide and faint, glass that floats over the picture. */
+        public static SoftShadow panel(Context c, float radius) {
+            return of(radius, px(c, 40), px(c, 10), 0.42f, Color.BLACK);
+        }
+
+        /** Under what opens over the screen, a menu or the settings: the highest layer, the deepest shadow. */
+        public static SoftShadow floating(Context c, float radius) {
+            return of(radius, px(c, 36), px(c, 14), 0.55f, Color.BLACK);
+        }
+    }
+
+    // ----- focus (Ui.kt, glassEdge, FocusPlate, Tile) -----
+
+    /**
+     * The edge of a piece of glass with the focus: it catches the light at the upper left corner, white, and lets it
+     * out again at the lower right, in the accent. In between the edge is only half there.
+     */
+    public static Shader glassEdge(float left, float top, float right, float bottom) {
+        float corner = (float) (Math.atan2(bottom - top, right - left) / (2 * Math.PI));
+        corner = Math.max(0.03f, Math.min(0.22f, corner));
+        int faint = alpha(FOCUS, 0.38f);
+        int side = alpha(mix(FOCUS, FOCUS_END, 0.5f), 0.55f);
+        return new SweepGradient((left + right) / 2, (top + bottom) / 2,
+                new int[] {side, FOCUS_END, faint, faint, FOCUS, alpha(FOCUS, 0.62f), side},
+                new float[] {0f, corner, 0.27f, 0.5f - corner, 0.5f + corner, 1f - corner, 1f});
+    }
+
+    /** The focus on a row or a button: a plate lit from above, with an edge of light. Fade it with setAlpha. */
+    public static final class FocusPlate extends Drawable {
+        private final float mRadius;
+        private final Paint mFill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint mEdge = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private int mShown = 255;
+        private final RectF mBox = new RectF();
+
+        public FocusPlate(Context context, float radius) {
+            mRadius = radius;
+            mEdge.setStyle(Paint.Style.STROKE);
+            mEdge.setStrokeWidth(px(context, 3));
+        }
+
+        @Override
+        protected void onBoundsChange(@NonNull Rect b) {
+            mFill.setShader(new LinearGradient(0, b.top, 0, b.bottom, FOCUS_FILL, FOCUS_FILL_END, Shader.TileMode.CLAMP));
+            mEdge.setShader(glassEdge(b.left, b.top, b.right, b.bottom));
+        }
+
+        @Override
+        public void draw(@NonNull Canvas canvas) {
+            if (mShown == 0) {
+                return;
+            }
+            Rect b = getBounds();
+            float half = mEdge.getStrokeWidth() / 2;
+            mFill.setAlpha(mShown);
+            mEdge.setAlpha(mShown);
+            mBox.set(b);
+            canvas.drawRoundRect(mBox, mRadius, mRadius, mFill);
+            mBox.inset(half, half);
+            canvas.drawRoundRect(mBox, mRadius - half, mRadius - half, mEdge);
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            mShown = alpha;
+            invalidateSelf();
+        }
+
+        @Override
+        public int getAlpha() {
+            return mShown;
+        }
+
+        @Override
+        public void setColorFilter(@Nullable ColorFilter colorFilter) {
+        }
+
+        @Override
+        public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
+        }
+    }
+
+    /**
+     * The focus of a picture tile, as on the launcher's shelf, in two layers that share one state. Under the picture:
+     * the shadow the tile casts and, with the focus, the light it throws. Over it: a breath of light from above and a
+     * fine inner edge (the same light on every picture), a shade while it has no focus, and with the focus a ring of
+     * light outside the picture, apart from it by a small gap. The tile does not grow.
+     */
+    public static final class TileFocus {
+        private final View mHost;
+        private final float mRadius;
+        private float mLit;
+        private ValueAnimator mFade;
+        public final Drawable under;
+        public final Drawable over;
+
+        public TileFocus(View host, float radius) {
+            mHost = host;
+            mRadius = radius;
+            under = new Layer(true);
+            over = new Layer(false);
+        }
+
+        public float radius() {
+            return mRadius;
+        }
+
+        public void light(boolean on) {
+            float to = on ? 1f : 0f;
+            if (mFade != null) {
+                mFade.cancel();
+            }
+            Context context = mHost.getContext();
+            if (!motion(context) || !mHost.isLaidOut()) {
+                mLit = to;
+                mHost.invalidate();
+                return;
+            }
+            mFade = ValueAnimator.ofFloat(mLit, to);
+            mFade.setDuration(ms(context, on ? FOCUS_IN : FOCUS_OUT));
+            mFade.setInterpolator(EASE_OUT);
+            mFade.addUpdateListener(a -> {
+                mLit = (float) a.getAnimatedValue();
+                mHost.invalidate();
+            });
+            mFade.start();
+        }
+
+        private final class Layer extends Drawable {
+            private final boolean mUnder;
+            private final Paint mShade = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final Paint mSheen = new Paint();
+            private final Paint mInnerEdge = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final Paint mRing = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final Paint mInner = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final RectF mBox = new RectF();
+
+            Layer(boolean under) {
+                mUnder = under;
+                Context c = mHost.getContext();
+                mShade.setColor(Color.BLACK);
+                mInnerEdge.setStyle(Paint.Style.STROKE);
+                mInnerEdge.setStrokeWidth(px(c, 2));
+                mInnerEdge.setColor(alpha(Color.WHITE, 0.10f));
+                mRing.setStyle(Paint.Style.STROKE);
+                mRing.setStrokeWidth(px(c, 4));
+                mInner.setStyle(Paint.Style.STROKE);
+                mInner.setStrokeWidth(px(c, 2));
+                mInner.setColor(FOCUS_INNER);
+            }
+
+            @Override
+            protected void onBoundsChange(@NonNull Rect b) {
+                mSheen.setShader(new LinearGradient(0, b.top, 0, b.top + b.height() * 0.4f, alpha(Color.WHITE, 0.08f), 0x00FFFFFF,
+                        Shader.TileMode.CLAMP));
+                mRing.setShader(glassEdge(b.left, b.top, b.right, b.bottom));
+            }
+
+            @Override
+            public void draw(@NonNull Canvas canvas) {
+                Rect b = getBounds();
+                Context c = mHost.getContext();
+                float r = mRadius;
+                if (mUnder) {
+                    SoftShadow.tile(c).draw(canvas, b.left, b.top, b.right, b.bottom, 1f);
+                    if (mLit > 0f) {
+                        SoftShadow.glow(c).draw(canvas, b.left, b.top, b.right, b.bottom, mLit);
+                    }
+                    return;
+                }
+                mBox.set(b);
+                canvas.drawRoundRect(mBox, r, r, mSheen);
+                if (mLit < 1f) {
+                    mShade.setAlpha((int) ((1f - mLit) * TILE_SHADE));
+                    canvas.drawRoundRect(mBox, r, r, mShade);
+                }
+                float half = mInnerEdge.getStrokeWidth() / 2;
+                mBox.inset(half, half);
+                canvas.drawRoundRect(mBox, r - half, r - half, mInnerEdge);
+                if (mLit <= 0f) {
+                    return;
+                }
+                float gap = px(c, 3);
+                float out = gap + mRing.getStrokeWidth() / 2;
+                mRing.setAlpha((int) (mLit * 255));
+                mBox.set(b.left - out, b.top - out, b.right + out, b.bottom + out);
+                canvas.drawRoundRect(mBox, r + out, r + out, mRing);
+                float near = gap - mInner.getStrokeWidth() / 2;
+                mInner.setAlpha((int) (mLit * Color.alpha(FOCUS_INNER)));
+                mBox.set(b.left - near, b.top - near, b.right + near, b.bottom + near);
+                canvas.drawRoundRect(mBox, r + near, r + near, mInner);
+            }
+
+            @Override
+            public void setAlpha(int alpha) {
+            }
+
+            @Override
+            public void setColorFilter(@Nullable ColorFilter colorFilter) {
+            }
+
+            @Override
+            public int getOpacity() {
+                return PixelFormat.TRANSLUCENT;
+            }
+        }
+    }
+
+    // ----- color helpers (Look.kt) -----
+
+    public static int mix(int a, int b, float share) {
+        float rest = 1 - share;
+        return Color.rgb(Math.round(Color.red(a) * share + Color.red(b) * rest), Math.round(Color.green(a) * share + Color.green(b) * rest),
+                Math.round(Color.blue(a) * share + Color.blue(b) * rest));
+    }
+
+    public static int alpha(int color, float share) {
+        return (color & 0x00FFFFFF) | (Math.round(255 * share) << 24);
+    }
+}

@@ -7,10 +7,12 @@
     <color name="tvhome_card">#1F1A2E</color>
     <color name="tvhome_card_focus">#3A3350</color>
     <color name="tvhome_accent">#E03438</color>
-    <color name="tvhome_accent_light">#F2A5A7</color>
+    <color name="tvhome_accent_light">#EF9598</color>
     <color name="tvhome_text">#FFFFFF</color>
     <color name="tvhome_text_soft">#C8C8C8</color>
     <color name="tvhome_orb">#FF2A2333</color>
     <color name="tvhome_clear">#00000000</color>
     <color name="tvhome_glass_line">#24FFFFFF</color>
+    <!-- The duration pill on a picture: rgba(10,10,14,.72) in the design. -->
+    <color name="tvhome_badge">#B80A0A0E</color>
 </resources>

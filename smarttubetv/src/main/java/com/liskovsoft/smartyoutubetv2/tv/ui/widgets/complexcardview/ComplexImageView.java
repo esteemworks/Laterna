@@ -16,6 +16,7 @@ import com.bumptech.glide.Glide;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 import com.liskovsoft.smartyoutubetv2.tv.R;
+import com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook;
 import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.embedplayer.EmbedPlayerView;
 import com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil;
 
@@ -59,6 +60,7 @@ public class ComplexImageView extends RelativeLayout {
         mProgressBar = findViewById(R.id.clip_progress);
         mProgressContainer = findViewById(R.id.clip_info);
         mPreviewContainer = findViewById(R.id.preview_container);
+        TvHomeLook.badge(mBadgeText, mProgressContainer, mProgressBar);
     }
 
     /**
@@ -106,6 +108,10 @@ public class ComplexImageView extends RelativeLayout {
 
     public void setBadgeColor(int color) {
         if (mBadgeText == null) {
+            return;
+        }
+
+        if (TvHomeLook.badgeColor(mBadgeText, color)) {
             return;
         }
 

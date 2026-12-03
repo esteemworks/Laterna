@@ -37,7 +37,6 @@ public final class TvHomeRail {
         rail.setId(R.id.tvhome_rail);
         rail.setOrientation(LinearLayout.VERTICAL);
         rail.setGravity(Gravity.CENTER_HORIZONTAL);
-        rail.setBackgroundResource(R.drawable.tvhome_rail);
         rail.setFocusable(false);
         rail.setVisibility(View.INVISIBLE);
         // Above the cards: focused cards and settings tiles carry an elevation of their own.
@@ -48,6 +47,7 @@ public final class TvHomeRail {
                 context.getResources().getDimensionPixelSize(R.dimen.tvhome_rail_width), ViewGroup.LayoutParams.MATCH_PARENT);
         params.setMargins(context.getResources().getDimensionPixelSize(R.dimen.tvhome_rail_margin), edge, 0, edge);
         root.addView(rail, params);
+        TvHomeLook.floatingGlass(rail, 48);
         return new TvHomeRail(rail);
     }
 
@@ -101,6 +101,7 @@ public final class TvHomeRail {
             params.topMargin = pitch - tile;
             mRail.addView(view, params);
         }
+        TvHomeLook.currentSection(selected);
         mRail.setVisibility(showingHeaders ? View.INVISIBLE : View.VISIBLE);
         TvHomeLook.sectionTitleAside(titleView, showingHeaders);
 

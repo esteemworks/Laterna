@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Laterna: the section list as on the TV Home launcher. The focused entry does not grow, its plate fades in over
+     140 ms on screen (the TV runs animations at half the written time). -->
+<resources>
+    <item format="float" name="lb_browse_header_select_scale" type="dimen">1.0</item>
+    <item format="integer" name="lb_browse_header_select_duration" type="dimen">280</item>
+</resources>

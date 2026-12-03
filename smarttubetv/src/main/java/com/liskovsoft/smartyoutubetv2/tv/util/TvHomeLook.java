@@ -2,7 +2,10 @@ package com.liskovsoft.smartyoutubetv2.tv.util;
 
 import android.content.Context;
 import android.graphics.Outline;
+import android.graphics.Paint;
+import android.graphics.Canvas;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Build.VERSION;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
@@ -13,6 +16,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
+import android.view.ViewParent;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -29,8 +33,10 @@ import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.vineyard.TagCardView;
 import androidx.leanback.widget.SearchOrbView;
 import androidx.leanback.widget.ImageCardView;
+import androidx.leanback.widget.FocusHighlight;
 import androidx.leanback.widget.ListRowPresenter;
 import androidx.leanback.widget.RowHeaderPresenter;
+import androidx.leanback.widget.Presenter;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 
@@ -51,9 +57,26 @@ public final class TvHomeLook {
     public static void styleRows(ListRowPresenter rows, Context context) {
         if (isOn(context)) {
             rows.setShadowEnabled(false);
+            // The focus does not grow the card: the ring and the light are the focus (launcher, Tile.pose).
+            Helpers.setField(rows, "mFocusZoomFactor", FocusHighlight.ZOOM_FACTOR_NONE);
+            // No outline clip on the card: the ring and the light lie outside it. The picture rounds itself.
+            rows.enableChildRoundedCorners(false);
             // Row titles stay fully white: Leanback fades them unless their row is selected, and SmartTube's rows
             // never report a selection, so they stayed grey for good.
             rows.setHeaderPresenter(new RowHeaderPresenter() {
+                @Override
+                public Presenter.ViewHolder onCreateViewHolder(ViewGroup parent) {
+                    Presenter.ViewHolder holder = super.onCreateViewHolder(parent);
+                    // The launcher's row heading: the heavy 800 cut at 30 px.
+                    TextView title = holder.view.findViewById(R.id.row_header);
+                    if (title != null) {
+                        title.setTypeface(TvHomeGlass.cut(parent.getContext(), 800, 100, 16));
+                        title.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(parent.getContext(), 30));
+                        title.setLetterSpacing(0f);
+                    }
+                    return holder;
+                }
+
                 @Override
                 protected void onSelectLevelChanged(ViewHolder holder) {
                     holder.view.setAlpha(1f);
@@ -73,11 +96,12 @@ public final class TvHomeLook {
      */
     public static void shelf(View rows) {
         if (rows != null && isOn(rows.getContext())) {
+            clipToGlass(rows, rows.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_start));
             // The shelf's insets become the list's padding. Top keeps them (the rows start below the title), the
             // sides keep the list's own, so the cards stay where Leanback puts them.
             int start = rows.getPaddingStart();
             int end = rows.getPaddingEnd();
-            rows.setBackgroundResource(R.drawable.tvhome_shelf);
+            shelfGlass(rows, rows.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_start));
             rows.setPaddingRelative(start + dp(rows.getContext(), 36), rows.getPaddingTop(), end, rows.getPaddingBottom());
         }
     }
@@ -91,7 +115,9 @@ public final class TvHomeLook {
         int top = row.getPaddingTop();
         int end = row.getPaddingEnd();
         int bottom = row.getPaddingBottom();
-        row.setBackgroundResource(R.drawable.tvhome_player_panel);
+        Context c = row.getContext();
+        float radius = TvHomeGlass.px(c, 44);
+        row.setBackground(TvHomeGlass.glass(row, radius, 0xC416161C, true, null, dp(c, 20), 0, dp(c, 20), dp(c, 14)));
         row.setPaddingRelative(start, top + dp(row.getContext(), 22), end, bottom + dp(row.getContext(), 14));
     }
 
@@ -142,7 +168,7 @@ public final class TvHomeLook {
         int top = results.getPaddingTop();
         int end = results.getPaddingEnd();
         int bottom = results.getPaddingBottom();
-        results.setBackgroundResource(R.drawable.tvhome_shelf_wide);
+        shelfGlass(results, dp(results.getContext(), 20));
         results.setPaddingRelative(start, top, end, bottom);
     }
 
@@ -168,7 +194,11 @@ public final class TvHomeLook {
         }
         Context context = view.getContext();
         View frame = view.findViewById(R.id.main_frame);
-        (frame != null ? frame : view).setBackgroundResource(R.drawable.tvhome_pref_panel);
+        View sheet = frame != null ? frame : view;
+        float radius = TvHomeGlass.px(context, 44);
+        // A sheet over the screen: the strong glass of the launcher's settings, with the deepest shadow.
+        sheet.setBackground(TvHomeGlass.glass(sheet, radius, TvHomeGlass.GLASS_STRONG, true,
+                TvHomeGlass.SoftShadow.floating(context, radius), 0, dp(context, 20), dp(context, 20), dp(context, 20)));
         View titleBox = view.findViewById(R.id.decor_title_container);
         if (titleBox != null) {
             titleBox.setBackgroundColor(ContextCompat.getColor(context, R.color.tvhome_clear));
@@ -220,25 +250,32 @@ public final class TvHomeLook {
         }
     }
 
-    /** Account in glass, the clock on a pill of glass without the old text shadow, as in the design. */
+    /**
+     * Top right, as in the design (Home): one pill of glass that holds search, the time and the account as a red
+     * disc. Each point takes the launcher's focus, a lit plate with an edge of light; nothing grows or casts a block.
+     * The date goes: the design shows the time alone.
+     */
     public static void styleTitle(SearchOrbView account, TextView clock, TextView date) {
         Context context = clock.getContext();
         if (!isOn(context)) {
             return;
         }
-        account.setOrbColors(orbColors(context, account.getOrbColors().iconColor));
-        for (TextView text : new TextView[] {clock, date}) {
-            text.setShadowLayer(0, 0, 0, 0);
-        }
-        View pill = (View) clock.getParent();
-        pill.setBackgroundResource(R.drawable.tvhome_pill);
-        int h = context.getResources().getDimensionPixelSize(R.dimen.tvhome_pill_padding_h);
-        int v = context.getResources().getDimensionPixelSize(R.dimen.tvhome_pill_padding_v);
-        pill.setPadding(h, v, h, v);
+        clock.setShadowLayer(0, 0, 0, 0);
+        clock.setTypeface(TvHomeGlass.text(context, 700, 52));
+        clock.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 52));
+        clock.setLetterSpacing(-0.03f);
+        clock.setFontFeatureSettings("tnum");
+        clock.setIncludeFontPadding(false);
+        // Out of sight whatever SmartTube's settings later say about its visibility.
+        date.setLayoutParams(new LinearLayout.LayoutParams(0, 0));
+        date.setTextSize(TypedValue.COMPLEX_UNIT_PX, 0);
 
-        // Search and account move to the right, next to the clock; the left holds the big section title.
+        View time = (View) clock.getParent();
+        time.setBackground(null);
+        time.setPadding(TvHomeGlass.pxi(context, 18), 0, TvHomeGlass.pxi(context, 18), 0);
+
         ViewGroup orbs = (ViewGroup) account.getParent();
-        ViewGroup logo = (ViewGroup) pill.getParent();
+        ViewGroup logo = (ViewGroup) time.getParent();
         if (!(orbs.getParent() instanceof FrameLayout) || !(logo instanceof LinearLayout)) {
             return; // already done
         }
@@ -247,13 +284,33 @@ public final class TvHomeLook {
         LinearLayout.LayoutParams orbsParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         orbsParams.gravity = Gravity.CENTER_VERTICAL;
-        orbsParams.setMarginEnd(dp(context, 12));
         logo.addView(orbs, 0, orbsParams);
+        // The account at the right end of the pill, after the time.
+        orbs.removeView(account);
+        LinearLayout.LayoutParams accountParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        accountParams.gravity = Gravity.CENTER_VERTICAL;
+        logo.addView(account, accountParams);
+        // Leanback's title text and badge have no place here.
+        for (int i = 0; i < logo.getChildCount(); i++) {
+            View child = logo.getChildAt(i);
+            if (child != orbs && child != time && child != account) {
+                child.setVisibility(View.GONE);
+            }
+        }
+        int inner = TvHomeGlass.pxi(context, 6);
+        logo.setPadding(inner, inner, inner, inner);
+        floatingGlass(logo, 44);
+        for (int i = 0; i < orbs.getChildCount(); i++) {
+            if (orbs.getChildAt(i) instanceof SearchOrbView) {
+                glassOrb((SearchOrbView) orbs.getChildAt(i), 0x00000000);
+            }
+        }
+        glassOrb(account, ContextCompat.getColor(context, R.color.tvhome_accent));
 
         TextView section = new TextView(context);
         section.setId(R.id.tvhome_section_title);
-        Typeface font = ResourcesCompat.getFont(context, R.font.bricolage_grotesque);
-        section.setTypeface(Typeface.create(font, Typeface.BOLD));
+        section.setTypeface(TvHomeGlass.display(context, 800, 100));
         section.setTextSize(TypedValue.COMPLEX_UNIT_SP, 44);
         section.setLetterSpacing(-0.03f);
         section.setTextColor(ContextCompat.getColor(context, R.color.tvhome_text));
@@ -263,6 +320,109 @@ public final class TvHomeLook {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.START | Gravity.CENTER_VERTICAL);
         sectionParams.setMarginStart(dp(context, 28));
         title.addView(section, sectionParams);
+    }
+
+    /**
+     * A round button at the top as a point of the launcher's bar: a disc of [base] (clear for search, the accent for
+     * the account), and on focus the lit plate with an edge of light, faded in. No zoom, no raised shadow.
+     */
+    public static void glassOrb(SearchOrbView orb, int base) {
+        Context context = orb.getContext();
+        View disc = orb.findViewById(R.id.search_orb);
+        if (disc == null) {
+            return;
+        }
+        // The disc at the design's 56 px, the symbol in it at 30 px; a picture (avatar, flag) fills the disc.
+        int size = TvHomeGlass.pxi(context, 56);
+        FrameLayout.LayoutParams discParams = new FrameLayout.LayoutParams(size, size, Gravity.CENTER);
+        int margin = TvHomeGlass.pxi(context, 4);
+        discParams.setMargins(margin, margin, margin, margin);
+        disc.setLayoutParams(discParams);
+        View icon = orb.findViewById(R.id.icon);
+        if (icon instanceof ImageView) {
+            icon.setLayoutParams(new FrameLayout.LayoutParams(size, size, Gravity.CENTER));
+            ((ImageView) icon).setScaleType(ImageView.ScaleType.FIT_CENTER);
+            orbPicture(orb, false);
+        }
+        if (orb.getId() == R.id.title_orb) {
+            orb.setOrbIcon(ContextCompat.getDrawable(context, R.drawable.tvhome_ic_search));
+        }
+        Helpers.setField(orb, "mFocusedZoom", 1f);
+        Helpers.setField(orb, "mFocusedZ", 0f);
+        Helpers.setField(orb, "mUnfocusedZ", 0f);
+        disc.setElevation(0);
+        disc.setTranslationZ(0);
+        android.graphics.drawable.GradientDrawable plain = new android.graphics.drawable.GradientDrawable();
+        plain.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        plain.setColor(base);
+        TvHomeGlass.FocusPlate plate = new TvHomeGlass.FocusPlate(context, 999);
+        plate.setAlpha(0);
+        // Not a GradientDrawable: SearchOrbView then leaves the color alone when the focus moves.
+        disc.setBackground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] {plain, plate}));
+        disc.setOutlineProvider(null);
+        View.OnFocusChangeListener before = orb.getOnFocusChangeListener();
+        orb.setOnFocusChangeListener((v, has) -> {
+            if (before != null) {
+                before.onFocusChange(v, has);
+            }
+            fade(disc, plate, has);
+        });
+    }
+
+    /** A symbol sits in its disc with room around it; a picture such as the account's avatar fills the disc. */
+    public static void orbPicture(SearchOrbView orb, boolean picture) {
+        View icon = orb.findViewById(R.id.icon);
+        if (icon == null || !isOn(orb.getContext())) {
+            return;
+        }
+        int pad = picture ? 0 : TvHomeGlass.pxi(orb.getContext(), 13);
+        icon.setPadding(pad, pad, pad, pad);
+    }
+
+    /** The launcher's outline symbol instead of SmartTube's filled one while the look is on. */
+    public static int icon(Context context, int fallback, int outline) {
+        return isOn(context) ? outline : fallback;
+    }
+
+    /** Buttons hidden at the top give up their room in the pill instead of leaving a hole in it. */
+    public static void tidyTitle(@Nullable View searchOrb) {
+        if (searchOrb == null || !isOn(searchOrb.getContext()) || !(searchOrb.getParent() instanceof ViewGroup)) {
+            return;
+        }
+        ViewGroup orbs = (ViewGroup) searchOrb.getParent();
+        for (int i = 0; i < orbs.getChildCount(); i++) {
+            if (orbs.getChildAt(i).getVisibility() == View.INVISIBLE) {
+                orbs.getChildAt(i).setVisibility(View.GONE);
+            }
+        }
+        // The account sits in the pill beside the time, outside the orbs' own row.
+        if (orbs.getParent() instanceof ViewGroup) {
+            ViewGroup pill = (ViewGroup) orbs.getParent();
+            for (int i = 0; i < pill.getChildCount(); i++) {
+                if (pill.getChildAt(i) instanceof SearchOrbView && pill.getChildAt(i).getVisibility() == View.INVISIBLE) {
+                    pill.getChildAt(i).setVisibility(View.GONE);
+                }
+            }
+        }
+    }
+
+    /** Fades a focus plate in or out; it arrives a little slower than it leaves (launcher, fadeRing). */
+    public static void fade(View host, android.graphics.drawable.Drawable plate, boolean show) {
+        Object running = host.getTag(R.id.tvhome_tile_focus);
+        if (running instanceof android.animation.Animator) {
+            ((android.animation.Animator) running).cancel();
+        }
+        int target = show ? 255 : 0;
+        Context context = host.getContext();
+        if (!TvHomeGlass.motion(context) || !host.isLaidOut()) {
+            plate.setAlpha(target);
+            return;
+        }
+        android.animation.ObjectAnimator fade = android.animation.ObjectAnimator.ofInt(plate, "alpha", plate.getAlpha(), target);
+        fade.setDuration(TvHomeGlass.ms(context, show ? TvHomeGlass.FOCUS_IN : TvHomeGlass.FOCUS_OUT));
+        fade.setInterpolator(TvHomeGlass.EASE_OUT);
+        host.setTag(R.id.tvhome_tile_focus, fade);
+        fade.start();
     }
 
     /** The big title at the top left: the section's name, the app's name small in the accent beside it. */
@@ -277,6 +437,11 @@ public final class TvHomeLook {
         int start = text.length();
         text.append(app);
         text.setSpan(new RelativeSizeSpan(0.42f), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        if (VERSION.SDK_INT >= 28) {
+            // The app's name in the narrower, lighter cut of the family's wordmark, as the launcher names a row's app.
+            text.setSpan(new android.text.style.TypefaceSpan(TvHomeGlass.cut(context, 600, 75, 24)), start, text.length(),
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
         text.setSpan(new ForegroundColorSpan(ContextCompat.getColor(context, R.color.tvhome_accent_light)), start,
                 text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         section.setText(text);
@@ -289,12 +454,88 @@ public final class TvHomeLook {
             return;
         }
         Context context = view.getContext();
-        view.setBackgroundResource(R.drawable.tvhome_panel);
+        // A menu over the screen: milkier glass, a light from above, the deepest shadow (launcher, menus).
+        float radius = TvHomeGlass.px(context, 44);
+        view.setBackground(TvHomeGlass.glass(view, radius, TvHomeGlass.GLASS_MENU, true,
+                TvHomeGlass.SoftShadow.floating(context, radius), dp(context, 20), dp(context, 20), dp(context, 14), dp(context, 20)));
         VerticalGridView list = headers.getVerticalGridView();
         if (list != null) {
             list.setVerticalSpacing(dp(context, 1));
+            markCurrent(list);
             list.setPadding(dp(context, 14), dp(context, 12), dp(context, 12), dp(context, 12));
         }
+    }
+
+    /** Which section is open, for the mark in the section list. */
+    private static int sCurrentSection = -1;
+
+    public static void currentSection(int index) {
+        sCurrentSection = index;
+    }
+
+    /**
+     * An entry of the section list takes the launcher's focus: a lit plate with an edge of light across the whole
+     * panel, faded in with the selection. Leanback wraps the entry in a frame of its own size; that frame is widened.
+     */
+    public static void headerItem(View view) {
+        Context context = view.getContext();
+        if (!isOn(context)) {
+            return;
+        }
+        TvHomeGlass.FocusPlate plate = new TvHomeGlass.FocusPlate(context, TvHomeGlass.px(context, 20));
+        plate.setAlpha(0);
+        view.setBackground(plate);
+        TextView label = view.findViewById(R.id.header_label);
+        if (label != null) {
+            label.setTypeface(TvHomeGlass.text(context, 700, 30));
+            label.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 30));
+        }
+        view.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View v) {
+                ViewParent frame = v.getParent();
+                if (frame instanceof View && ((View) frame).getLayoutParams() != null
+                        && ((View) frame).getLayoutParams().width != ViewGroup.LayoutParams.MATCH_PARENT) {
+                    ((View) frame).getLayoutParams().width = ViewGroup.LayoutParams.MATCH_PARENT;
+                    ((View) frame).requestLayout();
+                }
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View v) {
+            }
+        });
+    }
+
+    public static void headerLevel(View view, float level) {
+        if (view.getBackground() instanceof TvHomeGlass.FocusPlate) {
+            view.getBackground().setAlpha(Math.round(255 * level));
+        }
+    }
+
+    /** The open section carries a short bar in the accent at its left, as in the design (Sections). */
+    static void markCurrent(VerticalGridView list) {
+        Context context = list.getContext();
+        list.setClipToPadding(false);
+        final Paint mark = new Paint(Paint.ANTI_ALIAS_FLAG);
+        mark.setColor(ContextCompat.getColor(context, R.color.tvhome_accent));
+        list.addItemDecoration(new androidx.recyclerview.widget.RecyclerView.ItemDecoration() {
+            @Override
+            public void onDrawOver(@androidx.annotation.NonNull Canvas c, @androidx.annotation.NonNull androidx.recyclerview.widget.RecyclerView parent,
+                                   @androidx.annotation.NonNull androidx.recyclerview.widget.RecyclerView.State state) {
+                for (int i = 0; i < parent.getChildCount(); i++) {
+                    View child = parent.getChildAt(i);
+                    if (parent.getChildAdapterPosition(child) != sCurrentSection) {
+                        continue;
+                    }
+                    float w = TvHomeGlass.px(context, 6);
+                    float h = TvHomeGlass.px(context, 26);
+                    float x = child.getLeft() - TvHomeGlass.px(context, 12);
+                    float y = (child.getTop() + child.getBottom()) / 2f + child.getTranslationY();
+                    c.drawRoundRect(x - w, y - h / 2, x, y + h / 2, w / 2, w / 2, mark);
+                }
+            }
+        });
     }
 
     /** The section list stays put while it fits into the panel; Leanback would scroll it to a fixed line. */
@@ -312,7 +553,7 @@ public final class TvHomeLook {
             return;
         }
         section.animate().translationX(aside ? dp(section.getContext(), 236) : 0).alpha(aside ? 0.55f : 1f)
-                .setDuration(250).start();
+                .setDuration(TvHomeGlass.ms(section.getContext(), TvHomeGlass.GLIDE)).setInterpolator(TvHomeGlass.EASE_OUT).start();
     }
 
     /** An entry of the section list: outline icon, label, focus plate. */
@@ -324,22 +565,121 @@ public final class TvHomeLook {
         return Math.round(value * context.getResources().getDisplayMetrics().density);
     }
 
-    /** Text on a focused card stays light: the card gets a ring, not a light block. */
+    /** The title of a focused card turns from soft to full white, as the launcher's captions do. */
     public static int selectedTextColor(Context context, int fallback) {
         return isOn(context) ? ContextCompat.getColor(context, R.color.tvhome_text) : fallback;
     }
 
     /**
-     * A light ring around the picture of a focused card, as on the launcher's shelf. The picture gets round corners of
-     * its own, because the text below it no longer sits on a block. The ring goes on the picture and not on the card:
-     * Leanback replaces the card's foreground with its dimming color.
+     * The words under a card as under the launcher's tiles: the title in the 600 cut at 26 px, soft until the card
+     * has the focus, the line below at 24 px, soft. 12 px under the picture, 4 px in from its edges.
+     */
+    public static void cardText(ImageCardView card) {
+        Context context = card.getContext();
+        if (!isOn(context)) {
+            return;
+        }
+        View info = card.findViewById(R.id.info_field);
+        if (info != null) {
+            info.setPaddingRelative(TvHomeGlass.pxi(context, 4), TvHomeGlass.pxi(context, 6), TvHomeGlass.pxi(context, 4),
+                    TvHomeGlass.pxi(context, 4));
+        }
+        TextView title = card.findViewById(R.id.title_text);
+        if (title != null) {
+            title.setTypeface(TvHomeGlass.text(context, 600, 26));
+            title.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 26));
+            title.setIncludeFontPadding(false);
+            title.setFallbackLineSpacing(false);
+            ViewGroup.LayoutParams params = title.getLayoutParams();
+            if (params instanceof ViewGroup.MarginLayoutParams) {
+                // The face's line box is tall (Bricolage, 1.8 of the size here); pulled up, the channel line stands
+                // 4 px under the title's words as on the launcher and in the design.
+                ((ViewGroup.MarginLayoutParams) params).bottomMargin = -TvHomeGlass.pxi(context, 13);
+            }
+        }
+        TextView content = card.findViewById(R.id.content_text);
+        if (content != null) {
+            content.setTypeface(TvHomeGlass.text(context, 450, 24));
+            content.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 24));
+            content.setIncludeFontPadding(false);
+            content.setFallbackLineSpacing(false);
+        }
+    }
+
+    /** Lines of a card's text: up to the given count, but no empty line reserved, so the next line sits right below. */
+    public static boolean cardLines(@Nullable TextView text, int lines) {
+        if (text == null || !isOn(text.getContext())) {
+            return false;
+        }
+        text.setMinLines(1);
+        text.setMaxLines(lines);
+        return true;
+    }
+
+    /**
+     * The duration on the picture as a small rounded pill of dark glass in bold, as in the design, instead of a black
+     * box. The progress line runs below it, inset and round.
+     */
+    public static void badge(@Nullable TextView badge, @Nullable View info, @Nullable View progress) {
+        if (badge == null || !isOn(badge.getContext())) {
+            return;
+        }
+        Context context = badge.getContext();
+        GradientDrawable pill = new GradientDrawable();
+        pill.setCornerRadius(dp(context, 5));
+        pill.setColor(ContextCompat.getColor(context, R.color.tvhome_badge));
+        badge.setBackground(pill);
+        badge.setTypeface(Typeface.create(ResourcesCompat.getFont(context, R.font.bricolage_grotesque), Typeface.BOLD));
+        badge.setTextColor(ContextCompat.getColor(context, R.color.tvhome_text));
+        badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f);
+        badge.setFontFeatureSettings("tnum");
+        badge.setPaddingRelative(dp(context, 5), dp(context, 2), dp(context, 5), dp(context, 2));
+        ViewGroup.LayoutParams badgeParams = badge.getLayoutParams();
+        if (badgeParams instanceof ViewGroup.MarginLayoutParams) {
+            ((ViewGroup.MarginLayoutParams) badgeParams).setMarginEnd(0);
+            ((ViewGroup.MarginLayoutParams) badgeParams).bottomMargin = dp(context, 3);
+        }
+        if (info != null) {
+            info.setPaddingRelative(dp(context, 6), 0, dp(context, 6), dp(context, 5));
+        }
+        if (progress != null) {
+            ViewGroup.LayoutParams params = progress.getLayoutParams();
+            params.height = dp(context, 3);
+            progress.setLayoutParams(params);
+            progress.setOutlineProvider(new ViewOutlineProvider() {
+                @Override
+                public void getOutline(View view, Outline outline) {
+                    outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), view.getHeight() / 2f);
+                }
+            });
+            progress.setClipToOutline(true);
+        }
+    }
+
+    /** Live, new and upcoming keep their red, now on the pill; everything else stays dark glass. False while off. */
+    public static boolean badgeColor(@Nullable TextView badge, int color) {
+        if (badge == null || !isOn(badge.getContext()) || !(badge.getBackground() instanceof GradientDrawable)) {
+            return false;
+        }
+        Context context = badge.getContext();
+        boolean plain = color == ContextCompat.getColor(context, R.color.black);
+        ((GradientDrawable) badge.getBackground()).setColor(plain ? ContextCompat.getColor(context, R.color.tvhome_badge)
+                : ContextCompat.getColor(context, R.color.tvhome_accent));
+        return true;
+    }
+
+    /**
+     * The focus of a card as on the launcher's shelf (Tile): a ring of light outside the picture, the light the
+     * picture throws on the glass, the shadow it casts, a shade on every picture without the focus. The picture keeps
+     * its size: Leanback's zoom is off ({@link #styleRows}). Ring and glow lie outside the card, so nothing clips it.
      */
     public static void ringOnFocus(ImageCardView card) {
         if (VERSION.SDK_INT < 23 || !isOn(card.getContext())) {
             return;
         }
+        Context context = card.getContext();
+        final float radius = TvHomeGlass.px(context, 24);
         ImageView picture = card.getMainImageView();
-        final float radius = card.getResources().getDimension(R.dimen.lb_rounded_rect_corner_radius);
         picture.setOutlineProvider(new ViewOutlineProvider() {
             @Override
             public void getOutline(View view, Outline outline) {
@@ -347,6 +687,120 @@ public final class TvHomeLook {
             }
         });
         picture.setClipToOutline(true);
-        picture.setForeground(ContextCompat.getDrawable(card.getContext(), R.drawable.tvhome_card_ring));
+        View wrapper = card.findViewById(R.id.main_image_wrapper);
+        View tile = wrapper != null ? wrapper : picture;
+        TvHomeGlass.TileFocus focus = new TvHomeGlass.TileFocus(tile, radius);
+        tile.setBackground(focus.under);
+        tile.setForeground(focus.over);
+        tile.setTag(R.id.tvhome_tile_focus, focus);
+        card.setClipChildren(false);
+        card.setClipToPadding(false);
+        card.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View v) {
+                // The row and the list around it let ring and glow show past the card.
+                ViewParent parent = v.getParent();
+                for (int i = 0; i < 2 && parent instanceof ViewGroup; i++, parent = parent.getParent()) {
+                    ((ViewGroup) parent).setClipChildren(false);
+                    ((ViewGroup) parent).setClipToPadding(false);
+                }
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View v) {
+            }
+        });
+    }
+
+    /** The card's focus fades in and out, see {@link #ringOnFocus(ImageCardView)}. */
+    public static void tileLit(View card, boolean lit) {
+        View tile = card.findViewById(R.id.main_image_wrapper);
+        Object focus = tile != null ? tile.getTag(R.id.tvhome_tile_focus) : null;
+        if (focus instanceof TvHomeGlass.TileFocus) {
+            ((TvHomeGlass.TileFocus) focus).light(lit);
+        }
+    }
+
+    /**
+     * An empty or failed section on the shelf of glass, not on a dark veil over the scene: icon on a disc of glass,
+     * message in the launcher's font, the action as a pill. False while the look is off.
+     */
+    public static boolean errorBackground(@Nullable View frame) {
+        if (frame == null || !isOn(frame.getContext())) {
+            return false;
+        }
+        shelfGlass(frame, frame.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_start));
+        return true;
+    }
+
+    /** Message and button of an empty screen, see {@link #errorBackground(View)}. */
+    public static void errorScreen(@Nullable TextView message, @Nullable TextView button) {
+        Context context = message != null ? message.getContext() : null;
+        if (context == null || !isOn(context)) {
+            return;
+        }
+        Typeface font = ResourcesCompat.getFont(context, R.font.bricolage_grotesque);
+        message.setTypeface(Typeface.create(font, Typeface.BOLD));
+        message.setTextColor(ContextCompat.getColor(context, R.color.tvhome_text));
+        message.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
+        message.setLetterSpacing(-0.01f);
+        message.setShadowLayer(0, 0, 0, 0);
+        if (button != null) {
+            button.setBackgroundResource(R.drawable.tvhome_error_button);
+            button.setStateListAnimator(null);
+            button.setElevation(0);
+            button.setAllCaps(false);
+            button.setTypeface(Typeface.create(font, Typeface.BOLD));
+            button.setTextColor(ContextCompat.getColor(context, R.color.tvhome_text));
+            button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+            button.setMinHeight(0);
+            button.setMinimumHeight(0);
+            button.setMinWidth(0);
+            button.setMinimumWidth(0);
+            button.setPadding(dp(context, 24), dp(context, 10), dp(context, 24), dp(context, 10));
+        }
+    }
+
+    /** The picture of an empty screen: a person to sign in, a tray for an empty section. */
+    public static int errorImage(Context context, boolean signIn, int fallback) {
+        return isOn(context) ? (signIn ? R.drawable.tvhome_error_account : R.drawable.tvhome_error_empty) : fallback;
+    }
+
+    // ----- glass, see TvHomeGlass -----
+
+    /**
+     * Rows end at the edge of their glass: a card scrolled out to the left goes under the edge, not on over the rail
+     * and the bare scene. Rows and cards let ring and light out past each card, so this list is what holds them in.
+     */
+    static void clipToGlass(View view, int startInset) {
+        view.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            Context c = v.getContext();
+            v.setClipBounds(new android.graphics.Rect(startInset + TvHomeGlass.pxi(c, 2),
+                    c.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_top) + TvHomeGlass.pxi(c, 2),
+                    r - l - c.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_end) - TvHomeGlass.pxi(c, 2),
+                    b - t));
+        });
+    }
+
+    /** The shelf of glass behind rows and grids: from right of the rail to the right edge, past the bottom. */
+    static void shelfGlass(View view, int startInset) {
+        Context c = view.getContext();
+        float radius = TvHomeGlass.px(c, 44);
+        view.setBackground(TvHomeGlass.glass(view, radius, TvHomeGlass.GLASS_TINT, false,
+                TvHomeGlass.SoftShadow.panel(c, radius), startInset,
+                c.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_top),
+                c.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_end), -dp(c, 40)));
+    }
+
+    /** A pill or bar of glass that floats over the scene (clock, rail): wide faint shadow, no inset. */
+    public static void floatingGlass(View view, float radiusPx) {
+        Context c = view.getContext();
+        float radius = TvHomeGlass.px(c, radiusPx);
+        view.setBackground(TvHomeGlass.glass(view, radius, TvHomeGlass.GLASS_TINT, false,
+                TvHomeGlass.SoftShadow.panel(c, radius), 0, 0, 0, 0));
+        if (view.getParent() instanceof ViewGroup) {
+            ((ViewGroup) view.getParent()).setClipChildren(false);
+            ((ViewGroup) view.getParent()).setClipToPadding(false);
+        }
     }
 }

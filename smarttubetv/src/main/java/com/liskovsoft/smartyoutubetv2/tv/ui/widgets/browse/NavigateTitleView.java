@@ -173,6 +173,7 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
         if (mIsGlobalClockEnabled) {
             mGlobalDate.setVisibility(mBrandingVisibility);
         }
+        TvHomeLook.tidyTitle(mSearchOrbView);
     }
 
     private void init() {
@@ -239,6 +240,7 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
         mLanguageView.setVisibility(mIsLanguageViewEnabled ? View.VISIBLE : View.GONE);
         mGlobalClock.setVisibility(mIsGlobalClockEnabled ? View.VISIBLE : View.GONE);
         mGlobalDate.setVisibility(mIsGlobalClockEnabled ? View.VISIBLE : View.GONE);
+        TvHomeLook.tidyTitle(mSearchOrbView);
 
         Utils.postDelayed(this::updateAccountIcon, 1_000); // give a time to engine to fetch an updated icon url
         //updateAccountIcon();
@@ -296,7 +298,9 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
         } else {
             Colors orbColors = mAccountView.getOrbColors();
             mAccountView.setOrbColors(new Colors(orbColors.color, orbColors.brightColor, ContextCompat.getColor(getContext(), R.color.orb_icon_color)));
-            mAccountView.setOrbIcon(ContextCompat.getDrawable(getContext(), R.drawable.browse_title_account));
+            mAccountView.setOrbIcon(ContextCompat.getDrawable(getContext(),
+                    TvHomeLook.icon(getContext(), R.drawable.browse_title_account, R.drawable.tvhome_ic_account)));
+            TvHomeLook.orbPicture(mAccountView, false);
             TooltipCompatHandler.setTooltipText(mAccountView, getContext().getString(R.string.dialog_account_none));
         }
     }
@@ -357,6 +361,7 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
                         Colors orbColors = view.getOrbColors();
                         view.setOrbColors(new Colors(orbColors.color, orbColors.brightColor, Color.TRANSPARENT));
                         view.setOrbIcon(resource);
+                        TvHomeLook.orbPicture(view, true);
                     }
                 });
     }

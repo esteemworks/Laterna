@@ -10,6 +10,7 @@ import androidx.leanback.widget.ImageCardView;
 
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.tv.R;
+import com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook;
 import com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil;
 
 public class ComplexImageCardView extends ImageCardView {
@@ -139,6 +140,10 @@ public class ComplexImageCardView extends ImageCardView {
             return;
         }
 
+        if (TvHomeLook.cardLines(titleView, lines)) {
+            return;
+        }
+
         titleView.setMaxLines(lines);
         titleView.setLines(lines);
     }
@@ -147,6 +152,10 @@ public class ComplexImageCardView extends ImageCardView {
         TextView contentView = findViewById(R.id.content_text);
 
         if (contentView == null || lines <= 0) {
+            return;
+        }
+
+        if (TvHomeLook.cardLines(contentView, lines)) {
             return;
         }
 

@@ -52,7 +52,7 @@ public class VideoCardPresenter extends LongClickPresenter {
         mDefaultBackgroundColor =
             ContextCompat.getColor(context, Helpers.getThemeAttr(context, R.attr.cardDefaultBackground));
         mDefaultTextColor =
-                ContextCompat.getColor(context, R.color.card_default_text);
+                TvHomeLook.softTextColor(context, ContextCompat.getColor(context, R.color.card_default_text));
         mSelectedBackgroundColor =
                 ContextCompat.getColor(context, Helpers.getThemeAttr(context, R.attr.cardSelectedBackground));
         mSelectedTextColor =
@@ -91,6 +91,7 @@ public class VideoCardPresenter extends LongClickPresenter {
         //}
         updateCardBackgroundColor(cardView, false);
         TvHomeLook.ringOnFocus(cardView);
+        TvHomeLook.cardText(cardView);
         return new ViewHolder(cardView);
     }
 
@@ -107,6 +108,8 @@ public class VideoCardPresenter extends LongClickPresenter {
         if (infoField != null) {
             infoField.setBackgroundColor(backgroundColor);
         }
+
+        TvHomeLook.tileLit(view, selected);
 
         TextView titleText = view.findViewById(R.id.title_text);
         if (titleText != null) {

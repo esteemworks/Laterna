@@ -16,6 +16,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.errors.ErrorFragmentData
 import com.liskovsoft.smartyoutubetv2.common.app.models.errors.SignInError;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.fragments.ErrorSupportFragment;
+import com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook;
 
 public class ErrorDialogFragment extends ErrorSupportFragment implements BrowseSupportFragment.MainFragmentAdapterProvider {
     private static final boolean TRANSLUCENT = true;
@@ -61,7 +62,8 @@ public class ErrorDialogFragment extends ErrorSupportFragment implements BrowseS
         }
 
         if (mDialogData instanceof CategoryEmptyError || mDialogData instanceof SignInError) {
-            setImageDrawable(ContextCompat.getDrawable(getActivity(), R.drawable.lb_ic_sad_cloud));
+            setImageDrawable(ContextCompat.getDrawable(getActivity(), TvHomeLook.errorImage(getActivity(),
+                    mDialogData instanceof SignInError, R.drawable.lb_ic_sad_cloud)));
         }
 
         setMessage(mDialogData.getMessage());

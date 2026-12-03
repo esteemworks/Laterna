@@ -3,8 +3,7 @@
 <androidx.leanback.widget.NonOverlappingLinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="30dp"
-    android:background="@drawable/tvhome_header_focus"
+    android:layout_height="31dp"
     android:gravity="center_vertical"
     android:orientation="horizontal"
     android:paddingStart="10dp"
