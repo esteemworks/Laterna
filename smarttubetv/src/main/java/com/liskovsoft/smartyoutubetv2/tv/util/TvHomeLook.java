@@ -1063,8 +1063,9 @@ public final class TvHomeLook {
 
         View time = (View) clock.getParent();
         time.setBackground(null);
-        // 32 from the pill's edge (its 8 and 24), then 24 to the gear's symbol (its plate's 20 and 4).
-        time.setPadding(TvHomeGlass.pxi(context, 24), 0, TvHomeGlass.pxi(context, 4), 0);
+        // 32 from the pill's edge (its 8 and 24); to the gear 16 before its plate, so the lit plate never touches the
+        // time (Leon), 36 to the symbol.
+        time.setPadding(TvHomeGlass.pxi(context, 24), 0, TvHomeGlass.pxi(context, 16), 0);
 
         ViewGroup orbs = (ViewGroup) account.getParent();
         ViewGroup logo = (ViewGroup) time.getParent();
