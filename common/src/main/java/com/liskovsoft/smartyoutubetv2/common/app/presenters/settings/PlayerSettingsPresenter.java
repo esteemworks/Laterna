@@ -15,6 +15,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.base.BasePresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.service.SidebarService;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.TrackSelectorUtil;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
+import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.SearchData;
@@ -651,12 +652,15 @@ public class PlayerSettingsPresenter extends BasePresenter<Void> {
                 option -> GlobalPreferences.instance(getContext()).setChannelsServiceEnabled(!option.isSelected()),
                 !GlobalPreferences.instance(getContext()).isChannelsServiceEnabled()));
 
-        options.add(UiOptionItem.from(getContext().getString(R.string.hide_settings_section),
-                option -> {
-                    mSidebarService.enableSettingsSection(!option.isSelected());
-                    mRestartApp = true;
-                },
-                !mSidebarService.isSettingsSectionEnabled()));
+        // Laterna's look has no settings section, the gear opens them: the switch would do nothing there.
+        if (MainUIData.instance(getContext()).getColorScheme().nameResId != R.string.color_scheme_tv_home) {
+            options.add(UiOptionItem.from(getContext().getString(R.string.hide_settings_section),
+                    option -> {
+                        mSidebarService.enableSettingsSection(!option.isSelected());
+                        mRestartApp = true;
+                    },
+                    !mSidebarService.isSettingsSectionEnabled()));
+        }
 
         options.add(UiOptionItem.from(getContext().getString(R.string.fix_empty_subs_and_channels),
                 option -> mMediaServiceData.setLegacyUIEnabled(option.isSelected()),
