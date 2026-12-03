@@ -328,7 +328,35 @@ public final class TvHomeLook {
         grid.setPaddingRelative(start + margin, top + margin, end + margin, grid.getPaddingBottom());
         if (grid instanceof ViewGroup) {
             ((ViewGroup) grid).setClipToPadding(false);
+            // The ring and glow of a focused tile lie outside it; the glass's edge clips them (clipToGlass).
+            ((ViewGroup) grid).setClipChildren(false);
         }
+        // The shelf spans the screen on every page; a grid narrower than that keeps its columns in the middle.
+        if (grid.getLayoutParams() != null) {
+            grid.getLayoutParams().width = ViewGroup.LayoutParams.MATCH_PARENT;
+        }
+        final int baseStart = start + margin;
+        final int baseEnd = end + margin;
+        grid.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (!(v instanceof ViewGroup) || ((ViewGroup) v).getChildCount() == 0) {
+                return;
+            }
+            ViewGroup g = (ViewGroup) v;
+            int left = Integer.MAX_VALUE;
+            int right = 0;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View child = g.getChildAt(i);
+                if (child.getVisibility() == View.VISIBLE) {
+                    left = Math.min(left, child.getLeft());
+                    right = Math.max(right, child.getRight());
+                }
+            }
+            int room = (r - l) - baseStart - baseEnd - (right - left);
+            int wanted = baseStart + Math.max(0, room / 2);
+            if (right > left && Math.abs(wanted - v.getPaddingStart()) > 1) {
+                v.post(() -> v.setPaddingRelative(wanted, v.getPaddingTop(), baseEnd, v.getPaddingBottom()));
+            }
+        });
         if (grid instanceof androidx.recyclerview.widget.RecyclerView) {
             // Leanback stacks each column on its own: a card with a shorter caption pulls its column up. In the grid
             // every caption keeps its full height, so the lines of cards stay straight.
@@ -701,6 +729,11 @@ public final class TvHomeLook {
             return;
         }
         ViewGroup orbs = (ViewGroup) searchOrb.getParent();
+        if (orbs.getTag(R.id.tvhome_tile_focus) == null) {
+            // SmartTube hides buttons now and then as INVISIBLE, which keeps their room: tidy after every layout.
+            orbs.setTag(R.id.tvhome_tile_focus, Boolean.TRUE);
+            orbs.getViewTreeObserver().addOnGlobalLayoutListener(() -> tidyTitle(searchOrb));
+        }
         for (int i = 0; i < orbs.getChildCount(); i++) {
             if (orbs.getChildAt(i).getVisibility() == View.INVISIBLE) {
                 orbs.getChildAt(i).setVisibility(View.GONE);
@@ -1025,6 +1058,53 @@ public final class TvHomeLook {
     }
 
     /** The card's focus fades in and out, see {@link #ringOnFocus(ImageCardView)}. */
+    /**
+     * A settings entry as a tile of the launcher: a solid plate with the symbol small in its middle, the launcher's
+     * ring and glow on focus, the name below it as a caption, soft until focused.
+     */
+    public static void settingsTile(View container) {
+        Context c = container.getContext();
+        container.setBackground(null);
+        if (container instanceof ViewGroup) {
+            ((ViewGroup) container).setClipChildren(false);
+            ((ViewGroup) container).setClipToPadding(false);
+        }
+        ImageView image = container.findViewById(R.id.settings_image);
+        if (image != null) {
+            int width = c.getResources().getDimensionPixelSize(R.dimen.settings_card_width);
+            int height = Math.round(width * 0.625f);
+            int glyph = TvHomeGlass.pxi(c, 64);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(width, height);
+            params.gravity = Gravity.CENTER_HORIZONTAL;
+            image.setLayoutParams(params);
+            image.setPadding((width - glyph) / 2, (height - glyph) / 2, (width - glyph) / 2, (height - glyph) / 2);
+            image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            float radius = TvHomeGlass.px(c, 24);
+            GradientDrawable plate = new GradientDrawable();
+            plate.setCornerRadius(radius);
+            plate.setColor(0xFF2B2B2B);
+            plate.setStroke(TvHomeGlass.pxi(c, 2), 0x1AFFFFFF);
+            TvHomeGlass.TileFocus focus = new TvHomeGlass.TileFocus(image, radius);
+            image.setBackground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] {focus.under, plate}));
+            image.setForeground(focus.over);
+            container.setTag(R.id.tvhome_tile_focus, focus);
+        }
+        TextView title = container.findViewById(R.id.settings_title);
+        if (title != null) {
+            title.setTypeface(TvHomeGlass.text(c, 600, 26));
+            title.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(c, 26));
+            title.setPadding(TvHomeGlass.pxi(c, 4), TvHomeGlass.pxi(c, 12), TvHomeGlass.pxi(c, 4), 0);
+            title.setIncludeFontPadding(false);
+        }
+    }
+
+    public static void settingsLit(View container, boolean lit) {
+        Object focus = container.getTag(R.id.tvhome_tile_focus);
+        if (focus instanceof TvHomeGlass.TileFocus) {
+            ((TvHomeGlass.TileFocus) focus).light(lit);
+        }
+    }
+
     public static void tileLit(View card, boolean lit) {
         View tile = card.findViewById(R.id.main_image_wrapper);
         Object focus = tile != null ? tile.getTag(R.id.tvhome_tile_focus) : null;

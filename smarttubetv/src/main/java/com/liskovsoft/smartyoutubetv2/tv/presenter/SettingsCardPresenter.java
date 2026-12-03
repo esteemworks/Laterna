@@ -38,16 +38,17 @@ public class SettingsCardPresenter extends Presenter {
 
         if (TvHomeLook.isOn(context)) {
             // TV Home: the tile shows the focus (plate and ring), the label stays white on clear.
-            mSelectedBackgroundColor = mDefaultBackgroundColor;
-            mDefaultTextColor = ContextCompat.getColor(context, R.color.tvhome_text);
-            mSelectedTextColor = mDefaultTextColor;
+            mDefaultBackgroundColor = 0x00000000;
+            mSelectedBackgroundColor = 0x00000000;
+            mDefaultTextColor = ContextCompat.getColor(context, R.color.tvhome_text_soft);
+            mSelectedTextColor = ContextCompat.getColor(context, R.color.tvhome_text);
         }
 
         @SuppressLint("InflateParams")
         View container = LayoutInflater.from(context).inflate(R.layout.settings_card, null);
         container.setBackgroundColor(mDefaultBackgroundColor);
         if (TvHomeLook.isOn(context)) {
-            container.setBackgroundResource(R.drawable.tvhome_tile);
+            TvHomeLook.settingsTile(container);
         }
         //if (VERSION.SDK_INT >= 23 && MainUIData.instance(context).isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS)) {
         //    container.setForeground(ContextCompat.getDrawable(context, R.drawable.lb_card_outline));
@@ -65,8 +66,9 @@ public class SettingsCardPresenter extends Presenter {
             
             textView.setBackgroundColor(backgroundColor);
             textView.setTextColor(textColor);
+            TvHomeLook.settingsLit(container, hasFocus);
 
-            if (hasFocus) {
+            if (hasFocus && !TvHomeLook.isOn(v.getContext())) {
                 ViewUtil.enableMarquee(textView);
             } else {
                 ViewUtil.disableMarquee(textView);

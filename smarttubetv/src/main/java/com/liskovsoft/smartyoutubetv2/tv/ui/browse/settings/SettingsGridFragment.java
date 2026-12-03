@@ -69,7 +69,7 @@ public class SettingsGridFragment extends GridFragment implements SettingsSectio
     }
 
     private void setupAdapter() {
-        VerticalGridPresenter presenter = new VerticalGridPresenter(ViewUtil.FOCUS_ZOOM_FACTOR, ViewUtil.FOCUS_DIMMER_ENABLED);
+        VerticalGridPresenter presenter = new com.liskovsoft.smartyoutubetv2.tv.presenter.CustomVerticalGridPresenter();
         presenter.enableChildRoundedCorners(getMainUIData().isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS));
         presenter.setNumberOfColumns(GridFragmentHelper.getMaxColsNum(getContext(), R.dimen.settings_card_width));
         setGridPresenter(presenter);
