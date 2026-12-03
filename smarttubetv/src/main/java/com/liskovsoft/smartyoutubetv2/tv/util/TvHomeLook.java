@@ -1319,6 +1319,11 @@ public final class TvHomeLook {
     }
 
     /** Fades a focus plate in or out; it arrives a little slower than it leaves (launcher, fadeRing). */
+    /** The account in the rail names itself beside its orb; a hint would repeat it and take the orb's focus listener. */
+    public static boolean noTooltip(View view) {
+        return view.getId() == R.id.account_orb && isOn(view.getContext());
+    }
+
     public static void fade(View host, android.graphics.drawable.Drawable plate, boolean show) {
         Object running = host.getTag(R.id.tvhome_tile_focus);
         if (running instanceof android.animation.Animator) {

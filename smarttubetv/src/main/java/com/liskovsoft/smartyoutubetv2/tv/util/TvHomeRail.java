@@ -40,13 +40,18 @@ public final class TvHomeRail {
     }
 
     /** The current section's tile: the accent over its own soft glow, the launcher's lit point. */
+    /** The tile stands this far in from the icon's 72 on each side: 56, the account picture's size. */
+    static final int TILE_INSET = 8;
+
     static android.graphics.drawable.Drawable railOn(Context context) {
         // The launcher's focus glow, drawn small enough for a tile of the rail (the large one skips small shapes).
         final TvHomeGlass.SoftShadow glow = new TvHomeGlass.SoftShadow(TvHomeGlass.px(context, 12), TvHomeGlass.px(context, 18),
                 TvHomeGlass.px(context, 6), 0.6f, TvHomeGlass.FOCUS_GLOW | 0xFF000000);
         final android.graphics.Paint fill = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         fill.setColor(TvHomeLook.accent(context));
-        final float radius = TvHomeGlass.px(context, 20);
+        // As big as the account's picture above it (56 in the row's 72), so that it sits with the name beside it.
+        final float radius = TvHomeGlass.px(context, 16);
+        final float inset = TvHomeGlass.px(context, TILE_INSET);
         return new android.graphics.drawable.Drawable() {
             private int mAlpha = 255;
 
@@ -56,8 +61,8 @@ public final class TvHomeRail {
                     return;
                 }
                 android.graphics.Rect b = getBounds();
-                glow.draw(canvas, b.left, b.top, b.right, b.bottom, mAlpha / 255f);
-                canvas.drawRoundRect(b.left, b.top, b.right, b.bottom, radius, radius, fill);
+                glow.draw(canvas, b.left + inset, b.top + inset, b.right - inset, b.bottom - inset, mAlpha / 255f);
+                canvas.drawRoundRect(b.left + inset, b.top + inset, b.right - inset, b.bottom - inset, radius, radius, fill);
             }
 
             @Override

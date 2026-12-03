@@ -101,6 +101,25 @@ public final class TvHomeMenu {
         LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         labelParams.setMarginStart(px(c, 6 - (CLOSED - TILE) / 2));
         row.addView(label, labelParams);
+        // Focused, the row lights up as every entry of the list does, the plate as wide as theirs.
+        TvHomeGlass.FocusPlate plate = new TvHomeGlass.FocusPlate(c, TvHomeGlass.px(c, 16));
+        plate.setAlpha(orb.hasFocus() ? 255 : 0);
+        row.setBackground(new Shifted(plate));
+        row.setTag(R.id.tvhome_menu_row, plate);
+        // SmartTube's own listener only: the row's plate is the focus, the orb's round plate stays off.
+        Object own = orb.getTag(R.id.tvhome_orb_focus);
+        View.OnFocusChangeListener before = own instanceof View.OnFocusChangeListener ? (View.OnFocusChangeListener) own : null;
+        orb.setOnFocusChangeListener((v, has) -> {
+            if (before != null) {
+                before.onFocusChange(v, has);
+            }
+            TvHomeLook.fade(row, plate, has);
+            // The shown section's bar is the focus's company only while the focus is in the list.
+            VerticalGridView list = root.findViewById(R.id.browse_headers);
+            if (list != null) {
+                list.post(() -> markCurrent(list));
+            }
+        });
         android.widget.RelativeLayout.LayoutParams params = new android.widget.RelativeLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, px(c, TILE));
         params.addRule(android.widget.RelativeLayout.ALIGN_PARENT_TOP);
@@ -398,8 +417,9 @@ public final class TvHomeMenu {
         if (list != null) {
             int side = px(c, (CLOSED - TILE) / 2);
             int start = side + Math.round(TvHomeGlass.px(c, INDENT) * f);
-            if (list.getPaddingLeft() != start) {
-                list.setPadding(start, list.getPaddingTop(), side, list.getPaddingBottom());
+            // The same room left and right of the plates; while open both grow, room for the bar at the left.
+            if (list.getPaddingLeft() != start || list.getPaddingRight() != start) {
+                list.setPadding(start, list.getPaddingTop(), start, list.getPaddingBottom());
             }
             for (int i = 0; i < list.getChildCount(); i++) {
                 labels(list.getChildAt(i), alpha);
@@ -410,6 +430,17 @@ public final class TvHomeMenu {
         View accountLabel = root.findViewById(R.id.tvhome_account_label);
         if (accountLabel != null) {
             accountLabel.setAlpha(alpha);
+            View row = (View) accountLabel.getParent();
+            if (row.getBackground() instanceof Shifted) {
+                // The plate where the entries' plates are: in from the glass's edge, and further in while open.
+                int side = px(c, (CLOSED - TILE) / 2);
+                int indent = Math.round(TvHomeGlass.px(c, INDENT) * f);
+                ((Shifted) row.getBackground()).set(side + indent, side + indent);
+                // Picture and name move in with the entries' symbols and names.
+                if (row.getPaddingStart() != indent) {
+                    row.setPaddingRelative(indent, 0, 0, 0);
+                }
+            }
         }
         // The page beside the list: it moves right of the open glass, 40 px apart, and dims; the top right stays. The
         // shelf dims under a veil, so that its glass stays glass; the big title, text over the scene, fades.
@@ -461,7 +492,7 @@ public final class TvHomeMenu {
      * plate alone frames the entry. It alone stays at full strength.
      */
     static void markCurrent(VerticalGridView list) {
-        morphTo(list, list.getSelectedPosition() == active(list) ? 1f : 0f);
+        morphTo(list, list.hasFocus() && list.getSelectedPosition() == active(list) ? 1f : 0f);
         paint(list);
     }
 
@@ -588,6 +619,7 @@ public final class TvHomeMenu {
         private final float mMarkHeight;
         private final float mMarkGap;
         private final float mTileRadius;
+        private final float mTileInset;
         private final float[] mAt = new float[2];
         private final int mGap;
         private final float mInset;
@@ -599,7 +631,8 @@ public final class TvHomeMenu {
             mMarkWidth = TvHomeGlass.px(c, 6);
             mMarkHeight = TvHomeGlass.px(c, 24);
             mMarkGap = TvHomeGlass.px(c, 8);
-            mTileRadius = TvHomeGlass.px(c, 20);
+            mTileRadius = TvHomeGlass.px(c, 16);
+            mTileInset = TvHomeGlass.px(c, TvHomeRail.TILE_INSET);
             mGap = px(c, GAP);
             mInset = TvHomeGlass.px(c, 8);
             mThick = TvHomeGlass.px(c, 2);
@@ -655,10 +688,10 @@ public final class TvHomeMenu {
                     return;
                 }
                 offset(icon, parent, mAt);
-                float l0 = mAt[0];
-                float t0 = mAt[1];
-                float r0 = l0 + icon.getWidth();
-                float b0 = t0 + icon.getHeight();
+                float l0 = mAt[0] + mTileInset;
+                float t0 = mAt[1] + mTileInset;
+                float r0 = mAt[0] + icon.getWidth() - mTileInset;
+                float b0 = mAt[1] + icon.getHeight() - mTileInset;
                 float x = child.getLeft() + child.getTranslationX() - mMarkGap;
                 float y = (child.getTop() + child.getBottom()) / 2f + child.getTranslationY();
                 float l1 = x - mMarkWidth;
@@ -672,6 +705,64 @@ public final class TvHomeMenu {
             }
         }
 
+    }
+
+    /** A drawable kept [start] and [end] in from its bounds' sides, which can change while it shows. */
+    private static final class Shifted extends android.graphics.drawable.Drawable {
+        private final android.graphics.drawable.Drawable mInner;
+        private int mStart;
+        private int mEnd;
+
+        Shifted(android.graphics.drawable.Drawable inner) {
+            mInner = inner;
+            mInner.setCallback(new Callback() {
+                @Override
+                public void invalidateDrawable(@NonNull android.graphics.drawable.Drawable who) {
+                    invalidateSelf();
+                }
+
+                @Override
+                public void scheduleDrawable(@NonNull android.graphics.drawable.Drawable who, @NonNull Runnable what, long when) {
+                }
+
+                @Override
+                public void unscheduleDrawable(@NonNull android.graphics.drawable.Drawable who, @NonNull Runnable what) {
+                }
+            });
+        }
+
+        void set(int start, int end) {
+            if (start != mStart || end != mEnd) {
+                mStart = start;
+                mEnd = end;
+                onBoundsChange(getBounds());
+                invalidateSelf();
+            }
+        }
+
+        @Override
+        protected void onBoundsChange(Rect bounds) {
+            mInner.setBounds(bounds.left + mStart, bounds.top, bounds.right - mEnd, bounds.bottom);
+        }
+
+        @Override
+        public void draw(@NonNull Canvas canvas) {
+            mInner.draw(canvas);
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            mInner.setAlpha(alpha);
+        }
+
+        @Override
+        public void setColorFilter(@Nullable android.graphics.ColorFilter filter) {
+        }
+
+        @Override
+        public int getOpacity() {
+            return android.graphics.PixelFormat.TRANSLUCENT;
+        }
     }
 
     /** Where [view] lies in [ancestor], moves included. */

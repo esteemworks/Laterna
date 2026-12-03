@@ -92,6 +92,10 @@ public class TooltipCompatHandler implements View.OnLongClickListener, View.OnHo
             return;
         }
 
+        if (com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook.noTooltip(view)) {
+            return;
+        }
+
         if (sPendingHandler != null && sPendingHandler.mAnchor == view) {
             setPendingHandler(null);
         }
