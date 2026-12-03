@@ -1403,6 +1403,57 @@ public final class TvHomeLook {
         });
     }
 
+    /**
+     * The sides of a row sink into the glass (launcher, Edges): left of [lowEdge] and right of [highEdge] nothing shows,
+     * between there and the text edge the cards fade in. Drawn over the row in its own layer, so it erases what lies
+     * beneath and the cards keep their rounded corners.
+     */
+    static final class GlassFade extends androidx.recyclerview.widget.RecyclerView.ItemDecoration {
+        private final android.graphics.Paint mPaint = new android.graphics.Paint();
+        private int mLowEdge, mLowEnd, mHighStart, mHighEdge;
+        private android.graphics.LinearGradient mLow, mHigh;
+
+        GlassFade() {
+            mPaint.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_OUT));
+        }
+
+        boolean set(int lowEdge, int lowEnd, int highStart, int highEdge) {
+            if (lowEdge == mLowEdge && lowEnd == mLowEnd && highStart == mHighStart && highEdge == mHighEdge && mLow != null) {
+                return false;
+            }
+            mLowEdge = lowEdge;
+            mLowEnd = lowEnd;
+            mHighStart = highStart;
+            mHighEdge = highEdge;
+            // Eased, as the launcher's mask: most of the fade lies near the glass's edge.
+            int[] out = {0xFF000000, 0x9C000000, 0x3D000000, 0x00000000};
+            float[] at = {0f, 0.3f, 0.62f, 1f};
+            mLow = new android.graphics.LinearGradient(lowEdge, 0, Math.max(lowEnd, lowEdge + 1), 0, out, at,
+                    android.graphics.Shader.TileMode.CLAMP);
+            mHigh = new android.graphics.LinearGradient(highEdge, 0, Math.min(highStart, highEdge - 1), 0, out, at,
+                    android.graphics.Shader.TileMode.CLAMP);
+            return true;
+        }
+
+        @Override
+        public void onDrawOver(@androidx.annotation.NonNull android.graphics.Canvas canvas,
+                               @androidx.annotation.NonNull androidx.recyclerview.widget.RecyclerView parent,
+                               @androidx.annotation.NonNull androidx.recyclerview.widget.RecyclerView.State state) {
+            if (mLow == null) {
+                return;
+            }
+            int h = parent.getHeight();
+            if (mLowEnd > 0) {
+                mPaint.setShader(mLow);
+                canvas.drawRect(0, 0, mLowEnd, h, mPaint);
+            }
+            if (mHighStart < parent.getWidth()) {
+                mPaint.setShader(mHigh);
+                canvas.drawRect(mHighStart, 0, parent.getWidth(), h, mPaint);
+            }
+        }
+    }
+
     private static final int[] sAt = new int[2];
 
     /** [chipsFree]: the suggestions of the search may stand above the glass, as in the design. */
@@ -1432,26 +1483,24 @@ public final class TvHomeLook {
             View content = child.findViewById(R.id.row_content);
             if (content instanceof androidx.leanback.widget.HorizontalGridView && content.getWidth() > 0) {
                 androidx.leanback.widget.HorizontalGridView row = (androidx.leanback.widget.HorizontalGridView) content;
+                GlassFade fadeOut = (GlassFade) row.getTag(R.id.tvhome_glass_fade);
+                if (fadeOut == null) {
+                    // Leanback's own fading edge draws the row into a bitmap in software, where the cards lose their
+                    // rounded outline: a hard, square strip. This one erases over the row as it is drawn.
+                    row.setFadingLeftEdge(false);
+                    row.setFadingRightEdge(false);
+                    fadeOut = new GlassFade();
+                    row.setTag(R.id.tvhome_glass_fade, fadeOut);
+                    row.addItemDecoration(fadeOut);
+                    row.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+                }
                 row.getLocationInWindow(sAt);
-                int lowEdge = glassLeft - sAt[0];
-                int lowLength = row.getPaddingLeft() - keep - lowEdge;
-                boolean low = lowEdge > 0 && lowLength > 0;
-                if (row.getFadingLeftEdge() != low) {
-                    row.setFadingLeftEdge(low);
-                }
-                if (low && (row.getFadingLeftEdgeLength() != lowLength || row.getFadingLeftEdgeOffset() != keep)) {
-                    row.setFadingLeftEdgeLength(lowLength);
-                    row.setFadingLeftEdgeOffset(keep);
-                }
-                int highEdge = glassRight - sAt[0];
-                boolean high = highEdge < row.getWidth();
-                int highOffset = highEdge - (row.getWidth() - row.getPaddingRight()) - fade;
-                if (row.getFadingRightEdge() != high) {
-                    row.setFadingRightEdge(high);
-                }
-                if (high && (row.getFadingRightEdgeLength() != fade || row.getFadingRightEdgeOffset() != highOffset)) {
-                    row.setFadingRightEdgeLength(fade);
-                    row.setFadingRightEdgeOffset(highOffset);
+                int lowEdge = Math.max(0, glassLeft - sAt[0]);
+                int lowEnd = Math.max(lowEdge, row.getPaddingLeft() - keep);
+                int highEdge = Math.min(row.getWidth(), glassRight - sAt[0]);
+                int highStart = Math.max(0, Math.min(highEdge - fade, row.getWidth() - row.getPaddingRight() + keep));
+                if (fadeOut.set(lowEdge, lowEnd, highStart, highEdge)) {
+                    row.invalidate();
                 }
             }
         }
