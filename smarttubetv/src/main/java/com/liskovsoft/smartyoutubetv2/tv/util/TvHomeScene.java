@@ -61,7 +61,7 @@ public final class TvHomeScene extends Drawable {
     }
 
     /** Builds the pictures for this screen, the accent and the hour, once; again only when one of them changed. */
-    public static void prepare(Context context) {
+    public static synchronized void prepare(Context context) {
         DisplayMetrics metrics = context.getResources().getDisplayMetrics();
         int w = Math.max(metrics.widthPixels, metrics.heightPixels);
         int h = Math.min(metrics.widthPixels, metrics.heightPixels);
@@ -585,6 +585,28 @@ public final class TvHomeScene extends Drawable {
         // Hills, the town, the far festoon and the cords of the near ones: drawn once, back to front.
         b.town = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
         Canvas town = design(b.town, b);
+        // The rows of houses in front are the slow part: they are drawn on layers of their own while the back is
+        // drawn, then laid over it in their order. Same picture, about half the wait on the TCL's four cores.
+        double[][] lower = {{47, 372, 30, 0.9, 0.2}, {53, 470, 36, 1.0, 0.4}, {59, 590, 40, 1.12, 0.6}, {61, 730, 44, 1.24, 0.8},
+                {67, 890, 48, 1.36, 1.0}};
+        int[][] groups = {{0, 1, 2}, {3, 4}};
+        Bitmap[] layers = new Bitmap[groups.length];
+        Thread[] workers = new Thread[groups.length];
+        for (int g = 0; g < groups.length; g++) {
+            Bitmap layer = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+            int[] rows = groups[g];
+            layers[g] = layer;
+            workers[g] = new Thread(() -> {
+                Canvas canvas = design(layer, b);
+                for (int i : rows) {
+                    double[] r = lower[i];
+                    Row row = town((long) r[0], -60 - r[0], 1990, r[1], r[2], 100, 170, r[3], null, 150 * r[3]);
+                    row.k = r[4];
+                    drawRow(canvas, b, L, row, false);
+                }
+            }, "laterna-rows");
+            workers[g].start();
+        }
         hill(town, b, L, 0, 5, 226, 26, 0.0034, 1.3, 30);
         hill(town, b, L, 1, 7, 262, 22, 0.0047, 4.1, 40);
 
@@ -605,12 +627,19 @@ public final class TvHomeScene extends Drawable {
             town.restoreToCount(save);
         }
 
-        double[][] lower = {{47, 372, 30, 0.9, 0.2}, {53, 470, 36, 1.0, 0.4}, {59, 590, 40, 1.12, 0.6}, {61, 730, 44, 1.24, 0.8},
-                {67, 890, 48, 1.36, 1.0}};
-        for (double[] r : lower) {
-            Row row = town((long) r[0], -60 - r[0], 1990, r[1], r[2], 100, 170, r[3], null, 150 * r[3]);
-            row.k = r[4];
-            drawRow(town, b, L, row, false);
+        Canvas flat = new Canvas(b.town);
+        for (int g = 0; g < workers.length; g++) {
+            boolean joined = false;
+            while (!joined) {
+                try {
+                    workers[g].join();
+                    joined = true;
+                } catch (InterruptedException e) {
+                    // Keep waiting: the layer is needed whole.
+                }
+            }
+            flat.drawBitmap(layers[g], 0, 0, null);
+            layers[g].recycle();
         }
 
         Festoon near1 = festoon(L, new double[] {420, 30}, new double[] {1500, 336}, new double[] {2000, 64}, 2,
@@ -981,22 +1010,53 @@ public final class TvHomeScene extends Drawable {
      * The grain of the paper over a picture, as the design's fine noise laid on at 14 % in the overlay mode: dark
      * tones get darker specks, light tones lighter ones. Clear parts of the picture stay clear.
      */
+    /**
+     * The film grain over a whole picture. The noise comes from a fixed run of values whose length is prime, so rows
+     * never line up into a pattern, and the overlay from a table: a full screen takes a fraction of the time it took
+     * with a random number and the arithmetic per point, which held the first screen back by seconds on the TCL.
+     */
     private static void grain(Bitmap bitmap, Random random) {
         int w = bitmap.getWidth(), h = bitmap.getHeight();
+        byte[] noise = new byte[NOISE_RUN];
+        for (int i = 0; i < NOISE_RUN; i++) {
+            noise[i] = (byte) random.nextInt(102);
+        }
+        int[] table = overlayTable();
         int[] row = new int[w];
+        int at = 0;
         for (int y = 0; y < h; y++) {
             bitmap.getPixels(row, 0, w, 0, y, w, 1);
             for (int x = 0; x < w; x++) {
                 int c = row[x];
                 int a = c >>> 24;
+                if (++at == NOISE_RUN) {
+                    at = 0;
+                }
                 if (a == 0) {
                     continue;
                 }
-                int n = 77 + random.nextInt(102);
-                row[x] = (a << 24) | (overlay((c >> 16) & 255, n) << 16) | (overlay((c >> 8) & 255, n) << 8) | overlay(c & 255, n);
+                int t = noise[at] << 8;
+                row[x] = (a << 24) | (table[t | ((c >> 16) & 255)] << 16) | (table[t | ((c >> 8) & 255)] << 8) | table[t | (c & 255)];
             }
             bitmap.setPixels(row, 0, w, 0, y, w, 1);
         }
+    }
+
+    private static final int NOISE_RUN = 65521;
+    private static int[] sOverlay;
+
+    /** overlay(c, 77 + k) for every channel value c and noise step k, at k * 256 + c. */
+    private static int[] overlayTable() {
+        if (sOverlay == null) {
+            int[] t = new int[102 * 256];
+            for (int k = 0; k < 102; k++) {
+                for (int c = 0; c < 256; c++) {
+                    t[k * 256 + c] = overlay(c, 77 + k);
+                }
+            }
+            sOverlay = t;
+        }
+        return sOverlay;
     }
 
     private static int overlay(int c, int n) {

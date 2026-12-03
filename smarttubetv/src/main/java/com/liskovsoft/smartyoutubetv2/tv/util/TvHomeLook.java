@@ -491,6 +491,29 @@ public final class TvHomeLook {
         return TvHomeGlass.mix(accent(context), 0xFFFFFFFF, 0.52f) | 0xFF000000;
     }
 
+    /**
+     * At the app's start (SplashActivity): the scene and its blurred copy are built aside while the splash does its
+     * own work, so the first screen finds them ready instead of building them before it can draw.
+     */
+    public static void prewarm(@Nullable Context context) {
+        if (context == null || !isOn(context)) {
+            return;
+        }
+        Context app = context.getApplicationContext();
+        TvHomeGlass.accent(accent(app));
+        TvHomeGlass.glass(com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.glass());
+        Thread worker = new Thread(() -> {
+            try {
+                TvHomeScene.prepare(app);
+                TvHomeGlass.blurred(app);
+            } catch (RuntimeException | OutOfMemoryError e) {
+                // The first screen builds them itself then.
+            }
+        }, "laterna-scene");
+        worker.setPriority(Thread.NORM_PRIORITY);
+        worker.start();
+    }
+
     public static void backdrop(android.app.Activity activity) {
         if (activity != null) {
             // Laterna's settings are read once at the start of every screen, before anything is drawn.
@@ -1986,9 +2009,7 @@ public final class TvHomeLook {
         if (!isOn(activity)) {
             return;
         }
-        // Until its page draws, the window shows the scene, not a grey of its own.
-        activity.getWindow().setBackgroundDrawable(new android.graphics.drawable.BitmapDrawable(
-                activity.getResources(), TvHomeScene.still(activity, 480)));
+        // The window keeps the scene at full size (LeanbackActivity): a small still here showed blocky.
         if (TvHomeGlass.motion(activity)) {
             activity.overridePendingTransition(R.anim.tvhome_fade_in, R.anim.tvhome_hold);
         }

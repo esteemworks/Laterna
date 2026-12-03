@@ -199,7 +199,7 @@ public final class TvHomeGlass {
     }
 
     /** A small, strongly blurred copy of the scene. Scaled up with filtering it reads as a wide blur. */
-    public static Bitmap blurred(Context context) {
+    public static synchronized Bitmap blurred(Context context) {
         TvHomeScene.prepare(context);
         String scene = TvHomeScene.key() + ":" + sBlurAcross;
         if (sBlurred == null || !scene.equals(sBlurredOf)) {

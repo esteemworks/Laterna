@@ -14,6 +14,7 @@ public class SplashActivity extends MotherActivity implements SplashView {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook.prewarm(this); // TV Home: the scene is built while the app starts
 
         mNewIntent = getIntent();
 
