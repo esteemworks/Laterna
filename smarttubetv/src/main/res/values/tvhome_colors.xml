@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Color scheme "TV Home": the colors of the TV Home launcher (Look.kt), world Cherry, evening light. -->
+<resources>
+    <color name="tvhome_base">#17122B</color>
+    <color name="tvhome_shelf">#1F1A2E</color>
+    <color name="tvhome_rail">#221C33</color>
+    <color name="tvhome_card">#1F1A2E</color>
+    <color name="tvhome_card_focus">#3A3350</color>
+    <color name="tvhome_accent">#E03438</color>
+    <color name="tvhome_accent_light">#F2A5A7</color>
+    <color name="tvhome_text">#FFFFFF</color>
+    <color name="tvhome_text_soft">#C8C8C8</color>
+    <color name="tvhome_glass_line">#24FFFFFF</color>
+</resources>

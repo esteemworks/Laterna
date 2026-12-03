@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Laterna: SmartTube dressed in the look of TV Home. Based on SmartTube by yuliskov (MIT). -->
+<resources>
+    <string translatable="false" name="app_name"><![CDATA[Laterna]]></string>
+    <string translatable="false" name="browse_title"><![CDATA[Laterna]]></string>
+    <string translatable="false" name="search_label">Laterna</string>
+    <string translatable="false" name="settings_description">Laterna videos</string>
+    <string translatable="false" name="search_authority">io.github.esteemworks.laterna.search_provider</string>
+</resources>

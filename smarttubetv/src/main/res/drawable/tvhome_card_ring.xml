@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Focus of a card in the look of TV Home: a light ring instead of a colored block. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_selected="true">
+        <shape android:shape="rectangle">
+            <stroke android:width="3dp" android:color="#EBFFFFFF" />
+            <corners android:radius="@dimen/lb_rounded_rect_corner_radius" />
+        </shape>
+    </item>
+    <item android:drawable="@android:color/transparent" />
+</selector>

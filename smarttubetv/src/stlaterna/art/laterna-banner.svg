@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
+  <!-- Laterna TV banner: palette "nachtgold" at 30 degrees, lantern and wordmark in white.
+       The wordmark is set in Bricolage Grotesque (smarttubetv/src/main/res/font). render.py embeds the font. -->
+  <defs>
+    <linearGradient id="bg" gradientUnits="userSpaceOnUse" x1="43" y1="20" x2="597" y2="340">
+      <stop offset="0" stop-color="#ffd43b"/>
+      <stop offset="0.42" stop-color="#4a3b12"/>
+      <stop offset="1" stop-color="#0d0d0d"/>
+    </linearGradient>
+    <radialGradient id="bglow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fff3bf" stop-opacity="0.42"/>
+      <stop offset="1" stop-color="#fff3bf" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#bg)"/>
+  <g transform="translate(-4 6) scale(0.34)">
+    <circle cx="512" cy="580" r="250" fill="url(#bglow)"/>
+    <circle cx="512" cy="286" r="42" fill="none" stroke="#fff" stroke-width="30"/>
+    <rect x="497" y="320" width="30" height="40" fill="#fff"/>
+    <path d="M458 356 H566 L664 418 H360 Z" fill="#fff" stroke="#fff" stroke-width="24" stroke-linejoin="round"/>
+    <rect x="382" y="442" width="260" height="276" rx="40" fill="none" stroke="#fff" stroke-width="30"/>
+    <path d="M474 518 L474 642 L578 580 Z" fill="#fff" stroke="#fff" stroke-width="22" stroke-linejoin="round"/>
+    <rect x="352" y="720" width="320" height="48" rx="18" fill="#fff"/>
+  </g>
+  <text x="258" y="230" fill="#fff" font-family="Bricolage Grotesque" font-weight="700" font-size="80" letter-spacing="-1.5">Laterna</text>
+</svg>

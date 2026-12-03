@@ -167,6 +167,15 @@ android {
             applicationId "org.smarttube.stable"
             targetSdkVersion project.properties.compileSdkVersion
         }
+        // Laterna: SmartTube in the look of TV Home. Libraries take their F-Droid variant: no Firebase, no update URLs.
+        stlaterna {
+            applicationId "io.github.esteemworks.laterna"
+            targetSdkVersion project.properties.compileSdkVersion
+            matchingFallbacks = ['stfdroid']
+            ndk {
+                abiFilters 'armeabi-v7a', 'arm64-v8a'
+            }
+        }
         stfdroid {
             applicationId "app.smarttube.fdroid"
             minSdkVersion 21

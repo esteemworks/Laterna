@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- Laterna, family tile: palette "nachtgold" (light #ffd43b, mid #4a3b12, deep #0d0d0d) at 30 degrees, mark in white. -->
+  <defs>
+    <linearGradient id="tile" x1="0.067" y1="0.25" x2="0.933" y2="0.75">
+      <stop offset="0" stop-color="#ffd43b"/>
+      <stop offset="0.5" stop-color="#4a3b12"/>
+      <stop offset="1" stop-color="#0d0d0d"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fff3bf" stop-opacity="0.42"/>
+      <stop offset="1" stop-color="#fff3bf" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect id="tile-shape" width="1024" height="1024" rx="230" fill="url(#tile)"/>
+  <g id="mark" transform="translate(0 56)">
+    <circle cx="512" cy="524" r="250" fill="url(#glow)"/>
+    <!-- handle -->
+    <circle cx="512" cy="230" r="42" fill="none" stroke="#fff" stroke-width="30"/>
+    <rect x="497" y="264" width="30" height="40" fill="#fff"/>
+    <!-- roof -->
+    <path d="M458 300 H566 L664 362 H360 Z" fill="#fff" stroke="#fff" stroke-width="24" stroke-linejoin="round"/>
+    <!-- glass -->
+    <rect x="382" y="386" width="260" height="276" rx="40" fill="none" stroke="#fff" stroke-width="30"/>
+    <!-- flame as play -->
+    <path d="M474 462 L474 586 L578 524 Z" fill="#fff" stroke="#fff" stroke-width="22" stroke-linejoin="round"/>
+    <!-- foot -->
+    <rect x="352" y="664" width="320" height="48" rx="18" fill="#fff"/>
+  </g>
+</svg>
