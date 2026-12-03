@@ -471,6 +471,11 @@ public final class TvHomeLook {
         return com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.accentColor();
     }
 
+    /** Words SmartTube marks in red (LIVE in the player, the sign-in address): the accent's light tone while on. */
+    public static int markedText(Context context) {
+        return isOn(context) ? accentLight(context) : ContextCompat.getColor(context, R.color.red);
+    }
+
     /** The accent's light tone, for words on the dark glass. */
     public static int accentLight(Context context) {
         return TvHomeGlass.mix(accent(context), 0xFFFFFFFF, 0.52f) | 0xFF000000;
@@ -1568,6 +1573,10 @@ public final class TvHomeLook {
                 }
             });
             progress.setClipToOutline(true);
+            if (progress instanceof android.widget.ProgressBar) {
+                // The watched part in Laterna's accent, not SmartTube's fixed red.
+                ((android.widget.ProgressBar) progress).setProgressTintList(android.content.res.ColorStateList.valueOf(accent(context)));
+            }
         }
     }
 

@@ -15,6 +15,9 @@ import com.liskovsoft.smartyoutubetv2.tv.R;
 
 public class ActionHelpers {
     public static int getIconHighlightColor(Context context) {
+        if (com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook.isOn(context)) {
+            return com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook.accentLight(context); // TV Home: the accent, not a fixed red
+        }
         TypedValue outValue = new TypedValue();
         if (context.getTheme().resolveAttribute(R.attr.playbackControlsIconHighlightColor,
                 outValue, true)) {
