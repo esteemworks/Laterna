@@ -35,6 +35,11 @@ public class OptionCategory {
         return new OptionCategory(null, items, TYPE_SINGLE_SWITCH);
     }
 
+    /** A heading over a group of rows, as the design's settings sheet has them (General, Player). */
+    public static OptionCategory header(CharSequence title) {
+        return new OptionCategory(title, new ArrayList<>(), TYPE_HEADER);
+    }
+
     public static OptionCategory singleButton(OptionItem item) {
         ArrayList<OptionItem> items = new ArrayList<>();
         items.add(item);
@@ -68,6 +73,7 @@ public class OptionCategory {
     public static final int TYPE_LONG_TEXT = 5;
     public static final int TYPE_CHAT = 6;
     public static final int TYPE_COMMENTS = 7;
+    public static final int TYPE_HEADER = 8;
     public final int id;
     public final int type;
     public final CharSequence title;

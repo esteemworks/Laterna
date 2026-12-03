@@ -1084,6 +1084,12 @@ public class BrowseSupportFragment extends BaseSupportFragment {
             if (mCanShowHeaders && isInHeadersTransition()) {
                 return focused;
             }
+            if (mFocusHook != null) {
+                View hooked = mFocusHook.onFocusSearch(focused, direction);
+                if (hooked != null) {
+                    return hooked;
+                }
+            }
             if (DEBUG) Log.v(TAG, "onFocusSearch focused " + focused + " + direction " + direction);
 
             if (getTitleView() != null && focused != getTitleView()
@@ -1372,6 +1378,17 @@ public class BrowseSupportFragment extends BaseSupportFragment {
     }
 
     private boolean mHeadersOverlay;
+
+    /** Laterna: asked first where the focus goes; null leaves it to Leanback. */
+    public interface FocusHook {
+        View onFocusSearch(View focused, int direction);
+    }
+
+    private FocusHook mFocusHook;
+
+    public void setFocusHook(FocusHook hook) {
+        mFocusHook = hook;
+    }
 
     /**
      * Laterna: the list opens over the page as a menu; the page stays as it is without the list, its title and its

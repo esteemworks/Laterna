@@ -1,0 +1,221 @@
+package com.liskovsoft.smartyoutubetv2.tv.ui.dialogs;
+
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.ColorFilter;
+import android.graphics.Paint;
+import android.graphics.PixelFormat;
+import android.graphics.drawable.Drawable;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
+import androidx.preference.CheckBoxPreference;
+import androidx.preference.ListPreference;
+import androidx.preference.MultiSelectListPreference;
+import androidx.preference.Preference;
+import androidx.preference.PreferenceViewHolder;
+import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.RowLook;
+import com.liskovsoft.smartyoutubetv2.tv.R;
+import com.liskovsoft.smartyoutubetv2.tv.util.TvHomeGlass;
+import com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook;
+
+/**
+ * The rows of the settings sheet as in the design (Settings), while Laterna's look is on: an icon, the name, at the
+ * right the current value with a chevron for a row that leads on, or a switch for one that turns something on and off.
+ * The rows are SmartTube's own preferences; only how they show changes.
+ */
+final class TvHomePreferences {
+    private TvHomePreferences() {
+    }
+
+    /** A row that opens a page or runs an action. */
+    static final class Row extends Preference {
+        @Nullable
+        private final CharSequence mValue;
+
+        Row(Context context, @Nullable RowLook look) {
+            super(context);
+            mValue = look != null ? look.value : null;
+            if (look != null && look.icon != 0) {
+                setIcon(look.icon);
+            }
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull PreferenceViewHolder holder) {
+            super.onBindViewHolder(holder);
+            trail(holder, mValue);
+        }
+    }
+
+    /** A choice of one: the chosen entry stands at the right. */
+    static final class Choice extends ListPreference {
+        Choice(Context context) {
+            super(context);
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull PreferenceViewHolder holder) {
+            super.onBindViewHolder(holder);
+            trail(holder, getEntry());
+        }
+    }
+
+    /** A choice of several: how many are on stands at the right. */
+    static final class Several extends MultiSelectListPreference {
+        Several(Context context) {
+            super(context);
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull PreferenceViewHolder holder) {
+            super.onBindViewHolder(holder);
+            int on = getValues() != null ? getValues().size() : 0;
+            int all = getEntries() != null ? getEntries().length : 0;
+            trail(holder, all > 0 ? on + " / " + all : null);
+        }
+    }
+
+    /** On or off: the old check box gives way to the design's switch at the right. */
+    static final class Toggle extends CheckBoxPreference {
+        Toggle(Context context) {
+            super(context);
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull PreferenceViewHolder holder) {
+            super.onBindViewHolder(holder);
+            View box = holder.findViewById(android.R.id.widget_frame);
+            if (box != null) {
+                box.setVisibility(View.GONE);
+            }
+            Context context = holder.itemView.getContext();
+            View value = holder.itemView.findViewById(R.id.tvhome_pref_value);
+            if (value != null) {
+                value.setVisibility(View.GONE);
+            }
+            View knob = holder.itemView.findViewById(R.id.tvhome_pref_switch);
+            if (knob == null && holder.itemView instanceof LinearLayout) {
+                knob = new View(context);
+                knob.setId(R.id.tvhome_pref_switch);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(TvHomeGlass.pxi(context, 76),
+                        TvHomeGlass.pxi(context, 42));
+                lp.gravity = Gravity.CENTER_VERTICAL;
+                lp.setMarginStart(TvHomeGlass.pxi(context, 16));
+                ((LinearLayout) holder.itemView).addView(knob, lp);
+            }
+            if (knob != null) {
+                SwitchDrawable drawable = knob.getBackground() instanceof SwitchDrawable
+                        ? (SwitchDrawable) knob.getBackground() : new SwitchDrawable(context);
+                drawable.setOn(isChecked());
+                knob.setBackground(drawable);
+            }
+            icon(holder);
+        }
+    }
+
+    /** The value at the right, soft, with the chevron after it; the row's icon at the design's size. */
+    private static void trail(PreferenceViewHolder holder, @Nullable CharSequence text) {
+        Context context = holder.itemView.getContext();
+        TextView value = holder.itemView.findViewById(R.id.tvhome_pref_value);
+        if (value == null && holder.itemView instanceof LinearLayout) {
+            value = new TextView(context);
+            value.setId(R.id.tvhome_pref_value);
+            value.setTypeface(TvHomeGlass.text(context, 500, 28));
+            value.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 28));
+            value.setTextColor(ContextCompat.getColor(context, R.color.tvhome_text_soft));
+            value.setSingleLine(true);
+            value.setMaxWidth(TvHomeGlass.pxi(context, 360));
+            value.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            value.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
+            Drawable chevron = ContextCompat.getDrawable(context, R.drawable.tvhome_chevron);
+            if (chevron != null) {
+                int size = TvHomeGlass.pxi(context, 28);
+                chevron.setBounds(0, 0, size, size);
+                value.setCompoundDrawablesRelative(null, null, chevron, null);
+                value.setCompoundDrawablePadding(TvHomeGlass.pxi(context, 12));
+            }
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.gravity = Gravity.CENTER_VERTICAL;
+            lp.setMarginStart(TvHomeGlass.pxi(context, 16));
+            ((LinearLayout) holder.itemView).addView(value, lp);
+        }
+        if (value != null) {
+            value.setVisibility(View.VISIBLE);
+            value.setText(text);
+        }
+        icon(holder);
+    }
+
+    private static void icon(PreferenceViewHolder holder) {
+        View icon = holder.findViewById(android.R.id.icon);
+        if (icon instanceof ImageView && icon.getVisibility() == View.VISIBLE) {
+            Context context = icon.getContext();
+            int size = TvHomeGlass.pxi(context, 36);
+            ViewGroup.LayoutParams lp = icon.getLayoutParams();
+            if (lp != null && lp.width != size) {
+                lp.width = size;
+                lp.height = size;
+                if (lp instanceof ViewGroup.MarginLayoutParams) {
+                    ((ViewGroup.MarginLayoutParams) lp).setMarginEnd(TvHomeGlass.pxi(context, 24));
+                }
+                icon.setLayoutParams(lp);
+            }
+        }
+    }
+
+    /** The design's switch: a pill in the accent while on, a dim one while off, the white knob at its end. */
+    static final class SwitchDrawable extends Drawable {
+        private final Paint mTrack = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint mKnob = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final int mAccent;
+        private final float mInset;
+        private boolean mOn;
+
+        SwitchDrawable(Context context) {
+            mAccent = TvHomeLook.accent(context);
+            mInset = TvHomeGlass.px(context, 5);
+            mKnob.setColor(0xFFFFFFFF);
+        }
+
+        void setOn(boolean on) {
+            if (on != mOn) {
+                mOn = on;
+                invalidateSelf();
+            }
+        }
+
+        @Override
+        public void draw(@NonNull Canvas canvas) {
+            android.graphics.Rect b = getBounds();
+            float r = b.height() / 2f;
+            mTrack.setColor(mOn ? mAccent : 0x38FFFFFF);
+            canvas.drawRoundRect(b.left, b.top, b.right, b.bottom, r, r, mTrack);
+            float k = r - mInset;
+            float cx = mOn ? b.right - r : b.left + r;
+            mKnob.setAlpha(mOn ? 255 : 200);
+            canvas.drawCircle(cx, b.top + r, k, mKnob);
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+        }
+
+        @Override
+        public void setColorFilter(@Nullable ColorFilter filter) {
+        }
+
+        @Override
+        public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
+        }
+    }
+}

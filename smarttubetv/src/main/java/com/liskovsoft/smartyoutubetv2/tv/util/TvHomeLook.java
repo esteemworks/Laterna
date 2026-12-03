@@ -455,7 +455,6 @@ public final class TvHomeLook {
         return true;
     }
 
-    /** The window shows the scene for this hour (TvHomeGlass.backdrop); the theme only knows the evening one. */
     /** The accent chosen in Laterna's settings, Laterna's red until then. */
     public static int accent(Context context) {
         com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.instance(context);
@@ -471,15 +470,22 @@ public final class TvHomeLook {
         if (activity != null) {
             // Laterna's settings are read once at the start of every screen, before anything is drawn.
             TvHomeGlass.accent(accent(activity));
+            TvHomeGlass.glass(com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.glass());
         }
         if (activity != null && isOn(activity) && activity.getWindow() != null) {
-            activity.getWindow().setBackgroundDrawable(ContextCompat.getDrawable(activity, TvHomeGlass.backdrop()));
+            // The window holds the scene still; the background manager lays the moving one over it.
+            TvHomeScene.prepare(activity);
+            activity.getWindow().setBackgroundDrawable(new TvHomeScene(false));
         }
     }
 
-    /** The background manager's default picture: the scene for this hour. */
+    /** The background manager's default picture: Laterna's scene, moving while it is shown (TvHomeScene). */
     public static android.graphics.drawable.Drawable backdrop(Context context, android.graphics.drawable.Drawable fallback) {
-        return context != null && isOn(context) ? ContextCompat.getDrawable(context, TvHomeGlass.backdrop()) : fallback;
+        if (context == null || !isOn(context)) {
+            return fallback;
+        }
+        TvHomeScene.prepare(context);
+        return new TvHomeScene(true);
     }
 
     public static void playerPanel(View row) {
@@ -744,6 +750,35 @@ public final class TvHomeLook {
             ((TextView) title).setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 44));
             ((TextView) title).setLetterSpacing(-0.02f);
             ((TextView) title).setTextColor(ContextCompat.getColor(context, R.color.tvhome_text));
+            // The short bar in the accent under the title, as in the design (Settings).
+            TextView heading = (TextView) title;
+            android.graphics.Paint bar = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            bar.setColor(accent(context));
+            float barWidth = TvHomeGlass.px(context, 96);
+            float barHeight = TvHomeGlass.px(context, 6);
+            heading.setBackground(new android.graphics.drawable.Drawable() {
+                @Override
+                public void draw(@androidx.annotation.NonNull android.graphics.Canvas canvas) {
+                    android.graphics.Rect b = getBounds();
+                    float x = b.left + heading.getPaddingStart();
+                    canvas.drawRoundRect(x, b.bottom - barHeight, x + barWidth, b.bottom, barHeight / 2, barHeight / 2, bar);
+                }
+
+                @Override
+                public void setAlpha(int alpha) {
+                }
+
+                @Override
+                public void setColorFilter(@Nullable android.graphics.ColorFilter filter) {
+                }
+
+                @Override
+                public int getOpacity() {
+                    return android.graphics.PixelFormat.TRANSLUCENT;
+                }
+            });
+            heading.setPadding(heading.getPaddingLeft(), heading.getPaddingTop(), heading.getPaddingRight(),
+                    TvHomeGlass.pxi(context, 22) + Math.round(barHeight));
         }
         for (int id : new int[] {android.R.id.list, R.id.list}) {
             View list = view.findViewById(id);
@@ -759,6 +794,19 @@ public final class TvHomeLook {
      */
     static void menuRow(View row) {
         Context context = row.getContext();
+        if (!row.isFocusable()) {
+            // A group's heading (General, Player): soft, smaller, with air above it, never lit.
+            View heading = row.findViewById(android.R.id.title);
+            if (heading instanceof TextView && ((TextView) heading).getTypeface() != TvHomeGlass.text(context, 600, 26)) {
+                TextView text = (TextView) heading;
+                text.setTypeface(TvHomeGlass.text(context, 600, 26));
+                text.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 26));
+                text.setTextColor(ContextCompat.getColor(context, R.color.tvhome_text_soft));
+                text.setAllCaps(false);
+                row.setPadding(row.getPaddingLeft(), TvHomeGlass.pxi(context, 30), row.getPaddingRight(), TvHomeGlass.pxi(context, 10));
+            }
+            return;
+        }
         if (row.getTag(R.id.tvhome_menu_row) == null) {
             TvHomeGlass.FocusPlate plate = new TvHomeGlass.FocusPlate(context, TvHomeGlass.px(context, 22));
             plate.setAlpha(row.hasFocus() ? 255 : 0);
@@ -843,20 +891,23 @@ public final class TvHomeLook {
         }
         FrameLayout title = (FrameLayout) orbs.getParent();
         title.removeView(orbs);
-        LinearLayout.LayoutParams orbsParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        orbsParams.gravity = Gravity.CENTER_VERTICAL;
-        logo.addView(orbs, 0, orbsParams);
-        // The account at the right end of the pill, after the time.
+        // The account goes to the top of the section list (Leon), the search to a disc of its own.
         orbs.removeView(account);
-        LinearLayout.LayoutParams accountParams = new LinearLayout.LayoutParams(
+        // The pill holds the time and the gear for the settings.
+        SearchOrbView gear = new SearchOrbView(context);
+        gear.setId(R.id.tvhome_settings_orb);
+        gear.setOrbIcon(ContextCompat.getDrawable(context, R.drawable.icon_settings));
+        gear.setNextFocusLeftId(R.id.tvhome_notifications_orb);
+        gear.setOnOrbClickedListener(v -> com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.LaternaSettingsPresenter
+                .instance(v.getContext()).showAll());
+        LinearLayout.LayoutParams gearParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        accountParams.gravity = Gravity.CENTER_VERTICAL;
-        logo.addView(account, accountParams);
+        gearParams.gravity = Gravity.CENTER_VERTICAL;
+        logo.addView(gear, gearParams);
         // Leanback's title text and badge have no place here.
         for (int i = 0; i < logo.getChildCount(); i++) {
             View child = logo.getChildAt(i);
-            if (child != orbs && child != time && child != account) {
+            if (child != time && child != gear) {
                 child.setVisibility(View.GONE);
             }
         }
@@ -875,24 +926,49 @@ public final class TvHomeLook {
         ViewGroup host = (ViewGroup) logo.getParent();
         int pillAt = host.indexOfChild(logo);
         host.removeView(logo);
-        topRight.addView(notificationsOrb(context), new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        FrameLayout searchDisc = new FrameLayout(context);
+        searchDisc.setId(R.id.tvhome_search_disc);
+        searchDisc.setPadding(inner, inner, inner, inner);
+        searchDisc.setClipChildren(false);
+        // The search alone in its disc, as the bell; SmartTube's rarely shown buttons (language, back to the video)
+        // keep their row in front of it.
+        View searchOrb = orbs.findViewById(R.id.title_orb);
+        if (searchOrb != null) {
+            orbs.removeView(searchOrb);
+            searchDisc.addView(searchOrb, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        }
+        floatingGlass(searchDisc, 44);
+        LinearLayout.LayoutParams orbsParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        orbsParams.setMarginEnd(TvHomeGlass.pxi(context, 16));
+        topRight.addView(orbs, orbsParams);
+        // A fixed disc as the bell's (56 + 2 * 4 + 2 * 12): SmartTube hides and shows the search now and then, and a disc
+        // that wrapped it kept the size of the hidden one.
+        int discSize = TvHomeGlass.pxi(context, 88);
+        topRight.addView(searchDisc, new LinearLayout.LayoutParams(discSize, discSize));
+        LinearLayout.LayoutParams bellParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        bellParams.setMarginStart(TvHomeGlass.pxi(context, 16));
+        topRight.addView(notificationsOrb(context), bellParams);
         LinearLayout.LayoutParams pillParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         pillParams.setMarginStart(TvHomeGlass.pxi(context, 16));
         topRight.addView(logo, pillParams);
         host.addView(topRight, Math.max(0, pillAt), new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END));
-        View search = logo.findViewById(R.id.title_orb);
-        if (search != null) {
-            search.setNextFocusLeftId(R.id.tvhome_notifications_orb);
+        if (searchOrb instanceof SearchOrbView) {
+            searchOrb.setNextFocusRightId(R.id.tvhome_notifications_orb);
+            glassOrb((SearchOrbView) searchOrb, 0x00000000);
         }
         for (int i = 0; i < orbs.getChildCount(); i++) {
             if (orbs.getChildAt(i) instanceof SearchOrbView) {
                 glassOrb((SearchOrbView) orbs.getChildAt(i), 0x00000000);
             }
         }
+        glassOrb(gear, 0x00000000);
         glassOrb(account, accent(context));
+        TvHomeMenu.account(account);
 
         TextView section = new TextView(context);
         section.setId(R.id.tvhome_section_title);
@@ -919,7 +995,8 @@ public final class TvHomeLook {
         disc.setClipChildren(false);
         SearchOrbView bell = new SearchOrbView(context);
         bell.setId(R.id.tvhome_notifications_orb);
-        bell.setNextFocusRightId(R.id.title_orb);
+        bell.setNextFocusRightId(R.id.tvhome_settings_orb);
+        bell.setNextFocusLeftId(R.id.title_orb);
         bell.setOrbIcon(ContextCompat.getDrawable(context, R.drawable.icon_notification));
         bell.setOnOrbClickedListener(v -> openNotifications(v.getContext()));
         disc.addView(bell, new FrameLayout.LayoutParams(
@@ -986,7 +1063,12 @@ public final class TvHomeLook {
         plain.setShape(android.graphics.drawable.GradientDrawable.OVAL);
         plain.setColor(base);
         TvHomeGlass.FocusPlate plate = new TvHomeGlass.FocusPlate(context, 999);
-        plate.setAlpha(0);
+        // An orb that holds the focus already (the search at the start) shows its plate at once.
+        plate.setAlpha(orb.hasFocus() ? 255 : 0);
+        if (VERSION.SDK_INT >= 26) {
+            // The lit plate is the focus; Android's own grey square over it goes.
+            orb.setDefaultFocusHighlightEnabled(false);
+        }
         // Not a GradientDrawable: SearchOrbView then leaves the color alone when the focus moves.
         disc.setBackground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] {plain, plate}));
         disc.setOutlineProvider(null);
@@ -1019,14 +1101,36 @@ public final class TvHomeLook {
         if (searchOrb == null || !isOn(searchOrb.getContext()) || !(searchOrb.getParent() instanceof ViewGroup)) {
             return;
         }
-        ViewGroup orbs = (ViewGroup) searchOrb.getParent();
+        // The row of SmartTube's other buttons; the search itself sits in its own disc (styleTitle).
+        View language = searchOrb.getRootView().findViewById(R.id.language_orb);
+        ViewGroup orbs = language != null && language.getParent() instanceof ViewGroup
+                ? (ViewGroup) language.getParent() : (ViewGroup) searchOrb.getParent();
         if (orbs.getTag(R.id.tvhome_tile_focus) == null) {
             // SmartTube hides buttons now and then as INVISIBLE, which keeps their room: tidy after every layout.
             orbs.setTag(R.id.tvhome_tile_focus, Boolean.TRUE);
             orbs.getViewTreeObserver().addOnGlobalLayoutListener(() -> tidyTitle(searchOrb));
         }
+        // The search in its disc keeps the design's size: SmartTube sets its title's orb up anew now and then.
+        if (searchOrb instanceof SearchOrbView && searchOrb.getParent() instanceof View
+                && ((View) searchOrb.getParent()).getId() == R.id.tvhome_search_disc) {
+            View inner = searchOrb.findViewById(R.id.search_orb);
+            if (inner != null && inner.getLayoutParams() != null
+                    && inner.getLayoutParams().width != TvHomeGlass.pxi(searchOrb.getContext(), 56)) {
+                glassOrb((SearchOrbView) searchOrb, 0x00000000);
+            } else if (inner != null && inner.getLayoutParams() != null && inner.getWidth() > 0
+                    && inner.getWidth() != inner.getLayoutParams().width) {
+                // The orb keeps a request for layout that never reached its disc (SmartTube shows and hides it while
+                // a layout runs), so every request from inside stops at it and the old size stays. Ask the disc.
+                View disc = (View) searchOrb.getParent();
+                disc.post(() -> {
+                    inner.forceLayout();
+                    searchOrb.forceLayout();
+                    disc.requestLayout();
+                });
+            }
+        }
         for (int i = 0; i < orbs.getChildCount(); i++) {
-            if (orbs.getChildAt(i).getVisibility() == View.INVISIBLE) {
+            if (orbs.getChildAt(i) != searchOrb && orbs.getChildAt(i).getVisibility() == View.INVISIBLE) {
                 orbs.getChildAt(i).setVisibility(View.GONE);
             }
         }
@@ -1576,13 +1680,98 @@ public final class TvHomeLook {
     static void shelfGlass(View view, int startInset) {
         Context c = view.getContext();
         float radius = TvHomeGlass.px(c, 44);
+        int top = c.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_top);
+        int end = c.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_end);
         view.setBackground(TvHomeGlass.glass(view, radius, TvHomeGlass.GLASS_TINT, false,
-                TvHomeGlass.SoftShadow.panel(c, radius), startInset,
-                c.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_top),
-                c.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_end), -dp(c, 40)));
+                TvHomeGlass.SoftShadow.panel(c, radius), startInset, top, end, -dp(c, 40)));
+        if (VERSION.SDK_INT >= 23) {
+            // Over the glass and its rows, in its shape: how the page steps back behind the open rail (TvHomeMenu).
+            view.setForeground(new android.graphics.drawable.InsetDrawable(new TvHomeGlass.Veil(radius), startInset, top, end, -dp(c, 40)));
+            view.setTag(R.id.tvhome_shelf_veil, Boolean.TRUE);
+        }
     }
 
     /** A pill or bar of glass that floats over the scene (clock, rail): wide faint shadow, no inset. */
+    /**
+     * The search disc grows into the search bar before the search opens (Leon): to the left up to the glass's edge and
+     * a little higher, as wide as the field on the search screen, the symbol gliding to the field's start; the bell,
+     * the pill and the title make room. Then [open] runs; the top comes back once the search screen covers it.
+     */
+    public static void searchGrow(@Nullable View searchOrb, Runnable open) {
+        Context context = searchOrb != null ? searchOrb.getContext() : null;
+        View disc = searchOrb != null ? searchOrb.getRootView().findViewById(R.id.tvhome_search_disc) : null;
+        if (context == null || disc == null || !isOn(context) || !TvHomeGlass.motion(context)
+                || !(disc.getParent() instanceof View) || !(((View) disc.getParent()).getParent() instanceof FrameLayout)) {
+            open.run();
+            return;
+        }
+        FrameLayout host = (FrameLayout) ((View) disc.getParent()).getParent();
+        View root = host.getRootView();
+        int[] at = new int[2];
+        host.getLocationInWindow(at);
+        int[] from = new int[2];
+        disc.getLocationInWindow(from);
+        float startL = from[0] - at[0];
+        float startT = from[1] - at[1];
+        float startW = disc.getWidth();
+        float startH = disc.getHeight();
+        float endL = context.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_start) - at[0];
+        float endT = TvHomeGlass.px(context, 40) - at[1];
+        float endW = root.getWidth() - TvHomeGlass.px(context, 40) - at[0] - endL;
+        float endH = TvHomeGlass.px(context, 120);
+        FrameLayout bar = new FrameLayout(context);
+        bar.setClipChildren(false);
+        ImageView symbol = new ImageView(context);
+        symbol.setImageDrawable(ContextCompat.getDrawable(context, R.drawable.tvhome_ic_search));
+        int size = TvHomeGlass.pxi(context, 36);
+        FrameLayout.LayoutParams symbolParams = new FrameLayout.LayoutParams(size, size, Gravity.START | Gravity.CENTER_VERTICAL);
+        bar.addView(symbol, symbolParams);
+        FrameLayout.LayoutParams barParams = new FrameLayout.LayoutParams(Math.round(startW), Math.round(startH), Gravity.TOP | Gravity.START);
+        barParams.leftMargin = Math.round(startL);
+        barParams.topMargin = Math.round(startT);
+        host.addView(bar, barParams);
+        floatingGlass(bar, 44);
+        View pill = host.findViewById(R.id.tvhome_top_right);
+        View section = host.findViewById(R.id.tvhome_section_title);
+        disc.setAlpha(0f);
+        android.animation.ValueAnimator grow = android.animation.ValueAnimator.ofFloat(0f, 1f);
+        grow.setDuration(TvHomeGlass.ms(context, 300));
+        grow.setInterpolator(new android.view.animation.PathInterpolator(0.4f, 0f, 0.2f, 1f));
+        grow.addUpdateListener(a -> {
+            float f = (float) a.getAnimatedValue();
+            barParams.leftMargin = Math.round(startL + (endL - startL) * f);
+            barParams.topMargin = Math.round(startT + (endT - startT) * f);
+            barParams.width = Math.round(startW + (endW - startW) * f);
+            barParams.height = Math.round(startH + (endH - startH) * f);
+            symbolParams.leftMargin = Math.round((startW - size) / 2f + (TvHomeGlass.px(context, 44) - (startW - size) / 2f) * f);
+            bar.setLayoutParams(barParams);
+            if (pill != null) {
+                pill.setAlpha(1f - f);
+            }
+            if (section != null) {
+                section.setAlpha(1f - f);
+            }
+        });
+        grow.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(android.animation.Animator animation) {
+                open.run();
+                // Back as it was once the search screen lies over it.
+                host.postDelayed(() -> {
+                    host.removeView(bar);
+                    disc.setAlpha(1f);
+                    if (pill != null) {
+                        pill.setAlpha(1f);
+                    }
+                    if (section != null) {
+                        section.setAlpha(1f);
+                    }
+                }, 700);
+            }
+        });
+        grow.start();
+    }
+
     public static void floatingGlass(View view, float radiusPx) {
         Context c = view.getContext();
         float radius = TvHomeGlass.px(c, radiusPx);

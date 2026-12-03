@@ -8,6 +8,9 @@ import androidx.preference.ListPreference;
 import androidx.preference.MultiSelectListPreference;
 import androidx.preference.Preference;
 import androidx.preference.CheckBoxPreference;
+import androidx.preference.PreferenceCategory;
+import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.RowLook;
+import com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook;
 import com.liskovsoft.sharedutils.helpers.MessageHelpers;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.OptionCategory;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.OptionItem;
@@ -66,6 +69,11 @@ public class AppPreferenceManager {
                 return createChatPreference(category);
             case OptionCategory.TYPE_COMMENTS:
                 return createCommentsPreference(category);
+            case OptionCategory.TYPE_HEADER:
+                PreferenceCategory header = new PreferenceCategory(mContext);
+                header.setPersistent(false);
+                header.setTitle(category.title);
+                return header;
         }
 
         throw  new IllegalStateException("Can't find matched preference for type: " + category.type);
@@ -116,7 +124,8 @@ public class AppPreferenceManager {
 
         if (category.options.size() == 1) {
             OptionItem item = category.options.get(0);
-            Preference preference = new Preference(mContext);
+            Preference preference = TvHomeLook.isOn(mContext) ? new TvHomePreferences.Row(mContext,
+                    item.getData() instanceof RowLook ? (RowLook) item.getData() : null) : new Preference(mContext);
             preference.setPersistent(false);
             preference.setTitle(item.getTitle());
             preference.setOnPreferenceClickListener(pref -> {
@@ -135,7 +144,7 @@ public class AppPreferenceManager {
 
         if (category.options.size() == 1) {
             OptionItem item = category.options.get(0);
-            Preference preference = new CheckBoxPreference(mContext);
+            Preference preference = TvHomeLook.isOn(mContext) ? new TvHomePreferences.Toggle(mContext) : new CheckBoxPreference(mContext);
             preference.setPersistent(false);
             preference.setTitle(item.getTitle());
             preference.setDefaultValue(item.isSelected());
@@ -151,7 +160,7 @@ public class AppPreferenceManager {
     }
 
     public Preference createRadioListPreference(OptionCategory category) {
-        ListPreference pref = new ListPreference(mContext);
+        ListPreference pref = TvHomeLook.isOn(mContext) ? new TvHomePreferences.Choice(mContext) : new ListPreference(mContext);
 
         initSingleSelectListPreference(category, pref);
 
@@ -159,7 +168,7 @@ public class AppPreferenceManager {
     }
 
     public Preference createCheckedListPreference(OptionCategory category) {
-        MultiSelectListPreference pref = new MultiSelectListPreference(mContext);
+        MultiSelectListPreference pref = TvHomeLook.isOn(mContext) ? new TvHomePreferences.Several(mContext) : new MultiSelectListPreference(mContext);
 
         initMultiSelectListPreference(category, pref);
 

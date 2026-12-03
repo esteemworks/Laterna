@@ -43,11 +43,11 @@ public final class TvHomeGlass {
     // ----- colors (Look.kt, dark, Cherry, evening) -----
 
     /** Glass of bar and shelf, frosted. */
-    public static final int GLASS_TINT = 0xA81A1A1E;
+    public static int GLASS_TINT = 0xA81A1A1E;
     /** Glass of a menu: a little milkier, so its few words stay easy to read. */
-    public static final int GLASS_MENU = 0xC21A1A1E;
+    public static int GLASS_MENU = 0xC21A1A1E;
     /** Glass of the sheets (settings): milkier again, for what is read on them. */
-    public static final int GLASS_STRONG = 0xCC1C1C20;
+    public static int GLASS_STRONG = 0xCC1C1C20;
     public static final int GLASS_SHEEN = 0x17FFFFFF;
     public static final int GLASS_LINE = 0x24FFFFFF;
     public static final int FOCUS = Color.WHITE;
@@ -90,6 +90,26 @@ public final class TvHomeGlass {
         FOCUS_GLOW = (color & 0x00FFFFFF) | 0x99000000;
         ACCENT = mix(color, 0xFFFFFFFF, 0.52f) | 0xFF000000;
     }
+
+    /**
+     * How milky the glass is (Laterna's settings), by the launcher's rule (Look.kt): less milk lets more of the
+     * picture through, and the blur behind it gets finer in step (Wallpaper.softness).
+     */
+    public static void glass(String level) {
+        float milk = "soft".equals(level) ? 0.76f : "clear".equals(level) ? 0.54f : 1f;
+        GLASS_TINT = alpha(0xFF1A1A1E, 0xA8 / 255f * milk);
+        GLASS_MENU = alpha(0xFF1A1A1E, 0.76f * (0.55f + 0.45f * milk));
+        GLASS_STRONG = alpha(0xFF1C1C20, 0.80f * (0.55f + 0.45f * milk));
+        int across = "soft".equals(level) ? 224 : "clear".equals(level) ? 320 : 160;
+        if (across != sBlurAcross) {
+            sBlurAcross = across;
+            sBlurRadius = "soft".equals(level) ? 3 : "clear".equals(level) ? 2 : 4;
+            sBlurred = null;
+        }
+    }
+
+    private static int sBlurAcross = 160;
+    private static int sBlurRadius = 4;
 
     public static long ms(Context context, int real) {
         if (!com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.motion()) {
@@ -151,14 +171,14 @@ public final class TvHomeGlass {
     // ----- the blurred picture behind the glass (Wallpaper.blur, frosted) -----
 
     private static Bitmap sBlurred;
-    private static int sBlurredOf;
+    private static String sBlurredOf;
 
     /**
-     * The dune scene for this hour, as the launcher's fixed dark mode picks it (Look.kt, Sun and the phase of a fixed
-     * mode): evening light in the hours after sunrise and after sunset, the night picture by day and at night. The
-     * place is the middle of Germany, as on the launcher.
+     * Whether the scene shows the night, as the launcher's fixed dark mode picks it (Look.kt, Sun and the phase of a
+     * fixed mode): evening light in the hours after sunrise and after sunset, the night by day and at night. The place
+     * is the middle of Germany, as on the launcher.
      */
-    public static int backdrop() {
+    public static boolean night() {
         java.util.Calendar now = java.util.Calendar.getInstance();
         int day = now.get(java.util.Calendar.DAY_OF_YEAR);
         double offset = now.getTimeZone().getOffset(now.getTimeInMillis()) / 60000.0;
@@ -175,38 +195,27 @@ public final class TvHomeGlass {
         int minute = now.get(java.util.Calendar.HOUR_OF_DAY) * 60 + now.get(java.util.Calendar.MINUTE);
         boolean morning = minute >= rise && minute < Math.min(rise + 150, set);
         boolean evening = minute >= set && minute < set + 150;
-        String chosen = com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.backdrop();
-        if (com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.BACKDROP_EVENING.equals(chosen)) {
-            return R.drawable.tvhome_backdrop;
-        }
-        if (com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.BACKDROP_NIGHT.equals(chosen)) {
-            return R.drawable.tvhome_backdrop_night;
-        }
-        return morning || evening ? R.drawable.tvhome_backdrop : R.drawable.tvhome_backdrop_night;
+        return !(morning || evening);
     }
 
     /** A small, strongly blurred copy of the scene. Scaled up with filtering it reads as a wide blur. */
     public static Bitmap blurred(Context context) {
-        int scene = backdrop();
-        if (sBlurred == null || sBlurredOf != scene) {
+        TvHomeScene.prepare(context);
+        String scene = TvHomeScene.key() + ":" + sBlurAcross;
+        if (sBlurred == null || !scene.equals(sBlurredOf)) {
             sBlurredOf = scene;
-            BitmapFactory.Options options = new BitmapFactory.Options();
-            options.inSampleSize = 4;
-            Bitmap source = BitmapFactory.decodeResource(context.getResources(), scene, options);
-            int w = 160;
-            int h = Math.max(9, w * source.getHeight() / source.getWidth());
-            Bitmap small = Bitmap.createScaledBitmap(source, w, h, true);
+            // The scene still, drawn small at once: the blur needs no more than this.
+            Bitmap small = TvHomeScene.still(context, sBlurAcross);
+            int w = small.getWidth();
+            int h = small.getHeight();
             int[] pixels = new int[w * h];
             small.getPixels(pixels, 0, w, 0, 0, w, h);
             for (int i = 0; i < 3; i++) {
-                boxBlur(pixels, w, h, 4);
+                boxBlur(pixels, w, h, sBlurRadius);
             }
             Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
             out.setPixels(pixels, 0, w, 0, 0, w, h);
-            if (small != source) {
-                small.recycle();
-            }
-            source.recycle();
+            small.recycle();
             sBlurred = out;
         }
         return sBlurred;
@@ -364,6 +373,53 @@ public final class TvHomeGlass {
             return glass;
         }
         return new InsetDrawable(glass, left, top, right, bottom);
+    }
+
+    /**
+     * A dark veil in the shape of a pane of glass, laid over it and what it holds: the page steps back behind the open
+     * rail and its glass stays glass (a page made see-through instead showed the scene sharp behind it).
+     */
+    public static final class Veil extends Drawable {
+        private final float mRadius;
+        private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF mBox = new RectF();
+
+        public Veil(float radius) {
+            mRadius = radius;
+            mPaint.setColor(Color.BLACK);
+            mPaint.setAlpha(0);
+        }
+
+        @Override
+        public void draw(@NonNull Canvas canvas) {
+            if (mPaint.getAlpha() == 0 || getBounds().isEmpty()) {
+                return;
+            }
+            mBox.set(getBounds());
+            canvas.drawRoundRect(mBox, mRadius, mRadius, mPaint);
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            if (mPaint.getAlpha() != alpha) {
+                mPaint.setAlpha(alpha);
+                invalidateSelf();
+            }
+        }
+
+        @Override
+        public int getAlpha() {
+            return mPaint.getAlpha();
+        }
+
+        @Override
+        public void setColorFilter(@Nullable ColorFilter colorFilter) {
+        }
+
+        @Override
+        public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
+        }
     }
 
     // ----- shadows (Ui.kt, SoftShadow) -----

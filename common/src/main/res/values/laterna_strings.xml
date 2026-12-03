@@ -2,11 +2,14 @@
 <!-- Laterna's page of the settings. -->
 <resources>
     <string name="laterna_settings" translatable="false">Laterna</string>
+    <string name="laterna_group_look">Look</string>
+    <string name="laterna_animations">Animations</string>
+    <string name="laterna_group_smarttube" translatable="false">SmartTube</string>
     <string name="laterna_accent">Accent</string>
-    <string name="laterna_backdrop">Background</string>
-    <string name="laterna_backdrop_auto">With the time of day</string>
-    <string name="laterna_backdrop_evening">Evening</string>
-    <string name="laterna_backdrop_night">Night</string>
+    <string name="laterna_glass">Glass</string>
+    <string name="laterna_glass_frosted">Frosted</string>
+    <string name="laterna_glass_soft">Soft</string>
+    <string name="laterna_glass_clear">Clear</string>
     <string name="laterna_motion">Motion</string>
     <string name="laterna_motion_on">On</string>
     <string name="laterna_motion_off">Off, everything changes at once</string>

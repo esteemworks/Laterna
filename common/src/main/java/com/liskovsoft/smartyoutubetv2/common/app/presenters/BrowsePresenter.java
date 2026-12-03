@@ -318,7 +318,8 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
         for (BrowseSection section : mSections) { // contains sections and pinned items!
             if (section.getId() == MediaGroup.TYPE_SETTINGS) {
-                section.setEnabled(true);
+                // Laterna's look opens the settings from the gear at the top right, not from the list.
+                section.setEnabled(MainUIData.instance(getContext()).getColorScheme().nameResId != R.string.color_scheme_tv_home);
             }
 
             if (section.isEnabled()) {

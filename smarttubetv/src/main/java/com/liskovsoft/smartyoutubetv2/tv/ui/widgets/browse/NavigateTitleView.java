@@ -153,7 +153,7 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
             mSearchOrbView.setVisibility(View.GONE);
         }
 
-        if (mIsAccountViewEnabled) {
+        if (mIsAccountViewEnabled && !TvHomeLook.isOn(getContext())) { // Laterna: the account stays at the top of the list
             mAccountView.setVisibility(mSearchVisibility);
         }
 

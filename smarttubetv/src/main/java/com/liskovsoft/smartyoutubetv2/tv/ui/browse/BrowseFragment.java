@@ -65,6 +65,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(null);
         TvHomeMenu.noShift(this);
+        setFocusHook((focused, direction) -> TvHomeMenu.focus(this, focused, direction));
 
         if (getContext() == null) {
             return;
@@ -175,7 +176,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
                 }
         );
 
-        setOnSearchClickedListener(view -> SearchPresenter.instance(getContext()).startSearch(null));
+        setOnSearchClickedListener(view -> TvHomeLook.searchGrow(view, () -> SearchPresenter.instance(getContext()).startSearch(null)));
     }
 
     private void setupFragmentFactory() {

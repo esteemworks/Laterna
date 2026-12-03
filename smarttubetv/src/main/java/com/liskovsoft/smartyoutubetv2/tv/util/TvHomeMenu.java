@@ -9,7 +9,12 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.animation.PathInterpolator;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.leanback.app.BrowseSupportFragment;
@@ -51,6 +56,100 @@ public final class TvHomeMenu {
     private TvHomeMenu() {
     }
 
+    private static java.lang.ref.WeakReference<View> sAccount = new java.lang.ref.WeakReference<>(null);
+    private static java.lang.ref.WeakReference<View> sRoot = new java.lang.ref.WeakReference<>(null);
+
+    /** The account's orb from the title; it moves to the top of the list as soon as both are there. */
+    public static void account(View orb) {
+        sAccount = new java.lang.ref.WeakReference<>(orb);
+        adopt();
+    }
+
+    private static void adopt() {
+        View orb = sAccount.get();
+        View root = sRoot.get();
+        if (orb == null || !(root instanceof ViewGroup) || root.findViewById(R.id.tvhome_account_row) != null) {
+            return;
+        }
+        Context c = root.getContext();
+        if (orb.getParent() instanceof ViewGroup) {
+            ((ViewGroup) orb.getParent()).removeView(orb);
+        }
+        // A row as high as an entry: the orb in the rail's place, the name beside it, shown while the list is open.
+        LinearLayout row = new LinearLayout(c);
+        row.setId(R.id.tvhome_account_row);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setClipChildren(false);
+        row.setClipToPadding(false);
+        FrameLayout slot = new FrameLayout(c);
+        slot.setClipChildren(false);
+        slot.addView(orb, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        row.addView(slot, new LinearLayout.LayoutParams(px(c, CLOSED), px(c, TILE)));
+        TextView label = new TextView(c);
+        label.setId(R.id.tvhome_account_label);
+        label.setTypeface(TvHomeGlass.text(c, 700, 26));
+        label.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(c, 26));
+        label.setTextColor(0xFFFFFFFF);
+        label.setSingleLine(true);
+        label.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        label.setText(accountName(c));
+        label.setAlpha(labelAlpha(root));
+        LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        labelParams.setMarginStart(px(c, 4));
+        row.addView(label, labelParams);
+        android.widget.RelativeLayout.LayoutParams params = new android.widget.RelativeLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, px(c, TILE));
+        params.addRule(android.widget.RelativeLayout.ALIGN_PARENT_TOP);
+        params.topMargin = px(c, PAD);
+        ((ViewGroup) root).addView(row, params);
+    }
+
+    private static String accountName(Context c) {
+        com.liskovsoft.mediaserviceinterfaces.oauth.Account current =
+                com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager.instance().getSelectedAccount();
+        if (current != null && current.getName() != null) {
+            return current.getName();
+        }
+        // Nobody signed in: what the orb does then, not SmartTube's "None".
+        return c.getString(R.string.dialog_add_account);
+    }
+
+    /**
+     * The account above the list: up from the first section, down back into the list. Anything else as Leanback
+     * does it.
+     */
+    public static View focus(BrowseSupportFragment browse, View focused, int direction) {
+        View orb = sAccount.get();
+        HeadersSupportFragment headers = browse.getHeadersSupportFragment();
+        View root = headers != null ? headers.getView() : null;
+        if (orb == null || root == null || orb.getParent() == null || !isInside(orb, root) || orb.getVisibility() != View.VISIBLE) {
+            return null;
+        }
+        boolean onOrb = isInside(focused, orb);
+        if (!onOrb && direction == View.FOCUS_UP && isInside(focused, headers.getVerticalGridView())) {
+            return orb;
+        }
+        if (onOrb) {
+            if (direction == View.FOCUS_DOWN) {
+                return headers.getVerticalGridView();
+            }
+            if (direction == View.FOCUS_UP || direction == View.FOCUS_LEFT) {
+                return focused;
+            }
+        }
+        return null;
+    }
+
+    private static boolean isInside(View view, View ancestor) {
+        for (View v = view; v != null; v = v.getParent() instanceof View ? (View) v.getParent() : null) {
+            if (v == ancestor) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Leanback moves the list out of sight and the page to the right; here the list stays as the rail, the page stays put. */
     public static void noShift(BrowseSupportFragment browse) {
         Context context = browse.getContext();
@@ -89,7 +188,8 @@ public final class TvHomeMenu {
         params.height = ViewGroup.LayoutParams.MATCH_PARENT;
         list.setLayoutParams(params);
         int side = px(c, (CLOSED - TILE) / 2);
-        list.setPadding(side, px(c, PAD), side, px(c, PAD));
+        // Room at the top for the account and a gap below it (Leon: a real gap, no line).
+        list.setPadding(side, px(c, PAD + TILE + GAP), side, px(c, PAD));
         list.setClipToPadding(false);
         list.setClipChildren(false);
         list.setWindowAlignment(VerticalGridView.WINDOW_ALIGN_BOTH_EDGE);
@@ -113,6 +213,8 @@ public final class TvHomeMenu {
             }
         });
         apply(root, 0f, false);
+        sRoot = new java.lang.ref.WeakReference<>(root);
+        adopt();
     }
 
     /** An entry: the tile's glow may lie outside it, the frame Leanback puts around it spans the list. */
@@ -235,14 +337,36 @@ public final class TvHomeMenu {
             markCurrent(list);
             list.invalidate();
         }
-        // The page beside the list: it moves right of the open glass, 40 px apart, and dims; the top right stays.
+        View accountLabel = root.findViewById(R.id.tvhome_account_label);
+        if (accountLabel != null) {
+            accountLabel.setAlpha(alpha);
+        }
+        // The page beside the list: it moves right of the open glass, 40 px apart, and dims; the top right stays. The
+        // shelf dims under a veil, so that its glass stays glass; the big title, text over the scene, fades.
         View top = root.getRootView();
         float shift = TvHomeGlass.px(c, OPEN - CLOSED) * f;
-        float dim = 1f - DIM * f;
-        for (View view : new View[] {top.findViewById(R.id.browse_container_dock), top.findViewById(R.id.tvhome_section_title)}) {
-            if (view != null) {
-                view.setTranslationX(shift);
-                view.setAlpha(dim);
+        View dock = top.findViewById(R.id.browse_container_dock);
+        if (dock != null) {
+            dock.setTranslationX(shift);
+            veil(dock, Math.round(255 * DIM * f));
+        }
+        View section = top.findViewById(R.id.tvhome_section_title);
+        if (section != null) {
+            section.setTranslationX(shift);
+            section.setAlpha(1f - DIM * f);
+        }
+    }
+
+    /** Sets the veil over every shelf of glass under [view] (TvHomeLook.shelfGlass). */
+    private static void veil(View view, int alpha) {
+        if (view.getTag(R.id.tvhome_shelf_veil) != null && android.os.Build.VERSION.SDK_INT >= 23 && view.getForeground() != null) {
+            view.getForeground().setAlpha(alpha);
+            return;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                veil(group.getChildAt(i), alpha);
             }
         }
     }

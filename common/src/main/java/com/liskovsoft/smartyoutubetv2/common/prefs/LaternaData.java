@@ -4,13 +4,14 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 /**
- * Laterna's own settings: the accent, the background and the motion. Read where the look is drawn (TvHomeLook,
+ * Laterna's own settings: the accent, the glass and the motion. Read where the look is drawn (TvHomeLook,
  * TvHomeGlass), set on Laterna's page of the settings (LaternaSettingsPresenter).
  */
 public final class LaternaData {
-    public static final String BACKDROP_AUTO = "auto";
-    public static final String BACKDROP_EVENING = "evening";
-    public static final String BACKDROP_NIGHT = "night";
+    /** How milky the glass is, as on the launcher: frosted, soft or clear, from most to least. */
+    public static final String GLASS_FROSTED = "frosted";
+    public static final String GLASS_SOFT = "soft";
+    public static final String GLASS_CLEAR = "clear";
 
     /** The accents: the family's worlds (EsteemWorks, as in TV Home), each by its strongest tone. The first is Laterna's red. */
     public static final String[] ACCENT_IDS = {
@@ -24,14 +25,14 @@ public final class LaternaData {
     private static LaternaData sInstance;
     private final SharedPreferences mPrefs;
     private static String sAccent = ACCENT_IDS[0];
-    private static String sBackdrop = BACKDROP_AUTO;
     private static boolean sMotion = true;
+    private static String sGlass = GLASS_FROSTED;
 
     private LaternaData(Context context) {
         mPrefs = context.getApplicationContext().getSharedPreferences("laterna", Context.MODE_PRIVATE);
         sAccent = mPrefs.getString("accent", ACCENT_IDS[0]);
-        sBackdrop = mPrefs.getString("backdrop", BACKDROP_AUTO);
         sMotion = mPrefs.getBoolean("motion", true);
+        sGlass = mPrefs.getString("glass", GLASS_FROSTED);
     }
 
     public static LaternaData instance(Context context) {
@@ -60,18 +61,17 @@ public final class LaternaData {
         mPrefs.edit().putString("accent", id).apply();
     }
 
-    /** {@link #BACKDROP_AUTO} follows the sun: the evening picture around sunrise and sunset, the night picture else. */
-    public static String backdrop() {
-        return sBackdrop;
-    }
-
-    public void setBackdrop(String backdrop) {
-        sBackdrop = backdrop;
-        mPrefs.edit().putString("backdrop", backdrop).apply();
-    }
-
     public static boolean motion() {
         return sMotion;
+    }
+
+    public static String glass() {
+        return sGlass;
+    }
+
+    public void setGlass(String glass) {
+        sGlass = glass;
+        mPrefs.edit().putString("glass", glass).apply();
     }
 
     public void setMotion(boolean motion) {
