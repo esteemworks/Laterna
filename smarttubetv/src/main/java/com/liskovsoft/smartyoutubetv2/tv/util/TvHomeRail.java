@@ -47,7 +47,7 @@ public final class TvHomeRail {
                 context.getResources().getDimensionPixelSize(R.dimen.tvhome_rail_width), ViewGroup.LayoutParams.MATCH_PARENT);
         params.setMargins(context.getResources().getDimensionPixelSize(R.dimen.tvhome_rail_margin), edge, 0, edge);
         root.addView(rail, params);
-        TvHomeLook.floatingGlass(rail, 48);
+        TvHomeLook.floatingGlass(rail, 32);
         return new TvHomeRail(rail);
     }
 

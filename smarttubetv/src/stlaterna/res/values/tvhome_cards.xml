@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Laterna: cards as in the design (Main), about 384 x 216 px with 24 px between them, four on the shelf. -->
+<resources>
+    <dimen name="card_width">186dp</dimen>
+    <dimen name="card_height">105dp</dimen>
+    <dimen name="grid_item_horizontal_spacing">12dp</dimen>
+    <!-- The rows follow the shelf down to y 252: the first heading 34 px under the glass's top, as in the design. -->
+    <dimen name="lb_browse_rows_margin_top">164dp</dimen>
+</resources>

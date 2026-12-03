@@ -808,8 +808,8 @@ public final class TvHomeLook {
             return;
         }
         clock.setShadowLayer(0, 0, 0, 0);
-        clock.setTypeface(TvHomeGlass.text(context, 700, 52));
-        clock.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 52));
+        clock.setTypeface(TvHomeGlass.text(context, 700, 40));
+        clock.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 40));
         clock.setLetterSpacing(-0.03f);
         clock.setFontFeatureSettings("tnum");
         clock.setIncludeFontPadding(false);
@@ -819,7 +819,7 @@ public final class TvHomeLook {
 
         View time = (View) clock.getParent();
         time.setBackground(null);
-        time.setPadding(TvHomeGlass.pxi(context, 18), 0, TvHomeGlass.pxi(context, 18), 0);
+        time.setPadding(TvHomeGlass.pxi(context, 14), 0, TvHomeGlass.pxi(context, 18), 0);
 
         ViewGroup orbs = (ViewGroup) account.getParent();
         ViewGroup logo = (ViewGroup) time.getParent();
@@ -845,9 +845,14 @@ public final class TvHomeLook {
                 child.setVisibility(View.GONE);
             }
         }
-        int inner = TvHomeGlass.pxi(context, 6);
+        int inner = TvHomeGlass.pxi(context, 12);
         logo.setPadding(inner, inner, inner, inner);
-        floatingGlass(logo, 44);
+        floatingGlass(logo, 28);
+        // The pill 40 px from the top and the right edge, where the glass ends; the title starts where the glass starts.
+        title.setPaddingRelative(0, TvHomeGlass.pxi(context, 40), TvHomeGlass.pxi(context, 40), 0);
+        if (logo.getLayoutParams() instanceof FrameLayout.LayoutParams) {
+            ((FrameLayout.LayoutParams) logo.getLayoutParams()).gravity = Gravity.TOP | Gravity.END;
+        }
         for (int i = 0; i < orbs.getChildCount(); i++) {
             if (orbs.getChildAt(i) instanceof SearchOrbView) {
                 glassOrb((SearchOrbView) orbs.getChildAt(i), 0x00000000);
@@ -858,14 +863,17 @@ public final class TvHomeLook {
         TextView section = new TextView(context);
         section.setId(R.id.tvhome_section_title);
         section.setTypeface(TvHomeGlass.display(context, 800, 100));
-        section.setTextSize(TypedValue.COMPLEX_UNIT_SP, 44);
+        section.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 120));
         section.setLetterSpacing(-0.03f);
         section.setTextColor(ContextCompat.getColor(context, R.color.tvhome_text));
         section.setIncludeFontPadding(false);
         section.setSingleLine(true);
+        if (VERSION.SDK_INT >= 28) {
+            section.setFirstBaselineToTopHeight(TvHomeGlass.pxi(context, 146 - 40));
+        }
         FrameLayout.LayoutParams sectionParams = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.START | Gravity.CENTER_VERTICAL);
-        sectionParams.setMarginStart(dp(context, 28));
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.START | Gravity.TOP);
+        sectionParams.setMarginStart(context.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_start));
         title.addView(section, sectionParams);
     }
 
@@ -991,10 +999,11 @@ public final class TvHomeLook {
         }
         Context context = section.getContext();
         String app = context.getApplicationInfo().loadLabel(context.getPackageManager()).toString();
-        SpannableStringBuilder text = new SpannableStringBuilder(name).append("  ");
+        SpannableStringBuilder text = new SpannableStringBuilder(name).append(" ");
+        text.setSpan(new RelativeSizeSpan(0.8f), text.length() - 1, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         int start = text.length();
         text.append(app);
-        text.setSpan(new RelativeSizeSpan(0.42f), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        text.setSpan(new RelativeSizeSpan(44f / 120f), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         if (VERSION.SDK_INT >= 28) {
             // The app's name in the narrower, lighter cut of the family's wordmark, as the launcher names a row's app.
             text.setSpan(new android.text.style.TypefaceSpan(TvHomeGlass.cut(context, 600, 75, 24)), start, text.length(),

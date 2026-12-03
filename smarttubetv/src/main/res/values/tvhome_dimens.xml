@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Measures of the TV Home look. The design is drawn at 1920 x 1080 px, which is 960 x 540 dp on the TV. -->
 <resources>
-    <!-- The shelf starts right of the slim rail (8dp + 48dp). -->
-    <dimen name="tvhome_shelf_inset_start">64dp</dimen>
-    <dimen name="tvhome_rail_margin">8dp</dimen>
-    <dimen name="tvhome_rail_width">48dp</dimen>
-    <dimen name="tvhome_shelf_inset_top">92dp</dimen>
+    <!-- As in the design (Main): rail 40 px from the edge and 100 px wide, the shelf 40 px right of the rail (x 180) and from y 252, 40 px from the right edge as well. -->
+    <dimen name="tvhome_shelf_inset_start">90dp</dimen>
+    <dimen name="tvhome_rail_margin">20dp</dimen>
+    <dimen name="tvhome_rail_width">50dp</dimen>
+    <dimen name="tvhome_shelf_inset_top">126dp</dimen>
     <dimen name="tvhome_shelf_inset_end">20dp</dimen>
     <dimen name="tvhome_pill_padding_h">14dp</dimen>
     <dimen name="tvhome_pill_padding_v">4dp</dimen>
