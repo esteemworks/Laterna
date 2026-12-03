@@ -14,14 +14,18 @@
     </style>
     <style name="App.Theme.TvHome.Browse" parent="App.Theme.Leanback.Browse">
         <item name="android:fontFamily" tools:targetApi="26">@font/bricolage_grotesque</item>
-        <item name="android:windowBackground">@color/tvhome_base</item>
+        <!-- The dune scene of the approved design (Cherry, evening), drawn once as a picture. -->
+        <item name="android:windowBackground">@drawable/tvhome_backdrop</item>
         <item name="brandColor">@color/tvhome_rail</item>
         <item name="brandAccentColor">@color/tvhome_accent</item>
         <item name="cardProgressStyle">@style/ProgressBarHorizontal.TvHome</item>
-        <item name="shelfBackground">@color/tvhome_shelf</item>
-        <item name="cardDefaultBackground">@color/tvhome_card</item>
-        <item name="cardSelectedBackground">@color/tvhome_card_focus</item>
-        <item name="appLogo">@mipmap/app_logo_semi_red</item>
+        <!-- The background manager paints this over the window, so the scene goes here as well. -->
+        <item name="shelfBackground">@drawable/tvhome_backdrop</item>
+        <!-- Title and channel stand free under the picture; focus is a ring around the picture, not a block. -->
+        <item name="cardDefaultBackground">@color/tvhome_clear</item>
+        <item name="cardSelectedBackground">@color/tvhome_clear</item>
+        <!-- No app tile in the corner: the design shows only the clock there. -->
+        <item name="appLogo">@null</item>
     </style>
     <style name="App.Theme.TvHome.Preferences" parent="App.Theme.Leanback.Preferences">
         <item name="android:fontFamily" tools:targetApi="26">@font/bricolage_grotesque</item>
