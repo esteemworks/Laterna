@@ -1668,8 +1668,8 @@ public final class TvHomeLook {
     }
 
     /**
-     * Top right, as in the design (Home): one pill of glass that holds search, the time and the account as a red
-     * disc. Each point takes the launcher's focus, a lit plate with an edge of light; nothing grows or casts a block.
+     * Top right, as the launcher's bar: one bar of glass with search, the bell, the time between two fine lines and
+     * the gear. Each point takes the launcher's focus, a lit plate with a white ring; nothing grows or casts a block.
      * The date goes: the design shows the time alone.
      */
     public static void styleTitle(SearchOrbView account, TextView clock, TextView date) {
@@ -1688,10 +1688,10 @@ public final class TvHomeLook {
         date.setTextSize(TypedValue.COMPLEX_UNIT_PX, 0);
 
         View time = (View) clock.getParent();
-        time.setBackground(null);
-        // 32 from the pill's edge (its 8 and 24); to the gear 16 before its plate, so the lit plate never touches the
-        // time, 36 to the symbol.
-        time.setPadding(TvHomeGlass.pxi(context, 24), 0, TvHomeGlass.pxi(context, 16), 0);
+        // The time between two fine lines: 16 from the bell's plate to the first, 22 on either side of the digits, the
+        // gear's plate 8 after the second.
+        time.setBackground(new Dividers(context));
+        time.setPadding(TvHomeGlass.pxi(context, 22), 0, TvHomeGlass.pxi(context, 22), 0);
 
         ViewGroup orbs = (ViewGroup) account.getParent();
         ViewGroup logo = (ViewGroup) time.getParent();
@@ -1712,6 +1712,7 @@ public final class TvHomeLook {
         LinearLayout.LayoutParams gearParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         gearParams.gravity = Gravity.CENTER_VERTICAL;
+        gearParams.setMarginStart(TvHomeGlass.pxi(context, 8));
         logo.addView(gear, gearParams);
         // Leanback's title text and badge have no place here.
         for (int i = 0; i < logo.getChildCount(); i++) {
@@ -1720,10 +1721,10 @@ public final class TvHomeLook {
                 child.setVisibility(View.GONE);
             }
         }
-        // Discs and pill 88 high: the plate of 72 and 8 around it.
+        // The bar 88 high: the plate of 72 and 8 around it.
         int inner = TvHomeGlass.pxi(context, 8);
         logo.setPadding(inner, inner, inner, inner);
-        floatingGlass(logo, 44);
+        logo.setBackground(null);
         // The pill 40 px from the top and the right edge, where the glass ends; the title starts where the glass starts.
         title.setPaddingRelative(0, TvHomeGlass.pxi(context, 40), TvHomeGlass.pxi(context, 40), 0);
         // Left of the pill, a disc of its own for the notifications: they are no section of the rail.
@@ -1748,23 +1749,28 @@ public final class TvHomeLook {
             searchDisc.addView(searchOrb, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
         }
-        floatingGlass(searchDisc, 44);
         LinearLayout.LayoutParams orbsParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         orbsParams.setMarginEnd(TvHomeGlass.pxi(context, 16));
         topRight.addView(orbs, orbsParams);
-        // A fixed disc as the bell's (72 + 2 * 8): SmartTube hides and shows the search now and then, and a disc
+        // One bar of glass for search, bell, time and gear, as the launcher's.
+        LinearLayout bar = new LinearLayout(context);
+        bar.setId(R.id.tvhome_title_bar);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setClipChildren(false);
+        bar.setClipToPadding(false);
+        // A fixed place as the bell's (72 + 2 * 8): SmartTube hides and shows the search now and then, and a place
         // that wrapped it kept the size of the hidden one.
         int discSize = TvHomeGlass.pxi(context, 88);
-        topRight.addView(searchDisc, new LinearLayout.LayoutParams(discSize, discSize));
-        LinearLayout.LayoutParams bellParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        bellParams.setMarginStart(TvHomeGlass.pxi(context, 16));
-        topRight.addView(notificationsOrb(context), bellParams);
-        LinearLayout.LayoutParams pillParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        pillParams.setMarginStart(TvHomeGlass.pxi(context, 16));
-        topRight.addView(logo, pillParams);
+        bar.addView(searchDisc, new LinearLayout.LayoutParams(discSize, discSize));
+        bar.addView(notificationsOrb(context), new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        bar.addView(logo, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        topRight.addView(bar, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        floatingGlass(bar, 44);
         host.addView(topRight, Math.max(0, pillAt), new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END));
         if (searchOrb instanceof SearchOrbView) {
@@ -1799,7 +1805,7 @@ public final class TvHomeLook {
         title.addView(section, sectionParams);
     }
 
-    /** The bell: a disc of glass as high as the pill, the symbol in a clear orb that takes the launcher's focus. */
+    /** The bell in the bar: the symbol in a clear orb that takes the launcher's focus. */
     private static View notificationsOrb(Context context) {
         FrameLayout disc = new FrameLayout(context);
         int inner = TvHomeGlass.pxi(context, 8);
@@ -1814,8 +1820,43 @@ public final class TvHomeLook {
         disc.addView(bell, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
         glassOrb(bell, 0x00000000);
-        floatingGlass(disc, 44);
         return disc;
+    }
+
+    /** Two fine lines left and right of the time, 52 of the bar's 88 high, as in the launcher's bar. */
+    private static final class Dividers extends android.graphics.drawable.Drawable {
+        private final android.graphics.Paint mPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final float mLine;
+        private final float mHeight;
+
+        Dividers(Context context) {
+            mPaint.setColor(0x24FFFFFF);
+            mLine = Math.max(1f, TvHomeGlass.px(context, 1.5f));
+            mHeight = TvHomeGlass.px(context, 52);
+        }
+
+        @Override
+        public void draw(@androidx.annotation.NonNull Canvas canvas) {
+            android.graphics.Rect b = getBounds();
+            float top = b.exactCenterY() - mHeight / 2f;
+            canvas.drawRect(b.left, top, b.left + mLine, top + mHeight, mPaint);
+            canvas.drawRect(b.right - mLine, top, b.right, top + mHeight, mPaint);
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            mPaint.setAlpha(Math.round(0x24 * alpha / 255f));
+        }
+
+        @Override
+        public void setColorFilter(@Nullable android.graphics.ColorFilter filter) {
+            mPaint.setColorFilter(filter);
+        }
+
+        @Override
+        public int getOpacity() {
+            return android.graphics.PixelFormat.TRANSLUCENT;
+        }
     }
 
     /** The notifications as a grid of their own; without an account YouTube has none, so the bell leads to signing in. */
@@ -2767,8 +2808,9 @@ public final class TvHomeLook {
     public static void searchGrow(@Nullable View searchOrb, Runnable open) {
         Context context = searchOrb != null ? searchOrb.getContext() : null;
         View disc = searchOrb != null ? searchOrb.getRootView().findViewById(R.id.tvhome_search_disc) : null;
+        View topRight = disc != null ? disc.getRootView().findViewById(R.id.tvhome_top_right) : null;
         if (context == null || disc == null || !isOn(context) || !TvHomeGlass.motion(context)
-                || !(disc.getParent() instanceof View) || !(((View) disc.getParent()).getParent() instanceof FrameLayout)) {
+                || topRight == null || !(topRight.getParent() instanceof FrameLayout)) {
             open.run();
             return;
         }
@@ -2776,7 +2818,7 @@ public final class TvHomeLook {
             return; // already growing: a second OK in a hurry opens the search once
         }
         disc.setTag(R.id.tvhome_search_growing, Boolean.TRUE);
-        FrameLayout host = (FrameLayout) ((View) disc.getParent()).getParent();
+        FrameLayout host = (FrameLayout) topRight.getParent();
         View root = host.getRootView();
         int[] at = new int[2];
         host.getLocationInWindow(at);
@@ -2802,7 +2844,7 @@ public final class TvHomeLook {
         barParams.topMargin = Math.round(startT);
         host.addView(bar, barParams);
         floatingGlass(bar, 44);
-        View pill = host.findViewById(R.id.tvhome_top_right);
+        View pill = topRight;
         View section = host.findViewById(R.id.tvhome_section_title);
         disc.setAlpha(0f);
         android.animation.ValueAnimator grow = android.animation.ValueAnimator.ofFloat(0f, 1f);
