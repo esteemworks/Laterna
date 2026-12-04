@@ -2237,7 +2237,7 @@ public final class TvHomeLook {
         Context context = text.getContext();
         text.setTypeface(TvHomeGlass.text(context, 400, 26));
         text.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 26));
-        text.setLineSpacing(TvHomeGlass.px(context, 8), 1f);
+        text.setLineSpacing(TvHomeGlass.px(context, 4), 1f);
         text.setTextColor(ContextCompat.getColor(context, R.color.tvhome_text));
     }
 
@@ -2753,6 +2753,7 @@ public final class TvHomeLook {
         if (VERSION.SDK_INT >= 23) {
             // Over the glass and its rows, in its shape: how the page steps back behind the open rail (TvHomeMenu).
             view.setForeground(new android.graphics.drawable.InsetDrawable(new TvHomeGlass.Veil(radius), startInset, top, end, -dp(c, 40)));
+            view.getForeground().setAlpha(TvHomeMenu.veilNow());
             view.setTag(R.id.tvhome_shelf_veil, Boolean.TRUE);
         }
     }

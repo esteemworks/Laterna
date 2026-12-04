@@ -476,12 +476,6 @@ public final class TvHomeMenu {
         Object at = root.getTag(R.id.tvhome_menu_open);
         if (!(at instanceof Float) || (Float) at != (open ? 1f : 0f)) {
             apply(root, open ? 1f : 0f, open);
-        } else if (open) {
-            // A page loaded anew under the open list (a reload) brings its glass without the veil.
-            View dock = root.getRootView().findViewById(R.id.browse_container_dock);
-            if (dock != null) {
-                dock.post(() -> veil(dock, Math.round(255 * DIM)));
-            }
         }
     }
 
@@ -582,6 +576,12 @@ public final class TvHomeMenu {
             section.setTranslationX(shift);
             section.setAlpha(1f - DIM * f);
         }
+    }
+
+    /** The veil a shelf of glass starts with: a page loaded under the open list (Back to Home, a reload) is dimmed too. */
+    static int veilNow() {
+        View root = sRoot.get();
+        return root == null ? 0 : Math.round(255 * DIM * openness(root));
     }
 
     /** Sets the veil over every shelf of glass under [view] (TvHomeLook.shelfGlass). */

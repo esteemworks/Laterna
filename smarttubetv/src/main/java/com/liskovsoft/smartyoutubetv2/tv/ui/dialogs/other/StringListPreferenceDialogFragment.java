@@ -36,6 +36,7 @@ public class StringListPreferenceDialogFragment extends LeanbackListPreferenceDi
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         View view = super.onCreateView(inflater, container, savedInstanceState);
+        if (view != null) com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook.longText(view.findViewById(android.R.id.message)); // TV Home
 
         if (mIsTransparent && view != null) {
             ViewUtil.enableTransparentDialog(getActivity(), view);
@@ -59,7 +60,6 @@ public class StringListPreferenceDialogFragment extends LeanbackListPreferenceDi
             final LayoutInflater inflater = LayoutInflater.from(parent.getContext());
             final View view = inflater.inflate(R.layout.dialog_list_preference_item_multi, parent,
                     false);
-            com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook.longText(view.findViewById(android.R.id.title)); // TV Home
             return new ViewHolder(view, this);
         }
 
