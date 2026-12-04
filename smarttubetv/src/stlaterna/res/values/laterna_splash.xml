@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The start window: Laterna's night with the lantern (drawable/laterna_splash), set on SplashActivity in this flavor's manifest. -->
+    <style name="Laterna.Splash" parent="App.Theme.Leanback.Browse">
+        <item name="android:windowBackground">@drawable/laterna_splash</item>
+    </style>
+</resources>

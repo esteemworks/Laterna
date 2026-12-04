@@ -1,7 +1,9 @@
 """Renders Laterna's icon set from the SVG sources with headless Chrome.
 
 Run: python render.py  (from this folder). Every size is drawn from the vector, nothing is scaled up.
-Outputs: laterna-icon-2048.png and laterna-banner-1920.png here, the app's mipmaps in ../res.
+Outputs: laterna-icon-2048.png and laterna-banner-1920.png here, the app's mipmaps and the start window's lantern in ../res.
+The SVGs themselves come from make-svg.py (python make-svg.py, then copy banner-v3.svg, mark-v3.svg, splash-v3.svg over
+laterna-banner.svg, laterna-mark.svg, laterna-splash.svg).
 """
 import base64, os, pathlib, subprocess, tempfile
 
@@ -13,6 +15,7 @@ CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe'
 font64 = base64.b64encode(open(FONT, 'rb').read()).decode()
 mark = open(os.path.join(HERE, 'laterna-mark.svg'), encoding='utf-8').read()
 banner = open(os.path.join(HERE, 'laterna-banner.svg'), encoding='utf-8').read()
+splash = open(os.path.join(HERE, 'laterna-splash.svg'), encoding='utf-8').read()
 
 
 def page(svg, w, h, pad=0.0, opacity=1.0):
@@ -49,3 +52,5 @@ shot(page(banner, 640, 360), 640, 360, os.path.join(RES, 'mipmap-nodpi', 'app_ba
 shot(page(mark, 180, 180, pad=0.0), 180, 180, os.path.join(RES, 'mipmap-nodpi', 'app_logo.png'))
 shot(page(mark, 180, 180, pad=0.0), 180, 180, os.path.join(RES, 'mipmap-nodpi', 'app_logo_semi_red.png'))
 shot(page(mark, 180, 180, pad=0.0, opacity=0.7), 180, 180, os.path.join(RES, 'mipmap-nodpi', 'app_logo_semi_grey.png'))
+# The start window's lantern (drawable/laterna_splash), drawn at 400 for 200 dp.
+shot(page(splash, 400, 400), 400, 400, os.path.join(RES, 'drawable-nodpi', 'laterna_splash_lantern.png'))

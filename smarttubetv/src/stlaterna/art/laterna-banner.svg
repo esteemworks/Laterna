@@ -1,27 +1,103 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
-  <!-- Laterna TV banner: palette "kirsche" at 30 degrees, lantern and wordmark in white, the word on the height of the play sign.
-       The wordmark is set in Bricolage Grotesque 800 (smarttubetv/src/main/res/font). render.py embeds the font. -->
+  <!-- Laterna TV banner, v3: the app's night and hill town, a festoon of paper lanterns, the near one lit with the play
+       sign as a shadow under its ribs; the wordmark in Bricolage Grotesque 800 (render.py embeds the font). -->
   <defs>
-    <linearGradient id="bg" gradientUnits="userSpaceOnUse" x1="43" y1="20" x2="597" y2="340">
-      <stop offset="0" stop-color="#ff8787"/>
-      <stop offset="0.46" stop-color="#e03131"/>
-      <stop offset="1" stop-color="#5c0011"/>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#120d1f"/>
+      <stop offset="0.55" stop-color="#25142c"/>
+      <stop offset="1" stop-color="#43182f"/>
     </linearGradient>
-    <radialGradient id="bglow" gradientUnits="userSpaceOnUse" cx="230" cy="194" r="190">
-      <stop offset="0" stop-color="#fff3bf" stop-opacity="0.26"/>
-      <stop offset="1" stop-color="#fff3bf" stop-opacity="0"/>
+    <radialGradient id="paper" cx="0.5" cy="0.55" r="0.62">
+      <stop offset="0" stop-color="#fff4e6"/>
+      <stop offset="0.3" stop-color="#ffc2a8"/>
+      <stop offset="0.66" stop-color="#f2657a"/>
+      <stop offset="1" stop-color="#a8263f"/>
+    </radialGradient>
+    <radialGradient id="paperFar" cx="0.5" cy="0.55" r="0.62">
+      <stop offset="0" stop-color="#ffd2c2"/>
+      <stop offset="0.5" stop-color="#e45a72"/>
+      <stop offset="1" stop-color="#7d1d38"/>
+    </radialGradient>
+    <radialGradient id="glowSmall" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ff8f8a" stop-opacity="0.34"/>
+      <stop offset="1" stop-color="#ff8f8a" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.2"/></filter>
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="n"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <radialGradient id="halo" gradientUnits="userSpaceOnUse" cx="174" cy="188" r="170">
+      <stop offset="0" stop-color="#ff9a8a" stop-opacity="0.42"/>
+      <stop offset="0.4" stop-color="#ff6f7d" stop-opacity="0.14"/>
+      <stop offset="1" stop-color="#ff6f7d" stop-opacity="0"/>
     </radialGradient>
   </defs>
-  <rect width="640" height="360" fill="url(#bg)"/>
-  <rect width="640" height="360" fill="url(#bglow)"/>
-  <g transform="translate(76.5 95) scale(1.7)" fill="none" stroke="#fff" stroke-linejoin="round" stroke-linecap="round">
-    <circle cx="50" cy="19.5" r="5" stroke-width="3.4"/>
-    <path d="M50 24.5v3.5" stroke-width="3.4"/>
-    <path d="M41 28.5h18l10 7.5H31z" fill="#fff" stroke-width="3"/>
-    <rect x="34" y="39.5" width="32" height="33" rx="7" stroke-width="4" fill="#fff" fill-opacity="0.16"/>
-    <path d="M46.5 49.5v14l11-7z" fill="#fff" stroke-width="2.6"/>
-    <rect x="29.5" y="74" width="41" height="6.5" rx="3.25" fill="#fff" stroke="none"/>
-    <path d="M34 74h32" stroke-width="2"/>
+  <rect width="640" height="360" fill="url(#sky)"/>
+  <g fill="#fff"><circle cx="352" cy="38" r="1.1" opacity="0.55"/><circle cx="430" cy="22" r="0.9" opacity="0.4"/><circle cx="505" cy="120" r="1.0" opacity="0.35"/><circle cx="590" cy="140" r="0.9" opacity="0.3"/><circle cx="300" cy="64" r="0.8" opacity="0.35"/><circle cx="46" cy="30" r="1.0" opacity="0.4"/><circle cx="96" cy="18" r="0.8" opacity="0.3"/><circle cx="250" cy="140" r="0.8" opacity="0.25"/><circle cx="612" cy="14" r="0.9" opacity="0.35"/></g>
+
+  <!-- the far festoon -->
+  <path d="M372 -8 Q500 96 660 36" fill="none" stroke="#5a2a45" stroke-width="1.2"/>
+  <circle cx="430" cy="43.4" r="18.2" fill="url(#glowSmall)"/>
+    <path d="M430 29.9 V35.9" stroke="#5a2a45" stroke-width="1"/>
+    <g transform="translate(430 35.9) scale(0.13)" opacity="0.8"><rect x="-23" y="0" width="46" height="11" rx="3.5" fill="#2a1424"/>
+      <path d="M-22 8 C-54 14 -56 102 -22 108 L22 108 C56 102 54 14 22 8 Z" fill="url(#paperFar)"/>
+      <rect x="-23" y="105" width="46" height="11" rx="3.5" fill="#2a1424"/></g><circle cx="500" cy="66.9" r="17.5" fill="url(#glowSmall)"/>
+    <path d="M500 53.6 V59.6" stroke="#5a2a45" stroke-width="1"/>
+    <g transform="translate(500 59.6) scale(0.125)" opacity="0.75"><rect x="-23" y="0" width="46" height="11" rx="3.5" fill="#2a1424"/>
+      <path d="M-22 8 C-54 14 -56 102 -22 108 L22 108 C56 102 54 14 22 8 Z" fill="url(#paperFar)"/>
+      <rect x="-23" y="105" width="46" height="11" rx="3.5" fill="#2a1424"/></g><circle cx="570" cy="70.0" r="16.8" fill="url(#glowSmall)"/>
+    <path d="M570 57.0 V63.0" stroke="#5a2a45" stroke-width="1"/>
+    <g transform="translate(570 63.0) scale(0.12)" opacity="0.7"><rect x="-23" y="0" width="46" height="11" rx="3.5" fill="#2a1424"/>
+      <path d="M-22 8 C-54 14 -56 102 -22 108 L22 108 C56 102 54 14 22 8 Z" fill="url(#paperFar)"/>
+      <rect x="-23" y="105" width="46" height="11" rx="3.5" fill="#2a1424"/></g><circle cx="628" cy="58.8" r="15.4" fill="url(#glowSmall)"/>
+    <path d="M628 46.4 V52.4" stroke="#5a2a45" stroke-width="1"/>
+    <g transform="translate(628 52.4) scale(0.11)" opacity="0.62"><rect x="-23" y="0" width="46" height="11" rx="3.5" fill="#2a1424"/>
+      <path d="M-22 8 C-54 14 -56 102 -22 108 L22 108 C56 102 54 14 22 8 Z" fill="url(#paperFar)"/>
+      <rect x="-23" y="105" width="46" height="11" rx="3.5" fill="#2a1424"/></g>
+
+  <!-- the hill town: a farther, lighter ridge, then the near one with its dome, roofs and tower -->
+  <path d="M0 292 Q150 262 320 290 T640 282 V360 H0 Z" fill="#2a1430"/>
+  <g fill="#2a1430">
+    <path d="M372 330 V286 h26 v-14 l13 -10 l13 10 V330z"/>
+    <path d="M470 330 V266 l11 -8 l11 8 V330z"/>
   </g>
-  <text x="271" y="219" fill="#fff" font-family="Bricolage Grotesque" font-weight="800" font-size="84" letter-spacing="-2.9">Laterna</text>
+  <g fill="#1a0e1c">
+    <path d="M0 304 Q150 280 330 318 T640 326 V360 H0 Z"/>
+    <path d="M62 300 v-14 h46 v20z"/>
+    <path d="M64 286 a21 21 0 0 1 42 0z"/>
+    <path d="M84 266 h2 v-8 h-2z"/>
+    <path d="M150 300 v-12 l18 -14 l18 14 v16z"/>
+    <path d="M206 312 v-14 l16 -12 l16 12 v16z"/>
+    <path d="M286 322 v-10 l14 -11 l14 11 v12z"/>
+    <path d="M396 330 v-16 l18 -13 l18 13 v18z"/>
+    <path d="M470 330 v-10 l15 -11 l15 11 v12z"/>
+    <path d="M548 330 V268 h24 V330z"/>
+    <path d="M548 268 L560 244 L572 268z"/>
+  </g>
+  <g fill="#f4c9d1" opacity="0.7"><path d="M80 303 v-4 a2.2 2.2 0 0 1 4.4 0 v4 z"/><path d="M226 311 v-4 a2.2 2.2 0 0 1 4.4 0 v4 z"/><path d="M410 325 v-4 a2.2 2.2 0 0 1 4.4 0 v4 z"/><path d="M556 295 v-4 a2.2 2.2 0 0 1 4.4 0 v4 z"/><path d="M300 325 v-4 a2.2 2.2 0 0 1 4.4 0 v4 z"/></g>
+
+  <!-- the near festoon and the lit lantern -->
+  <rect width="640" height="360" fill="url(#halo)"/>
+  <path d="M-20 40 Q208 181 300 -10" fill="none" stroke="#6b3150" stroke-width="2"/>
+  <path d="M174 98.0 V124" stroke="#6b3150" stroke-width="2"/>
+  <g transform="translate(174 122) scale(1.02)">
+      <rect x="-23" y="0" width="46" height="11" rx="3.5" fill="#2a1424"/>
+      <path d="M-22 8 C-54 14 -56 102 -22 108 L22 108 C56 102 54 14 22 8 Z" fill="url(#paper)"/>
+      <path d="M-12 42 Q-12 34 -5 38 L20 53 Q26 57 20 61 L-5 76 Q-12 80 -12 72 Z" fill="#7a1733" fill-opacity="0.62" filter="url(#soft)"/>
+      <g fill="none" stroke="#b83a55" stroke-opacity="0.45" stroke-width="2">
+        <path d="M-40 24 Q0 31 40 24"/>
+        <path d="M-47 46 Q0 54 47 46"/>
+        <path d="M-47 70 Q0 78 47 70"/>
+        <path d="M-40 92 Q0 99 40 92"/>
+        <path d="M0 8 V108"/>
+        <path d="M-12 8 Q-44 58 -12 108"/>
+        <path d="M12 8 Q44 58 12 108"/>
+      </g>
+      <rect x="-23" y="105" width="46" height="11" rx="3.5" fill="#2a1424"/>
+      <path d="M-1.6 116 h3.2 l1.4 14 h-6z" fill="#2a1424"/>
+  </g>
+
+  <text x="268" y="210" fill="#fbeef0" font-family="Bricolage Grotesque" font-weight="800" font-size="80" letter-spacing="-2">Laterna</text>
+  <rect width="640" height="360" filter="url(#grain)" opacity="0.045"/>
 </svg>
