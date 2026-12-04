@@ -52,6 +52,7 @@ public abstract class LeanbackActivity extends MotherActivity {
         Log.d(TAG, event);
 
         KeyEvent newEvent = mGlobalKeyTranslator.translate(event);
+        if (com.liskovsoft.smartyoutubetv2.tv.util.TvHomeMenu.back(this, newEvent)) return true; // TV Home
         return super.dispatchKeyEvent(newEvent);
     }
 

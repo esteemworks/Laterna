@@ -59,6 +59,7 @@ public class StringListPreferenceDialogFragment extends LeanbackListPreferenceDi
             final LayoutInflater inflater = LayoutInflater.from(parent.getContext());
             final View view = inflater.inflate(R.layout.dialog_list_preference_item_multi, parent,
                     false);
+            com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook.longText(view.findViewById(android.R.id.title)); // TV Home
             return new ViewHolder(view, this);
         }
 

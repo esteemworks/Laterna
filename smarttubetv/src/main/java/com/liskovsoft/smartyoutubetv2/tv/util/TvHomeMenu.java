@@ -188,6 +188,109 @@ public final class TvHomeMenu {
         return false;
     }
 
+    private static boolean sBackDown;
+
+    /**
+     * Back in steps, before SmartTube's own: in the open list first to Home (its page too), from the page first to
+     * its first video, and only from there on as before (the list opens, then the question to leave). Whatever Back
+     * did on its way down, it does on its way up too.
+     */
+    public static boolean back(android.app.Activity activity, android.view.KeyEvent event) {
+        if (event.getKeyCode() != android.view.KeyEvent.KEYCODE_BACK || !TvHomeLook.isOn(activity)
+                || !(activity instanceof androidx.fragment.app.FragmentActivity)) {
+            return false;
+        }
+        if (event.getAction() == android.view.KeyEvent.ACTION_UP) {
+            boolean had = sBackDown;
+            sBackDown = false;
+            return had;
+        }
+        if (event.getAction() != android.view.KeyEvent.ACTION_DOWN || event.getRepeatCount() > 0) {
+            return sBackDown;
+        }
+        androidx.fragment.app.Fragment found = ((androidx.fragment.app.FragmentActivity) activity)
+                .getSupportFragmentManager().findFragmentById(R.id.main_frame);
+        if (!(found instanceof com.liskovsoft.smartyoutubetv2.tv.ui.browse.BrowseFragment)) {
+            return false;
+        }
+        com.liskovsoft.smartyoutubetv2.tv.ui.browse.BrowseFragment browse = (com.liskovsoft.smartyoutubetv2.tv.ui.browse.BrowseFragment) found;
+        sBackDown = backInList(browse) || backInPage(browse, activity.getCurrentFocus());
+        return sBackDown;
+    }
+
+    /** The open list, the focus not on Home or another page shown: to Home, the list stays open. */
+    private static boolean backInList(com.liskovsoft.smartyoutubetv2.tv.ui.browse.BrowseFragment browse) {
+        HeadersSupportFragment headers = browse.getHeadersSupportFragment();
+        View root = headers != null ? headers.getView() : null;
+        VerticalGridView list = headers != null ? headers.getVerticalGridView() : null;
+        if (!browse.isShowingHeaders() || root == null || list == null || !root.hasFocus() || !homeFirst(list)) {
+            return false;
+        }
+        int shown = browse.getSelectedPosition();
+        boolean onHome = list.hasFocus() && list.getSelectedPosition() == 0;
+        if (onHome && shown == 0) {
+            return false;
+        }
+        if (shown != 0) {
+            choose(headers, 0, shown);
+            browse.selectSection(0, false);
+        } else {
+            headers.setSelectedPosition(0, true);
+        }
+        // From the account too: back into the list, on Home.
+        list.requestFocus();
+        return true;
+    }
+
+    /** On the page, the focus not on its first video: to the first video, the list stays closed. */
+    private static boolean backInPage(BrowseSupportFragment browse, @Nullable View focus) {
+        androidx.fragment.app.Fragment main = browse.getMainFragment();
+        View page = main != null ? main.getView() : null;
+        if (browse.isShowingHeaders() || page == null || focus == null || !isInside(focus, page)) {
+            return false;
+        }
+        // The list the focus is in (a row) and the list of all of them (the page).
+        androidx.leanback.widget.BaseGridView inner = null;
+        androidx.leanback.widget.BaseGridView outer = null;
+        for (View v = focus; v != null && v != page.getParent(); v = v.getParent() instanceof View ? (View) v.getParent() : null) {
+            if (v instanceof androidx.leanback.widget.BaseGridView) {
+                if (inner == null) {
+                    inner = (androidx.leanback.widget.BaseGridView) v;
+                }
+                outer = (androidx.leanback.widget.BaseGridView) v;
+            }
+        }
+        if (outer == null || (outer.getSelectedPosition() <= 0 && inner.getSelectedPosition() <= 0)) {
+            return false;
+        }
+        if (main instanceof androidx.leanback.app.RowsSupportFragment && inner != outer) {
+            ((androidx.leanback.app.RowsSupportFragment) main).setSelectedPosition(0, true,
+                    new androidx.leanback.widget.ListRowPresenter.SelectItemViewHolderTask(0));
+            return true;
+        }
+        if (inner != outer) {
+            inner.setSelectedPositionSmooth(0);
+        }
+        outer.setSelectedPositionSmooth(0);
+        return true;
+    }
+
+    /**
+     * SmartTube reloads an empty or failed section every 30 seconds and puts the focus on the page each time. While
+     * someone is moving through the list they opened, that would close it under their hands: the page reloads, the
+     * list stays.
+     */
+    public static boolean keepOpen(BrowseSupportFragment browse) {
+        Context context = browse.getContext();
+        HeadersSupportFragment headers = browse.getHeadersSupportFragment();
+        View root = headers != null ? headers.getView() : null;
+        return sOpenedByHand && context != null && TvHomeLook.isOn(context) && browse.isShowingHeaders() && root != null
+                && root.hasFocus();
+    }
+
+    /** The list was opened by someone, not shown by Leanback at the start; only then it stays open on a reload. */
+    private static boolean sOpenedByHand;
+
     /** Leanback moves the list out of sight and the page to the right; here the list stays as the rail, the page stays put. */
     public static void noShift(BrowseSupportFragment browse) {
         Context context = browse.getContext();
@@ -303,6 +406,7 @@ public final class TvHomeMenu {
 
     /** At the start of Leanback's switch: its own slide is not needed, the glass grows or shrinks instead. */
     public static void transition(BrowseSupportFragment browse, boolean open, @Nullable View titleView) {
+        sOpenedByHand = open;
         Object running = Helpers.getField(browse, "mHeadersTransition");
         if (running instanceof android.transition.Transition) {
             android.transition.Transition transition = (android.transition.Transition) running;
@@ -372,6 +476,12 @@ public final class TvHomeMenu {
         Object at = root.getTag(R.id.tvhome_menu_open);
         if (!(at instanceof Float) || (Float) at != (open ? 1f : 0f)) {
             apply(root, open ? 1f : 0f, open);
+        } else if (open) {
+            // A page loaded anew under the open list (a reload) brings its glass without the veil.
+            View dock = root.getRootView().findViewById(R.id.browse_container_dock);
+            if (dock != null) {
+                dock.post(() -> veil(dock, Math.round(255 * DIM)));
+            }
         }
     }
 

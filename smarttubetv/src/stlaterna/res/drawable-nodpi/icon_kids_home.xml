@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Laterna: outline section icon from the approved design, replaces SmartTube's filled one. -->
+<!-- Laterna: a teddy bear, from the approved icon sheet (04.12.2026). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-    <path android:pathData="M12 3.5a8.5 8.5 0 1 1 0 17a8.5 8.5 0 0 1 0-17zM8.5 14c.9 1.3 2.1 2 3.5 2s2.6-.7 3.5-2M9 9.5h.01M15 9.5h.01" android:fillColor="#00000000" android:strokeColor="#FFFFFFFF"
+    <path android:pathData="M9.2 6.79A2.6 2.6 0 1 0 6.09 9.45M17.91 9.45A2.6 2.6 0 1 0 14.8 6.79M12 6.2a7 7 0 1 1 0 14a7 7 0 0 1 0-14zM12 13.6c1.6 0 2.8 1 2.8 2.2S13.6 18 12 18s-2.8-1-2.8-2.2s1.2-2.2 2.8-2.2zM9.4 11h.01M14.6 11h.01M12 15.4h.01" android:fillColor="#00000000" android:strokeColor="#FFFFFFFF"
         android:strokeWidth="2.2" android:strokeLineCap="round" android:strokeLineJoin="round" />
 </vector>

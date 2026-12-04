@@ -2229,6 +2229,18 @@ public final class TvHomeLook {
         return true;
     }
 
+    /** A paragraph of a long text on a sheet (Privacy and notices): Laterna's text face, not Roboto. */
+    public static void longText(@Nullable TextView text) {
+        if (text == null || !isOn(text.getContext())) {
+            return;
+        }
+        Context context = text.getContext();
+        text.setTypeface(TvHomeGlass.text(context, 400, 26));
+        text.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 26));
+        text.setLineSpacing(TvHomeGlass.px(context, 8), 1f);
+        text.setTextColor(ContextCompat.getColor(context, R.color.tvhome_text));
+    }
+
     /**
      * The preview that plays in a focused card keeps the picture's rounded corners: its container is clipped like the
      * picture ({@link #ringOnFocus}), so no square corner shows inside the ring.

@@ -37,15 +37,15 @@ public class LaternaSettingsPresenter extends BasePresenter<Void> {
     }
 
     /**
-     * Everything one can set, from the gear at the top right, as the launcher's settings: Laterna at the top, its
-     * accent as the value; then, set apart under their own heading, SmartTube's pages as the settings grid listed
+     * Everything one can set, from the gear at the top right, as the launcher's settings: Laterna at the top, a page
+     * like the others, without a value; then, set apart under their own heading, SmartTube's pages as the settings grid listed
      * them, each with its icon. Each row opens its page on the same sheet, back returns here.
      */
     public void showAll() {
         AppDialogPresenter settings = AppDialogPresenter.instance(getContext());
         String laterna = getContext().getString(R.string.laterna_settings);
         settings.appendSingleButton(UiOptionItem.from(laterna, null, option -> show(), false,
-                new RowLook(R.drawable.settings_laterna, accentName())));
+                new RowLook(R.drawable.settings_laterna, null)));
         settings.appendCategory(OptionCategory.header(getContext().getString(R.string.laterna_group_smarttube)));
         for (SettingsItem item : AppDataSourceManager.instance().getSettingItems(getContext())) {
             if (laterna.contentEquals(item.title)) {
@@ -66,15 +66,6 @@ public class LaternaSettingsPresenter extends BasePresenter<Void> {
         settings.appendCategory(OptionCategory.header(getContext().getString(R.string.laterna_motion)));
         appendMotion(settings);
         settings.showDialog(getContext().getString(R.string.laterna_settings), mOnFinish);
-    }
-
-    private static String accentName() {
-        for (int i = 0; i < LaternaData.ACCENT_IDS.length; i++) {
-            if (LaternaData.ACCENT_IDS[i].equals(LaternaData.accent())) {
-                return LaternaData.ACCENT_NAMES[i];
-            }
-        }
-        return null;
     }
 
     private void appendAccent(AppDialogPresenter settings) {
