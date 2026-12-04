@@ -204,7 +204,7 @@ public final class TvHomePreferences {
 
         SwitchDrawable(Context context) {
             mContext = context;
-            mFill = TvHomeGlass.mix(TvHomeLook.accent(context), 0xFF000000, 0.78f);
+            mFill = TvHomeLook.underWhite(TvHomeGlass.mix(TvHomeLook.accent(context), 0xFF000000, 0.78f));
             mSoft = androidx.core.content.ContextCompat.getColor(context, R.color.tvhome_text_soft);
         }
 

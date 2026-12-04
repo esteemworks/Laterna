@@ -487,6 +487,19 @@ public final class TvHomeLook {
     }
 
     /** The accent's light tone, for words on the dark glass. */
+    /**
+     * A fill that carries white on it (the rail's current tile, a switch that is on): the color deepened with black just
+     * as far as white on it keeps 3 : 1, the least for symbols. Laterna red stays as it is; Sun, Lime and Mint, where
+     * white stood at 1.5 to 1.8 : 1, grow deeper.
+     */
+    public static int underWhite(int color) {
+        int fill = color | 0xFF000000;
+        for (float share = 1f; share > 0.3f && androidx.core.graphics.ColorUtils.calculateContrast(0xFFFFFFFF, fill) < 3.0; share -= 0.04f) {
+            fill = TvHomeGlass.mix(color, 0xFF000000, share) | 0xFF000000;
+        }
+        return fill;
+    }
+
     public static int accentLight(Context context) {
         return TvHomeGlass.mix(accent(context), 0xFFFFFFFF, 0.52f) | 0xFF000000;
     }

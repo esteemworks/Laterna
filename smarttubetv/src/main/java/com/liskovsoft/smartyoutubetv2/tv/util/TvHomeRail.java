@@ -48,7 +48,7 @@ public final class TvHomeRail {
         final TvHomeGlass.SoftShadow glow = new TvHomeGlass.SoftShadow(TvHomeGlass.px(context, 12), TvHomeGlass.px(context, 18),
                 TvHomeGlass.px(context, 6), 0.6f, TvHomeGlass.FOCUS_GLOW | 0xFF000000);
         final android.graphics.Paint fill = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-        fill.setColor(TvHomeLook.accent(context));
+        fill.setColor(TvHomeLook.underWhite(TvHomeLook.accent(context))); // white symbol on it stays legible
         // As big as the account's picture above it (56 in the row's 72), so that it sits with the name beside it.
         final float radius = TvHomeGlass.px(context, 16);
         final float inset = TvHomeGlass.px(context, TILE_INSET);
