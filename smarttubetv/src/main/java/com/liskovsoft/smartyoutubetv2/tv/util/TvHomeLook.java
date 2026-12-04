@@ -2706,6 +2706,10 @@ public final class TvHomeLook {
             open.run();
             return;
         }
+        if (disc.getTag(R.id.tvhome_search_growing) != null) {
+            return; // already growing: a second OK in a hurry opens the search once
+        }
+        disc.setTag(R.id.tvhome_search_growing, Boolean.TRUE);
         FrameLayout host = (FrameLayout) ((View) disc.getParent()).getParent();
         View root = host.getRootView();
         int[] at = new int[2];
@@ -2756,10 +2760,13 @@ public final class TvHomeLook {
         grow.addListener(new android.animation.AnimatorListenerAdapter() {
             @Override
             public void onAnimationEnd(android.animation.Animator animation) {
-                open.run();
+                if (host.isAttachedToWindow()) {
+                    open.run(); // not when the screen went away meanwhile
+                }
                 // Back as it was once the search screen lies over it.
                 host.postDelayed(() -> {
                     host.removeView(bar);
+                    disc.setTag(R.id.tvhome_search_growing, null);
                     disc.setAlpha(1f);
                     if (pill != null) {
                         pill.setAlpha(1f);

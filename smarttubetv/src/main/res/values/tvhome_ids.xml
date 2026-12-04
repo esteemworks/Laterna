@@ -36,4 +36,5 @@
     <item name="tvhome_morph_anim" type="id" />
     <item name="tvhome_sheet_cards" type="id" />
     <item name="tvhome_title_watch" type="id" />
+    <item name="tvhome_search_growing" type="id" />
 </resources>
