@@ -1211,6 +1211,21 @@ public final class TvHomeLook {
             if (list instanceof VerticalGridView) {
                 VerticalGridView grid = (VerticalGridView) list;
                 grid.setOnChildLaidOutListener((parent, child, position, itemId) -> menuRow(child));
+                if (grid.getTag(R.id.tvhome_sheet_rows) == null) {
+                    grid.setTag(R.id.tvhome_sheet_rows, Boolean.TRUE);
+                    // Rows that scroll in are styled before they are measured; styled only after their layout they kept
+                    // Leanback's room and the old cut's widths (Searc, Abou).
+                    grid.addOnChildAttachStateChangeListener(new androidx.recyclerview.widget.RecyclerView.OnChildAttachStateChangeListener() {
+                        @Override
+                        public void onChildViewAttachedToWindow(@androidx.annotation.NonNull View child) {
+                            menuRow(child);
+                        }
+
+                        @Override
+                        public void onChildViewDetachedFromWindow(@androidx.annotation.NonNull View child) {
+                        }
+                    });
+                }
                 // The rows sit in cards 40 from the glass's edges.
                 int side = TvHomeGlass.pxi(context, 40 + Cards.OUT);
                 grid.setPaddingRelative(side, 0, side, TvHomeGlass.pxi(context, 32));
