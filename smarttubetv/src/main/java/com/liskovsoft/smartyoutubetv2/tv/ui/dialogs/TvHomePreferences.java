@@ -115,8 +115,8 @@ public final class TvHomePreferences {
             if (knob == null && holder.itemView instanceof LinearLayout) {
                 knob = new View(context);
                 knob.setId(R.id.tvhome_pref_switch);
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(TvHomeGlass.pxi(context, 76),
-                        TvHomeGlass.pxi(context, 42));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(TvHomeGlass.pxi(context, 80),
+                        TvHomeGlass.pxi(context, 44));
                 lp.gravity = Gravity.CENTER_VERTICAL;
                 lp.setMarginStart(TvHomeGlass.pxi(context, 16));
                 ((LinearLayout) holder.itemView).addView(knob, lp);
@@ -124,7 +124,7 @@ public final class TvHomePreferences {
             if (knob != null) {
                 SwitchDrawable drawable = knob.getBackground() instanceof SwitchDrawable
                         ? (SwitchDrawable) knob.getBackground() : new SwitchDrawable(context);
-                drawable.setOn(isChecked());
+                drawable.setOn(isChecked(), getKey());
                 knob.setBackground(drawable);
             }
             icon(holder);
@@ -185,37 +185,87 @@ public final class TvHomePreferences {
         }
     }
 
-    /** The design's switch: a pill in the accent while on, a dim one while off, the white knob at its end. */
+    /**
+     * The launcher's switch (Ui.Toggle): a dark track off, the accent deepened with black on, the knob soft off and
+     * white on; switched by the user, the knob slides over in 160 ms.
+     */
     static final class SwitchDrawable extends Drawable {
-        private final Paint mTrack = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint mKnob = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final int mAccent;
-        private final float mInset;
+        private static final int TRACK = 0x4D000000;
+        private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Context mContext;
+        private final int mFill;
+        private final int mSoft;
+        private float mAt;
         private boolean mOn;
+        @Nullable
+        private String mKey;
+        @Nullable
+        private android.animation.ValueAnimator mSlide;
 
         SwitchDrawable(Context context) {
-            mAccent = TvHomeLook.accent(context);
-            mInset = TvHomeGlass.px(context, 5);
-            mKnob.setColor(0xFFFFFFFF);
+            mContext = context;
+            mFill = TvHomeGlass.mix(TvHomeLook.accent(context), 0xFF000000, 0.78f);
+            mSoft = androidx.core.content.ContextCompat.getColor(context, R.color.tvhome_text_soft);
         }
 
-        void setOn(boolean on) {
-            if (on != mOn) {
-                mOn = on;
+        /** Slides only when the same setting changes; a row bound to another setting just shows its state. */
+        void setOn(boolean on, @Nullable String key) {
+            boolean same = key != null && key.equals(mKey);
+            mKey = key;
+            if (on == mOn && mSlide == null) {
+                mAt = on ? 1f : 0f;
                 invalidateSelf();
+                return;
             }
+            mOn = on;
+            if (mSlide != null) {
+                mSlide.cancel();
+                mSlide = null;
+            }
+            if (!same || !TvHomeGlass.motion(mContext)) {
+                mAt = on ? 1f : 0f;
+                invalidateSelf();
+                return;
+            }
+            android.animation.ValueAnimator slide = android.animation.ValueAnimator.ofFloat(mAt, on ? 1f : 0f);
+            slide.setDuration(TvHomeGlass.ms(mContext, 160));
+            slide.setInterpolator(TvHomeGlass.EASE_OUT);
+            slide.addUpdateListener(a -> {
+                mAt = (float) a.getAnimatedValue();
+                invalidateSelf();
+            });
+            slide.addListener(new android.animation.AnimatorListenerAdapter() {
+                @Override
+                public void onAnimationEnd(android.animation.Animator animation) {
+                    if (mSlide == animation) {
+                        mSlide = null;
+                    }
+                }
+            });
+            mSlide = slide;
+            slide.start();
+        }
+
+        private int between(int off, int on) {
+            if (mAt <= 0f) {
+                return off;
+            }
+            if (mAt >= 1f) {
+                return on;
+            }
+            return (int) new android.animation.ArgbEvaluator().evaluate(mAt, off, on);
         }
 
         @Override
         public void draw(@NonNull Canvas canvas) {
             android.graphics.Rect b = getBounds();
-            float r = b.height() / 2f;
-            mTrack.setColor(mOn ? mAccent : 0x38FFFFFF);
-            canvas.drawRoundRect(b.left, b.top, b.right, b.bottom, r, r, mTrack);
-            float k = r - mInset;
-            float cx = mOn ? b.right - r : b.left + r;
-            mKnob.setAlpha(mOn ? 255 : 200);
-            canvas.drawCircle(cx, b.top + r, k, mKnob);
+            float h = b.height();
+            mPaint.setColor(between(TRACK, mFill));
+            canvas.drawRoundRect(b.left, b.top, b.right, b.bottom, h / 2, h / 2, mPaint);
+            mPaint.setColor(between(mSoft, 0xFFFFFFFF));
+            float r = h * 16 / 44f;
+            float off = h / 2;
+            canvas.drawCircle(b.left + off + (b.width() - 2 * off) * mAt, b.top + h / 2, r, mPaint);
         }
 
         @Override
