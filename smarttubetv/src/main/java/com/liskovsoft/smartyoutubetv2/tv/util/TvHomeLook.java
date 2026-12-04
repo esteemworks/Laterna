@@ -817,8 +817,84 @@ public final class TvHomeLook {
                     text.setLineSpacing(0, 1f);
                 }
                 topMargin(text, TvHomeGlass.pxi(c, 12));
+                if (text.getTag(R.id.tvhome_info_line) == null) {
+                    text.setTag(R.id.tvhome_info_line, Boolean.TRUE);
+                    text.addTextChangedListener(new android.text.TextWatcher() {
+                        @Override
+                        public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+                        }
+
+                        @Override
+                        public void onTextChanged(CharSequence s, int start, int before, int count) {
+                        }
+
+                        @Override
+                        public void afterTextChanged(android.text.Editable s) {
+                            CharSequence calm = infoLine(text.getContext(), s);
+                            if (calm != null) {
+                                text.setText(calm);
+                            }
+                        }
+                    });
+                    CharSequence calm = infoLine(c, text.getText());
+                    if (calm != null) {
+                        text.setText(calm);
+                    }
+                }
             }
         }
+    }
+
+    private static final String THUMB_UP = "👍";
+    private static final String THUMB_DOWN = "👎";
+
+    /**
+     * The player's line of facts in Laterna's manner: gaps instead of the bullets, the likes with the thin thumbs of the
+     * buttons instead of colored emoji. Null if there is nothing to change (also once it has changed it).
+     */
+    @Nullable
+    private static CharSequence infoLine(Context c, @Nullable CharSequence line) {
+        if (line == null) {
+            return null;
+        }
+        String plain = line.toString();
+        if (plain.indexOf('•') < 0 && !plain.contains(THUMB_UP) && !plain.contains(THUMB_DOWN)) {
+            return null;
+        }
+        android.text.SpannableStringBuilder out = new android.text.SpannableStringBuilder();
+        int size = TvHomeGlass.pxi(c, 30);
+        int i = 0;
+        while (i < plain.length()) {
+            if (plain.startsWith(" • ", i)) {
+                out.append("  ");
+                i += 3;
+            } else if (plain.charAt(i) == '•') {
+                out.append("  ");
+                i += 1;
+            } else if (plain.startsWith(THUMB_UP, i) || plain.startsWith(THUMB_DOWN, i)) {
+                boolean up = plain.startsWith(THUMB_UP, i);
+                android.graphics.drawable.Drawable thumb = ContextCompat.getDrawable(c,
+                        up ? R.drawable.lb_ic_thumb_up_outline : R.drawable.lb_ic_thumb_down_outline);
+                int at = out.length();
+                out.append('￼');
+                if (thumb != null) {
+                    thumb = thumb.mutate();
+                    thumb.setTint(ContextCompat.getColor(c, R.color.tvhome_text_soft));
+                    thumb.setBounds(0, 0, size, size);
+                    out.setSpan(new android.text.style.ImageSpan(thumb, android.text.style.DynamicDrawableSpan.ALIGN_BASELINE),
+                            at, at + 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                }
+                i += THUMB_UP.length();
+                // The emoji's variation selector, if any.
+                if (i < plain.length() && plain.charAt(i) == '️') {
+                    i++;
+                }
+            } else {
+                out.append(plain.charAt(i));
+                i++;
+            }
+        }
+        return out;
     }
 
     private static void topMargin(View view, int margin) {
@@ -1114,14 +1190,15 @@ public final class TvHomeLook {
         }
         ViewGroup rows = (ViewGroup) list;
         float lift = -dp(c, 18); // the suggestions keep a gap above the glass's edge, as in the design
+        float drop = TvHomeGlass.px(c, 22);
         for (int i = 0; i < rows.getChildCount(); i++) {
             View row = rows.getChildAt(i);
             if (row.findViewById(R.id.text_tag_name) != null) {
                 if (row.getTranslationY() != lift) {
                     row.setTranslationY(lift);
                 }
-            } else if (row.getTranslationY() == lift) {
-                row.setTranslationY(0); // a recycled row
+            } else if (row.getTranslationY() != drop) {
+                row.setTranslationY(drop); // results: the heading as far from the glass's edge as on Home
             }
         }
         fitToGlass(rows, results, dp(c, 20), true);
@@ -1253,6 +1330,9 @@ public final class TvHomeLook {
                 // The rows sit in cards 40 from the glass's edges.
                 int side = TvHomeGlass.pxi(context, 40 + Cards.OUT);
                 grid.setPaddingRelative(side, 0, side, TvHomeGlass.pxi(context, 32));
+                // Rows fade out at the sheet's top and bottom instead of being cut hard at its edge.
+                grid.setVerticalFadingEdgeEnabled(true);
+                grid.setFadingEdgeLength(TvHomeGlass.pxi(context, 40));
                 if (grid.getTag(R.id.tvhome_sheet_cards) == null) {
                     grid.setTag(R.id.tvhome_sheet_cards, Boolean.TRUE);
                     grid.addItemDecoration(new Cards(context));
@@ -1773,7 +1853,7 @@ public final class TvHomeLook {
         android.graphics.drawable.GradientDrawable plain = new android.graphics.drawable.GradientDrawable();
         plain.setShape(android.graphics.drawable.GradientDrawable.OVAL);
         plain.setColor(base);
-        TvHomeGlass.FocusPlate plate = new TvHomeGlass.FocusPlate(context, 999);
+        TvHomeGlass.FocusPlate plate = new TvHomeGlass.FocusPlate(context, 999).strong();
         // An orb that holds the focus already (the search at the start) shows its plate at once.
         plate.setAlpha(orb.hasFocus() ? 255 : 0);
         if (VERSION.SDK_INT >= 26) {

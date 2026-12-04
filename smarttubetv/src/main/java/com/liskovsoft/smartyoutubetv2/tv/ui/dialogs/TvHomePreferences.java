@@ -31,8 +31,15 @@ import com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook;
  * right the current value with a chevron for a row that leads on, or a switch for one that turns something on and off.
  * The rows are SmartTube's own preferences; only how they show changes.
  */
-final class TvHomePreferences {
+public final class TvHomePreferences {
     private TvHomePreferences() {
+    }
+
+    /** A row of SmartTube's own that opens a list (Support SmartTube, a description): the chevron says so. */
+    public static void leadsOn(@NonNull PreferenceViewHolder holder) {
+        if (TvHomeLook.isOn(holder.itemView.getContext())) {
+            trail(holder, null, true);
+        }
     }
 
     /** A row that opens a page or runs an action. */

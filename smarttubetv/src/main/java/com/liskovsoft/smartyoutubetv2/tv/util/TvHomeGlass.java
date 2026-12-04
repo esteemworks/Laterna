@@ -541,6 +541,8 @@ public final class TvHomeGlass {
         private final Paint mEdge = new Paint(Paint.ANTI_ALIAS_FLAG);
         private int mShown = 255;
         private final RectF mBox = new RectF();
+        private int mFillTop = FOCUS_FILL;
+        private int mFillBottom = FOCUS_FILL_END;
 
         public FocusPlate(Context context, float radius) {
             mRadius = radius;
@@ -548,9 +550,17 @@ public final class TvHomeGlass {
             mEdge.setStrokeWidth(px(context, 3));
         }
 
+        /** A stronger plate for small round buttons over the scene, where the row's plate would read only as a ring. */
+        public FocusPlate strong() {
+            mFillTop = 0x5CFFFFFF;
+            mFillBottom = 0x33FFFFFF;
+            onBoundsChange(getBounds());
+            return this;
+        }
+
         @Override
         protected void onBoundsChange(@NonNull Rect b) {
-            mFill.setShader(new LinearGradient(0, b.top, 0, b.bottom, FOCUS_FILL, FOCUS_FILL_END, Shader.TileMode.CLAMP));
+            mFill.setShader(new LinearGradient(0, b.top, 0, b.bottom, mFillTop, mFillBottom, Shader.TileMode.CLAMP));
             mEdge.setShader(glassEdge(b.left, b.top, b.right, b.bottom));
         }
 
