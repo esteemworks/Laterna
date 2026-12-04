@@ -26,6 +26,12 @@ public class AddDeviceFragment extends GuidedStepSupportFragment implements AddD
     }
 
     @Override
+    public void onViewCreated(@NonNull android.view.View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+        com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook.guidedStep(view); // TV Home
+    }
+
+    @Override
     public void onActivityCreated(@Nullable Bundle savedInstanceState) {
         super.onActivityCreated(savedInstanceState);
 

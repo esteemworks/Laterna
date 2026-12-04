@@ -2382,6 +2382,133 @@ public final class TvHomeLook {
         preDraw(list, () -> fitToGlass(list, glassHost, startInset, chipsFree));
     }
 
+    /**
+     * A guided step (Sign in, Add device) in Laterna's manner: the scene shows through instead of Leanback's grey, the
+     * code stands large in the display cut, the actions lie on a sheet of strong glass at the right with the lit plate
+     * of the settings rows.
+     */
+    public static void guidedStep(@Nullable View root) {
+        if (root == null || !isOn(root.getContext())) {
+            return;
+        }
+        Context c = root.getContext();
+        for (int id : new int[] {R.id.guidedstep_background, R.id.guidedstep_root}) {
+            View back = root.findViewById(id);
+            if (back != null) {
+                back.setBackground(null);
+            }
+        }
+        root.setBackground(null);
+        int edge = TvHomeGlass.pxi(c, 40);
+        View sheet = root.findViewById(R.id.action_fragment_background);
+        if (sheet != null) {
+            float radius = TvHomeGlass.px(c, 40);
+            sheet.setElevation(0);
+            sheet.setOutlineProvider(null);
+            sheet.setBackground(TvHomeGlass.glass(sheet, radius, TvHomeGlass.GLASS_STRONG, true,
+                    TvHomeGlass.SoftShadow.floating(c, radius), 0, edge, edge, edge));
+        }
+        View guidance = root.findViewById(R.id.content_fragment);
+        if (guidance != null) {
+            // The code and its words on the shelf's glass, so the town behind does not run through the text.
+            float radius = TvHomeGlass.px(c, 40);
+            guidance.setBackground(TvHomeGlass.glass(guidance, radius, TvHomeGlass.GLASS_TINT, true,
+                    TvHomeGlass.SoftShadow.panel(c, radius), edge, edge, TvHomeGlass.pxi(c, 16), edge));
+        }
+        View actions = root.findViewById(R.id.action_fragment);
+        if (actions != null) {
+            actions.setElevation(0);
+            actions.setPaddingRelative(TvHomeGlass.pxi(c, 24), edge + TvHomeGlass.pxi(c, 24), edge + TvHomeGlass.pxi(c, 24),
+                    edge + TvHomeGlass.pxi(c, 24));
+        }
+        View listBack = root.findViewById(R.id.guidedactions_list_background);
+        if (listBack != null) {
+            listBack.setBackground(null);
+        }
+        View list = root.findViewById(R.id.guidedactions_list);
+        if (list instanceof ViewGroup && list.getTag(R.id.tvhome_sheet_rows) == null) {
+            list.setTag(R.id.tvhome_sheet_rows, Boolean.TRUE);
+            ViewGroup rows = (ViewGroup) list;
+            for (int i = 0; i < rows.getChildCount(); i++) {
+                guidedRow(rows.getChildAt(i));
+            }
+            ((ViewGroup) list).setOnHierarchyChangeListener(new ViewGroup.OnHierarchyChangeListener() {
+                @Override
+                public void onChildViewAdded(View parent, View child) {
+                    guidedRow(child);
+                }
+
+                @Override
+                public void onChildViewRemoved(View parent, View child) {
+                }
+            });
+        }
+        TextView title = root.findViewById(R.id.guidance_title);
+        if (title != null) {
+            title.setTypeface(TvHomeGlass.display(c, 800, 100));
+            title.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(c, 88));
+            title.setLetterSpacing(0.02f);
+            title.setTextColor(ContextCompat.getColor(c, R.color.tvhome_text));
+            title.setIncludeFontPadding(false);
+        }
+        TextView description = root.findViewById(R.id.guidance_description);
+        if (description != null) {
+            description.setTypeface(TvHomeGlass.text(c, 500, 28));
+            description.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(c, 28));
+            description.setLineSpacing(TvHomeGlass.px(c, 8), 1f);
+            description.setTextColor(ContextCompat.getColor(c, R.color.tvhome_text_soft));
+        }
+        View breadcrumb = root.findViewById(R.id.guidance_breadcrumb);
+        if (breadcrumb instanceof TextView) {
+            ((TextView) breadcrumb).setTypeface(TvHomeGlass.text(c, 600, 24));
+            ((TextView) breadcrumb).setTextColor(ContextCompat.getColor(c, R.color.tvhome_text_soft));
+        }
+        View icon = root.findViewById(R.id.guidance_icon);
+        if (icon != null) {
+            // The code to scan on a white card with round corners, as a card of the launcher.
+            int pad = TvHomeGlass.pxi(c, 16);
+            android.graphics.drawable.GradientDrawable card = new android.graphics.drawable.GradientDrawable();
+            card.setColor(0xFFFFFFFF);
+            card.setCornerRadius(TvHomeGlass.px(c, 24));
+            icon.setBackground(card);
+            icon.setPadding(pad, pad, pad, pad);
+            icon.setClipToOutline(true);
+        }
+    }
+
+    /** A row of a guided step: the settings row's lit plate and text. */
+    private static void guidedRow(View row) {
+        Context c = row.getContext();
+        if (row.getTag(R.id.tvhome_menu_row) == null) {
+            TvHomeGlass.FocusPlate plate = new TvHomeGlass.FocusPlate(c, TvHomeGlass.px(c, 16));
+            plate.setAlpha(row.hasFocus() ? 255 : 0);
+            row.setTag(R.id.tvhome_menu_row, plate);
+            row.setBackground(plate);
+            row.setMinimumHeight(TvHomeGlass.pxi(c, 88));
+            int side = TvHomeGlass.pxi(c, 24);
+            row.setPaddingRelative(side, row.getPaddingTop(), side, row.getPaddingBottom());
+            View.OnFocusChangeListener before = row.getOnFocusChangeListener();
+            row.setOnFocusChangeListener((v, has) -> {
+                if (before != null) {
+                    before.onFocusChange(v, has);
+                }
+                fade(v, plate, has);
+            });
+        }
+        View title = row.findViewById(R.id.guidedactions_item_title);
+        if (title instanceof TextView) {
+            ((TextView) title).setTypeface(TvHomeGlass.text(c, 500, 28));
+            ((TextView) title).setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(c, 28));
+            ((TextView) title).setTextColor(ContextCompat.getColor(c, R.color.tvhome_text));
+        }
+        View description = row.findViewById(R.id.guidedactions_item_description);
+        if (description instanceof TextView) {
+            ((TextView) description).setTypeface(TvHomeGlass.text(c, 500, 24));
+            ((TextView) description).setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(c, 24));
+            ((TextView) description).setTextColor(ContextCompat.getColor(c, R.color.tvhome_text_soft));
+        }
+    }
+
     /** Adds or removes a listener on a window's view tree. */
     private interface TreeHook {
         void hook(android.view.ViewTreeObserver tree, boolean add);
