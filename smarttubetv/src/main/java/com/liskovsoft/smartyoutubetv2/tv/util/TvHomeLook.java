@@ -2230,6 +2230,36 @@ public final class TvHomeLook {
     }
 
     /**
+     * The preview that plays in a focused card keeps the picture's rounded corners: its container is clipped like the
+     * picture ({@link #ringOnFocus}), so no square corner shows inside the ring.
+     */
+    public static void roundPreview(@Nullable View container) {
+        if (container == null || !isOn(container.getContext())) {
+            return;
+        }
+        final float radius = TvHomeGlass.px(container.getContext(), 24);
+        container.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), radius);
+            }
+        });
+        container.setClipToOutline(true);
+    }
+
+    /**
+     * The player of a card's preview. A SurfaceView, the player's default, ignores the rounded clip of
+     * {@link #roundPreview}; with the look on it plays on a TextureView, which follows it.
+     */
+    public static com.liskovsoft.smartyoutubetv2.tv.ui.widgets.embedplayer.EmbedPlayerView previewPlayer(Context context) {
+        if (!isOn(context)) {
+            return new com.liskovsoft.smartyoutubetv2.tv.ui.widgets.embedplayer.EmbedPlayerView(context);
+        }
+        return (com.liskovsoft.smartyoutubetv2.tv.ui.widgets.embedplayer.EmbedPlayerView)
+                android.view.LayoutInflater.from(context).inflate(R.layout.tvhome_preview_player, null, false);
+    }
+
+    /**
      * The focus of a card as on the launcher's shelf (Tile): a ring of light outside the picture, the light the
      * picture throws on the glass, the shadow it casts, a shade on every picture without the focus. The picture keeps
      * its size: Leanback's zoom is off ({@link #styleRows}). Ring and glow lie outside the card, so nothing clips it.

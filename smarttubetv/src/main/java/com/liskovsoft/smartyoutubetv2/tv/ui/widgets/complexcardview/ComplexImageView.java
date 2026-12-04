@@ -61,6 +61,7 @@ public class ComplexImageView extends RelativeLayout {
         mProgressContainer = findViewById(R.id.clip_info);
         mPreviewContainer = findViewById(R.id.preview_container);
         TvHomeLook.badge(mBadgeText, mProgressContainer, mProgressBar);
+        TvHomeLook.roundPreview(mPreviewContainer); // TV Home
     }
 
     /**
@@ -183,7 +184,7 @@ public class ComplexImageView extends RelativeLayout {
         }
 
         if (mPreviewPlayer == null) {
-            mPreviewPlayer = new EmbedPlayerView(getContext());
+            mPreviewPlayer = TvHomeLook.previewPlayer(getContext()); // TV Home
             mPreviewPlayer.setQuality(Math.min(mPreviewWidth, mPreviewHeight) < 300 ? EmbedPlayerView.QUALITY_LOW : EmbedPlayerView.QUALITY_NORMAL);
             mPreviewPlayer.setUseController(false);
             mPreviewPlayer.setMute(mMute);
