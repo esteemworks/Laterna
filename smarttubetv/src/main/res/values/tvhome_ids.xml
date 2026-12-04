@@ -17,6 +17,7 @@
     <item name="tvhome_notifications_orb" type="id" />
     <item name="tvhome_top_right" type="id" />
     <item name="tvhome_title_bar" type="id" />
+    <item name="tvhome_link_code" type="id" />
     <item name="tvhome_settings_orb" type="id" />
     <item name="tvhome_search_disc" type="id" />
     <item name="tvhome_account_row" type="id" />

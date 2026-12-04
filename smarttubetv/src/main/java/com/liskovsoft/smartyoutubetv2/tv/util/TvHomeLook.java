@@ -1688,10 +1688,13 @@ public final class TvHomeLook {
         date.setTextSize(TypedValue.COMPLEX_UNIT_PX, 0);
 
         View time = (View) clock.getParent();
-        // The time between two fine lines: 16 from the bell's plate to the first, 22 on either side of the digits, the
-        // gear's plate 8 after the second.
+        // The time between two fine lines, 16 from the tiles on either side as between two tiles, 22 to the digits.
         time.setBackground(new Dividers(context));
         time.setPadding(TvHomeGlass.pxi(context, 22), 0, TvHomeGlass.pxi(context, 22), 0);
+        time.setMinimumHeight(TvHomeGlass.pxi(context, BAR_TILE));
+        if (time instanceof LinearLayout) {
+            ((LinearLayout) time).setGravity(Gravity.CENTER); // the digits in the middle of the bar
+        }
 
         ViewGroup orbs = (ViewGroup) account.getParent();
         ViewGroup logo = (ViewGroup) time.getParent();
@@ -1707,12 +1710,14 @@ public final class TvHomeLook {
         gear.setId(R.id.tvhome_settings_orb);
         gear.setOrbIcon(ContextCompat.getDrawable(context, R.drawable.icon_settings));
         gear.setNextFocusLeftId(R.id.tvhome_notifications_orb);
+        // The end of the bar: right goes nowhere, neither round to the search nor to a card behind.
+        gear.setOnKeyListener((v, key, event) -> key == android.view.KeyEvent.KEYCODE_DPAD_RIGHT);
         gear.setOnOrbClickedListener(v -> com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.LaternaSettingsPresenter
                 .instance(v.getContext()).showAll());
         LinearLayout.LayoutParams gearParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         gearParams.gravity = Gravity.CENTER_VERTICAL;
-        gearParams.setMarginStart(TvHomeGlass.pxi(context, 8));
+        gearParams.setMarginStart(TvHomeGlass.pxi(context, BAR_GAP));
         logo.addView(gear, gearParams);
         // Leanback's title text and badge have no place here.
         for (int i = 0; i < logo.getChildCount(); i++) {
@@ -1721,9 +1726,7 @@ public final class TvHomeLook {
                 child.setVisibility(View.GONE);
             }
         }
-        // The bar 88 high: the plate of 72 and 8 around it.
-        int inner = TvHomeGlass.pxi(context, 8);
-        logo.setPadding(inner, inner, inner, inner);
+        logo.setPadding(0, 0, 0, 0);
         logo.setBackground(null);
         // The pill 40 px from the top and the right edge, where the glass ends; the title starts where the glass starts.
         title.setPaddingRelative(0, TvHomeGlass.pxi(context, 40), TvHomeGlass.pxi(context, 40), 0);
@@ -1739,7 +1742,6 @@ public final class TvHomeLook {
         host.removeView(logo);
         FrameLayout searchDisc = new FrameLayout(context);
         searchDisc.setId(R.id.tvhome_search_disc);
-        searchDisc.setPadding(inner, inner, inner, inner);
         searchDisc.setClipChildren(false);
         // The search alone in its disc, as the bell; SmartTube's rarely shown buttons (language, back to the video)
         // keep their row in front of it.
@@ -1760,29 +1762,37 @@ public final class TvHomeLook {
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setClipChildren(false);
         bar.setClipToPadding(false);
-        // A fixed place as the bell's (72 + 2 * 8): SmartTube hides and shows the search now and then, and a place
-        // that wrapped it kept the size of the hidden one.
-        int discSize = TvHomeGlass.pxi(context, 88);
-        bar.addView(searchDisc, new LinearLayout.LayoutParams(discSize, discSize));
-        bar.addView(notificationsOrb(context), new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        bar.addView(logo, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        // As the rail on the left: 100 high as the rail is wide, the tiles of 72 with 14 around them, 16 between them,
+        // the same corner of 32.
+        int around = TvHomeGlass.pxi(context, BAR_PAD);
+        bar.setPadding(around, around, around, around);
+        // A fixed place for the search: SmartTube hides and shows it now and then, and a place that wrapped it kept
+        // the size of the hidden one.
+        int tile = TvHomeGlass.pxi(context, BAR_TILE);
+        bar.addView(searchDisc, new LinearLayout.LayoutParams(tile, tile));
+        LinearLayout.LayoutParams bellParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        bellParams.setMarginStart(TvHomeGlass.pxi(context, BAR_GAP));
+        bar.addView(notificationsOrb(context), bellParams);
+        LinearLayout.LayoutParams timeParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        timeParams.setMarginStart(TvHomeGlass.pxi(context, BAR_GAP));
+        bar.addView(logo, timeParams);
         topRight.addView(bar, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        floatingGlass(bar, 44);
+        floatingGlass(bar, BAR_RADIUS);
         host.addView(topRight, Math.max(0, pillAt), new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END));
         if (searchOrb instanceof SearchOrbView) {
             searchOrb.setNextFocusRightId(R.id.tvhome_notifications_orb);
-            glassOrb((SearchOrbView) searchOrb, 0x00000000);
+            barOrb((SearchOrbView) searchOrb);
         }
         for (int i = 0; i < orbs.getChildCount(); i++) {
             if (orbs.getChildAt(i) instanceof SearchOrbView) {
-                glassOrb((SearchOrbView) orbs.getChildAt(i), 0x00000000);
+                barOrb((SearchOrbView) orbs.getChildAt(i));
             }
         }
-        glassOrb(gear, 0x00000000);
+        barOrb(gear);
         // The account without a picture on a disc of clear glass, not in the accent: the red tile marks the section
         // shown, and the two must not be taken for each other.
         glassOrb(account, 0x2EFFFFFF, 56, 13);
@@ -1805,11 +1815,9 @@ public final class TvHomeLook {
         title.addView(section, sectionParams);
     }
 
-    /** The bell in the bar: the symbol in a clear orb that takes the launcher's focus. */
+    /** The bell in the bar: the symbol on a clear tile that takes the rail's focus. */
     private static View notificationsOrb(Context context) {
         FrameLayout disc = new FrameLayout(context);
-        int inner = TvHomeGlass.pxi(context, 8);
-        disc.setPadding(inner, inner, inner, inner);
         disc.setClipChildren(false);
         SearchOrbView bell = new SearchOrbView(context);
         bell.setId(R.id.tvhome_notifications_orb);
@@ -1819,11 +1827,11 @@ public final class TvHomeLook {
         bell.setOnOrbClickedListener(v -> openNotifications(v.getContext()));
         disc.addView(bell, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
-        glassOrb(bell, 0x00000000);
+        barOrb(bell);
         return disc;
     }
 
-    /** Two fine lines left and right of the time, 52 of the bar's 88 high, as in the launcher's bar. */
+    /** Two fine lines left and right of the time, 60 of the bar's 100 high. */
     private static final class Dividers extends android.graphics.drawable.Drawable {
         private final android.graphics.Paint mPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         private final float mLine;
@@ -1832,7 +1840,7 @@ public final class TvHomeLook {
         Dividers(Context context) {
             mPaint.setColor(0x24FFFFFF);
             mLine = Math.max(1f, TvHomeGlass.px(context, 1.5f));
-            mHeight = TvHomeGlass.px(context, 52);
+            mHeight = TvHomeGlass.px(context, 60);
         }
 
         @Override
@@ -1881,11 +1889,29 @@ public final class TvHomeLook {
      * the account), and on focus the lit plate with an edge of light, faded in. No zoom, no raised shadow.
      */
     public static void glassOrb(SearchOrbView orb, int base) {
-        glassOrb(orb, base, 72, 20);
+        glassOrb(orb, base, 72, 20, ROUND);
     }
 
-    /** [sizePx] the disc, [padPx] the room around the symbol, both in design px. */
     public static void glassOrb(SearchOrbView orb, int base, int sizePx, int padPx) {
+        glassOrb(orb, base, sizePx, padPx, ROUND);
+    }
+
+    /** The bar at the top right as the rail: 100 high, the tiles of 72 with 14 around and 16 between, corner 32. */
+    private static final int BAR_TILE = 72;
+    private static final int BAR_PAD = 14;
+    private static final int BAR_GAP = 16;
+    private static final int BAR_RADIUS = 32;
+    /** A tile in the bar takes the rail's corner of 16; a corner this big makes a disc. */
+    private static final int TILE_CORNER = 16;
+    private static final int ROUND = 999;
+
+    /** A point of the bar at the top right: a clear tile with the rail's corner, its symbol at 32. */
+    private static void barOrb(SearchOrbView orb) {
+        glassOrb(orb, 0x00000000, BAR_TILE, 20, TILE_CORNER);
+    }
+
+    /** [sizePx] the disc, [padPx] the room around the symbol, [cornerPx] its corner, all in design px. */
+    public static void glassOrb(SearchOrbView orb, int base, int sizePx, int padPx, int cornerPx) {
         Context context = orb.getContext();
         View disc = orb.findViewById(R.id.search_orb);
         if (disc == null) {
@@ -1911,9 +1937,15 @@ public final class TvHomeLook {
         disc.setElevation(0);
         disc.setTranslationZ(0);
         android.graphics.drawable.GradientDrawable plain = new android.graphics.drawable.GradientDrawable();
-        plain.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        boolean round = cornerPx >= ROUND;
+        if (round) {
+            plain.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        } else {
+            plain.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+            plain.setCornerRadius(TvHomeGlass.px(context, cornerPx));
+        }
         plain.setColor(base);
-        TvHomeGlass.FocusPlate plate = new TvHomeGlass.FocusPlate(context, 999).strong();
+        TvHomeGlass.FocusPlate plate = new TvHomeGlass.FocusPlate(context, round ? 999 : TvHomeGlass.px(context, cornerPx)).strong();
         // An orb that holds the focus already (the search at the start) shows its plate at once.
         plate.setAlpha(orb.hasFocus() ? 255 : 0);
         if (VERSION.SDK_INT >= 26) {
@@ -1974,7 +2006,7 @@ public final class TvHomeLook {
             View inner = searchOrb.findViewById(R.id.search_orb);
             if (inner != null && inner.getLayoutParams() != null
                     && inner.getLayoutParams().width != TvHomeGlass.pxi(searchOrb.getContext(), 72)) {
-                glassOrb((SearchOrbView) searchOrb, 0x00000000);
+                barOrb((SearchOrbView) searchOrb);
             } else if (inner != null && inner.getLayoutParams() != null && inner.getWidth() > 0
                     && inner.getWidth() != inner.getLayoutParams().width) {
                 // The orb keeps a request for layout that never reached its disc (SmartTube shows and hides it while
@@ -2275,11 +2307,93 @@ public final class TvHomeLook {
         if (text == null || !isOn(text.getContext())) {
             return;
         }
+        textFace(text);
+        linkCode(text);
+    }
+
+    private static void textFace(TextView text) {
         Context context = text.getContext();
         text.setTypeface(TvHomeGlass.text(context, 400, 26));
         text.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 26));
         text.setLineSpacing(TvHomeGlass.px(context, 4), 1f);
         text.setTextColor(ContextCompat.getColor(context, R.color.tvhome_text));
+    }
+
+    /**
+     * A link in a long text gets a code to scan: not every TV can open a link, every phone can read the code. The
+     * paragraph with the link moves into a row of its own below the text, wrapping on the left, the code on its
+     * right. Made on the TV, no service asked.
+     */
+    private static void linkCode(TextView text) {
+        CharSequence body = text.getText();
+        java.util.regex.Matcher link = body != null ? android.util.Patterns.WEB_URL.matcher(body) : null;
+        if (link == null || !link.find() || !(text.getParent() instanceof LinearLayout)) {
+            return;
+        }
+        LinearLayout sheet = (LinearLayout) text.getParent();
+        if (sheet.findViewById(R.id.tvhome_link_code) != null) {
+            return;
+        }
+        String url = link.group();
+        if (!url.startsWith("http")) {
+            url = "https://" + url;
+        }
+        String plain = body.toString();
+        int from = plain.lastIndexOf("\n\n", link.start());
+        from = from < 0 ? 0 : from + 2;
+        int to = plain.indexOf("\n\n", link.end());
+        to = to < 0 ? plain.length() : to;
+        CharSequence paragraph = body.subSequence(from, to);
+        CharSequence rest = new android.text.SpannableStringBuilder(body.subSequence(0, Math.max(0, from - 2)))
+                .append(to < plain.length() ? body.subSequence(to, plain.length()) : "");
+        Context context = text.getContext();
+        // Dark modules on white with a quiet zone of two, whole pixels per module so the edges stay sharp.
+        io.nayuki.qrcodegen.QrCode code = io.nayuki.qrcodegen.QrCode.encodeText(url, io.nayuki.qrcodegen.QrCode.Ecc.MEDIUM);
+        int quiet = 2;
+        int modules = code.size + 2 * quiet;
+        int scale = Math.max(1, TvHomeGlass.pxi(context, 140) / modules);
+        android.graphics.Bitmap picture = android.graphics.Bitmap.createBitmap(modules * scale, modules * scale,
+                android.graphics.Bitmap.Config.ARGB_8888);
+        picture.eraseColor(0xFFFFFFFF);
+        Canvas canvas = new Canvas(picture);
+        android.graphics.Paint dark = new android.graphics.Paint();
+        dark.setColor(0xFF1A1018);
+        for (int y = 0; y < code.size; y++) {
+            for (int x = 0; x < code.size; x++) {
+                if (code.getModule(x, y)) {
+                    canvas.drawRect((x + quiet) * scale, (y + quiet) * scale, (x + quiet + 1) * scale, (y + quiet + 1) * scale, dark);
+                }
+            }
+        }
+        androidx.core.graphics.drawable.RoundedBitmapDrawable drawable =
+                androidx.core.graphics.drawable.RoundedBitmapDrawableFactory.create(context.getResources(), picture);
+        drawable.setCornerRadius(TvHomeGlass.px(context, 12));
+        drawable.setFilterBitmap(false);
+        drawable.setAntiAlias(true);
+
+        // The row: the paragraph on the left in the text's face, wrapping beside the code; the code as far right as
+        // the sheet's text goes, both from the same top.
+        LinearLayout row = new LinearLayout(context);
+        row.setId(R.id.tvhome_link_code);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setPaddingRelative(text.getPaddingStart(), 0, dp(context, 20) + TvHomeGlass.pxi(context, 40), text.getPaddingBottom());
+        TextView words = new TextView(context);
+        textFace(words);
+        words.setText(paragraph);
+        words.setLinkTextColor(text.getLinkTextColors());
+        row.addView(words, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        ImageView qr = new ImageView(context);
+        qr.setImageDrawable(drawable);
+        qr.setContentDescription(url);
+        LinearLayout.LayoutParams qrParams = new LinearLayout.LayoutParams(picture.getWidth(), picture.getHeight());
+        qrParams.setMarginStart(TvHomeGlass.pxi(context, 32));
+        qrParams.topMargin = TvHomeGlass.pxi(context, 4);
+        row.addView(qr, qrParams);
+        text.setText(rest);
+        // The paragraph's blank line before it becomes the text's own room below.
+        text.setPadding(text.getPaddingLeft(), text.getPaddingTop(), text.getPaddingRight(), TvHomeGlass.pxi(context, 26));
+        sheet.addView(row, sheet.indexOfChild(text) + 1, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
     /**

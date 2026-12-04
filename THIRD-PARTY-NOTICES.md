@@ -29,6 +29,7 @@ Read from the release build's dependencies (`stlaternaReleaseRuntimeClasspath`) 
 | nanojson | MIT or Apache 2.0 |
 | dnsjava | BSD 2-Clause |
 | Brotli decoder, SLF4J API, Checker Framework qualifiers | MIT |
+| QR Code generator library 1.8.0 by Project Nayuki | MIT |
 | ASM 5 | BSD 3-Clause |
 | Reactive Streams | CC0 |
 | J2V8 6.2.1 | Eclipse Public License 1.0. Unmodified; its source is at [eclipsesource/J2V8](https://github.com/eclipsesource/J2V8) |
