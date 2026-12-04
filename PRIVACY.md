@@ -1,42 +1,36 @@
-# Privacy Policy for SmartTube (F-Droid Build)
+# Privacy
 
-**Last Updated:** March 21, 2026
+Laterna has no server of its own, no telemetry, no crash reporting and no ads of its own. It keeps everything it
+stores on the TV. It talks to YouTube to show what you watch, and to the services below.
 
-This Privacy Policy applies specifically to the **F-Droid flavor** of SmartTube (Package ID: `app.smarttube.fdroid`). This version is specifically hardened for user privacy and compliance with F-Droid’s inclusion policy.
+## Connections
 
-## 1. Scope of this Policy
-This document covers the **F-Droid build** only. Other versions or "flavors" of the application (e.g., Stable, Beta) may contain additional features such as self-update mechanisms or crash reporting that are removed in this specific F-Droid release.
+| Host | When | What it is for |
+| --- | --- | --- |
+| `youtube.com`, `youtubei.googleapis.com`, `googleapis.com`, `ggpht.com`, `suggestqueries-clients6.youtube.com` | Always while you browse and watch | Videos, pictures, search suggestions. Google receives what any YouTube app sends: your address, the device and what you open |
+| `oauth2.googleapis.com`, `youtube.com/activate` | Only if you sign in | Signing in with a one-time code. The token stays on the TV |
+| `github.com/yuliskov/SmartTube` | When the app needs it, usually once per start | A file of settings (`constants.json`) that SmartTube publishes for its clients. Only the request itself is sent, nothing about you |
+| `sponsor.ajay.app` (SponsorBlock) | On by default, switchable under Settings | Segments to skip, looked up by the video's id only |
+| `returnyoutubedislikeapi.com` | When the player shows a video's details | The dislike count, looked up by the video's id |
+| `dearrow-thumb.ajay.app`, `sponsor.ajay.app` (DeArrow) | Only if you turn DeArrow on | Titles and thumbnails written by the community |
+| Google Drive | Only if you start a backup to Drive | Your Laterna settings, in your own Drive |
+| `dns.google`, `dns.cloudflare.com`, `doh.cleanbrowsing.org` | Only if you choose DNS over HTTPS | Name lookups |
+| `github.com/yuliskov/SmartTubeNext` | Only if you choose the voice search bridge under About | Downloading the bridge app |
+| `flagcdn.com` | Where a country flag is shown | The flag picture |
 
-## 2. Data Collection and Processing
-* **No Backend:** The F-Droid build of SmartTube operates entirely as a client-side application. It does not communicate with any developer-controlled servers.
-* **No Telemetry or Analytics:** This version contains no tracking code, telemetry, or analytics frameworks (e.g., no Firebase, no Crashlytics). We do not monitor how you use the app.
-* **No Update Tracking:** The self-update mechanism is disabled in this flavor. Updates are handled exclusively through the F-Droid client.
+Casting from a phone uses YouTube's own pairing service, the same as the official app. Voice search uses the speech
+recognition of the TV's system, under its own privacy terms.
 
-## 3. Third-Party Services (YouTube/Google)
-* **Authentication:** When you sign in, the application uses the official Google OAuth 2.0 flow. This is a secure method that allows you to authorize the app without sharing your password with the developer.
-* **Local Storage:** Authentication tokens are stored exclusively on your device's secure local storage. They are never transmitted to, or stored by, the developer.
-* **Data Flow:** Video data and account information are fetched directly from YouTube/Google servers to your device.
+## What stays on the TV
 
-## 4. Community-Driven Services & Third-Party APIs
-To provide core functionality and enhanced features, the application communicates with the following community-driven services:
-* **SponsorBlock:** The app sends the ID of the video being viewed to the SponsorBlock API to retrieve crowd-sourced skip segments.
-* **DeArrow:** The app sends the ID of the video being viewed to the DeArrow API to retrieve crowd-sourced titles.
-* **Return YouTube Dislike (RYD):** The app sends the Video ID to the RYD API to retrieve estimated dislike counts.
-* **Anonymous Metadata Requests:** These requests are "read-only" and do not include personal identifiers, Google account tokens, or user-specific profile data. 
-* **General API Communication:** The application may communicate with other third-party infrastructure (such as official YouTube/Google endpoints) solely to fetch media content and metadata required for the application to function. These functional requests do not involve the collection or storage of personal user data by the developer.
+Settings, the sign-in token, search history and the place in each video, in the app's private storage. Uninstalling
+Laterna deletes them. A backup goes only where you send it (a file on the device or your Google Drive).
 
-## 5. Automated Decision-Making and Profiling
-In accordance with **GDPR Article 15**, we confirm for this build:
-* **No Profiling:** We do not track user behavior to build profiles.
-* **No Automated Decisions:** The app does not use algorithms or AI to make decisions about users or to manipulate content ranking. Content is served as-is from the YouTube API.
+## AI
 
-## 6. External Links & Donations
-The application contains static links and addresses for project documentation (GitHub) and donations (e.g., PayPal, Patreon, Bitcoin, Ethereum, and other cryptocurrencies).
-* **Manual Action Only:** These links do not trigger automatically. No data is transmitted until the user manually clicks a link or copies an address.
-* **Third-Party Policies:** Once you leave the application to a donation platform or use a third-party wallet, your data is governed by the privacy policy of those respective services.
+Laterna's changes were written with Claude (Anthropic) under the author's direction. The app itself contains no AI
+and sends nothing to an AI service.
 
-## 7. Your Rights (GDPR / CCPA)
-Because this specific build flavor does not store or transmit personal data to the developer, we hold no identifiable records (names, emails, IPs) associated with your identity. Therefore, we have no data to provide or delete upon request.
+## Contact
 
-## 8. Contact
-For technical inquiries regarding the privacy architecture of the F-Droid build, please open an issue on the official GitHub repository.
+Questions about privacy: open an issue in this repository, or report privately as in [SECURITY.md](SECURITY.md).

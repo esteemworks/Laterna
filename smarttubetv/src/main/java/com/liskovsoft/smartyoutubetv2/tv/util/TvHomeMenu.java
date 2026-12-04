@@ -52,7 +52,7 @@ public final class TvHomeMenu {
     /** The gap that sets Home and Settings apart, a fine line in its middle. */
     private static final int GAP = 16;
     private static final int PAD = 14;
-    /** Between the account and Home: more than between two sections (Leon). */
+    /** Between the account and Home: more than between two sections. */
     private static final int ACCOUNT_GAP = 32;
     private static final PathInterpolator CURVE = new PathInterpolator(0.4f, 0f, 0.2f, 1f);
 
@@ -226,7 +226,7 @@ public final class TvHomeMenu {
         params.height = ViewGroup.LayoutParams.MATCH_PARENT;
         list.setLayoutParams(params);
         int side = px(c, (CLOSED - TILE) / 2);
-        // Room at the top for the account and a gap below it (Leon: a real gap, no line).
+        // Room at the top for the account and a gap below it (a real gap, no line).
         list.setPadding(side, px(c, PAD + TILE + ACCOUNT_GAP), side, px(c, PAD));
         list.setClipToPadding(false);
         list.setClipChildren(false);

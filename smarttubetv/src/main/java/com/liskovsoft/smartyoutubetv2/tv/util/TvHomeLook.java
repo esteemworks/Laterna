@@ -1680,7 +1680,7 @@ public final class TvHomeLook {
         View time = (View) clock.getParent();
         time.setBackground(null);
         // 32 from the pill's edge (its 8 and 24); to the gear 16 before its plate, so the lit plate never touches the
-        // time (Leon), 36 to the symbol.
+        // time, 36 to the symbol.
         time.setPadding(TvHomeGlass.pxi(context, 24), 0, TvHomeGlass.pxi(context, 16), 0);
 
         ViewGroup orbs = (ViewGroup) account.getParent();
@@ -1690,7 +1690,7 @@ public final class TvHomeLook {
         }
         FrameLayout title = (FrameLayout) orbs.getParent();
         title.removeView(orbs);
-        // The account goes to the top of the section list (Leon), the search to a disc of its own.
+        // The account goes to the top of the section list, the search to a disc of its own.
         orbs.removeView(account);
         // The pill holds the time and the gear for the settings.
         SearchOrbView gear = new SearchOrbView(context);
@@ -1716,7 +1716,7 @@ public final class TvHomeLook {
         floatingGlass(logo, 44);
         // The pill 40 px from the top and the right edge, where the glass ends; the title starts where the glass starts.
         title.setPaddingRelative(0, TvHomeGlass.pxi(context, 40), TvHomeGlass.pxi(context, 40), 0);
-        // Left of the pill, a disc of its own for the notifications (Leon): they are no section of the rail.
+        // Left of the pill, a disc of its own for the notifications: they are no section of the rail.
         LinearLayout topRight = new LinearLayout(context);
         topRight.setId(R.id.tvhome_top_right);
         topRight.setOrientation(LinearLayout.HORIZONTAL);
@@ -1768,7 +1768,7 @@ public final class TvHomeLook {
         }
         glassOrb(gear, 0x00000000);
         // The account without a picture on a disc of clear glass, not in the accent: the red tile marks the section
-        // shown, and the two must not be taken for each other (Leon).
+        // shown, and the two must not be taken for each other.
         glassOrb(account, 0x2EFFFFFF, 56, 13);
         TvHomeMenu.account(account);
 
@@ -2132,7 +2132,7 @@ public final class TvHomeLook {
     }
 
     /**
-     * The line YouTube gives below a card's title ("Channel \u2022 215k views \u2022 2 months ago") in two steps, as Leon
+     * The line YouTube gives below a card's title ("Channel \u2022 215k views \u2022 2 months ago") in two steps, as the author
      * asked: the channel on a line of its own in the accent, below it the rest in the soft color, joined by commas as
      * in the design ("Alpine Lines, 3 days ago"), without the dots between.
      */
@@ -2707,7 +2707,7 @@ public final class TvHomeLook {
 
     /** A pill or bar of glass that floats over the scene (clock, rail): wide faint shadow, no inset. */
     /**
-     * The search disc grows into the search bar before the search opens (Leon): to the left up to the glass's edge and
+     * The search disc grows into the search bar before the search opens: to the left up to the glass's edge and
      * a little higher, as wide as the field on the search screen, the symbol gliding to the field's start; the bell,
      * the pill and the title make room. Then [open] runs; the top comes back once the search screen covers it.
      */

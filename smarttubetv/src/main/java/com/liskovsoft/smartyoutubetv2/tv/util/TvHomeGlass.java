@@ -83,7 +83,7 @@ public final class TvHomeGlass {
      */
     /**
      * The focus and its light in the chosen accent (Laterna's settings). mix() takes the share of its first color: the
-     * ring's end 60 % accent, the words' tone 52 %, the glow the accent itself (Leon: it glows in the color it has).
+     * ring's end 60 % accent, the words' tone 52 %, the glow the accent itself (it glows in the color it has).
      */
     public static void accent(int color) {
         FOCUS_END = mix(color, 0xFFFFFFFF, 0.60f) | 0xFF000000;
