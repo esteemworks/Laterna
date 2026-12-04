@@ -1,0 +1,144 @@
+# Laterna's releases: a tag v<SmartTube version>.<n> (such as v32.87.1) builds the signed APKs, checks the signature and
+# publishes them with the notes from CHANGELOG.md and the update manifest laterna.json. Started by hand, it builds the
+# same APKs as a test and keeps them as run artifacts, without a release.
+name: Laterna release
+
+on:
+  push:
+    tags: [ "v*" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: laterna-release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # SHA-256 of Laterna's signing certificate (CN=EsteemWorks Laterna). A build signed with any other key fails.
+  CERT_SHA256: 026542a5379e7d654f076c8a44433ff80484947aeeb0a8581ee2b5bf82d154bc
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          submodules: recursive
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654 # v5.2.0
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: 'gradle'
+
+      - name: Version
+        id: version
+        run: |
+          base=$(grep -m1 'versionName' smarttubetv/build.gradle | awk -F'"' '{print $2}')
+          code=$(grep -m1 'versionCode' smarttubetv/build.gradle | awk '{print $2}')
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            name="${GITHUB_REF_NAME#v}"
+            n="${name##*.}"
+            if [[ "${name%.*}" != "$base" || ! "$n" =~ ^[0-9]+$ ]]; then
+              echo "::error::Tag $GITHUB_REF_NAME does not match SmartTube $base: expected v$base.<n>"
+              exit 1
+            fi
+          else
+            n=0
+            name="$base.0-test.${GITHUB_RUN_NUMBER}"
+          fi
+          # Laterna's own count on top of SmartTube's, so every Laterna release is newer than the one before it.
+          laterna_code=$(( code * 100 + n ))
+          sed -i "0,/versionName \".*\"/s//versionName \"$name\"/" smarttubetv/build.gradle
+          sed -i "0,/versionCode [0-9]*/s//versionCode $laterna_code/" smarttubetv/build.gradle
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "code=$laterna_code" >> "$GITHUB_OUTPUT"
+          echo "Laterna $name ($laterna_code), SmartTube $base"
+
+      - name: Signing
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          ALIAS: ${{ secrets.ALIAS }}
+        run: |
+          if [[ -z "$SIGNING_KEY" ]]; then echo "::error::The signing secrets are missing"; exit 1; fi
+          echo "$SIGNING_KEY" | base64 --decode > "$RUNNER_TEMP/laterna.p12"
+          {
+            echo "storeFile=$RUNNER_TEMP/laterna.p12"
+            echo "storePassword=$KEY_STORE_PASSWORD"
+            echo "keyAlias=$ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > keystore.properties
+
+      - name: Build
+        run: |
+          chmod +x gradlew
+          ./gradlew --console=plain :smarttubetv:assembleStlaternaRelease
+
+      - name: Check signature and collect
+        id: collect
+        run: |
+          rm -f keystore.properties "$RUNNER_TEMP/laterna.p12"
+          apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          name="${{ steps.version.outputs.name }}"
+          mkdir -p out
+          for abi in arm64-v8a armeabi-v7a universal; do
+            src=$(ls smarttubetv/build/outputs/apk/stlaterna/release/*_"$abi".apk)
+            dst="out/Laterna-$name-$abi.apk"
+            cp "$src" "$dst"
+            sha=$("$apksigner" verify --print-certs "$dst" | awk '/certificate SHA-256 digest/ {print $NF; exit}')
+            if [[ "$sha" != "$CERT_SHA256" ]]; then
+              echo "::error::$dst is signed with $sha, not with Laterna's key"
+              exit 1
+            fi
+          done
+          (cd out && sha256sum *.apk > SHA256SUMS.txt)
+          cat out/SHA256SUMS.txt
+
+      - name: Notes and update manifest
+        run: |
+          name="${{ steps.version.outputs.name }}"
+          # The CHANGELOG section "## <name> ..." up to the next "## ".
+          awk -v v="$name" '$0 ~ "^## " v "( |$)" {on=1; next} /^## / {on=0} on' CHANGELOG.md | sed 's/\r$//' > out/NOTES.md
+          if [[ "$GITHUB_REF_TYPE" == "tag" && ! -s out/NOTES.md ]]; then
+            echo "::error::CHANGELOG.md has no section \"## $name\""
+            exit 1
+          fi
+          base="https://github.com/${GITHUB_REPOSITORY}/releases/download/v$name"
+          python3 - "$name" "${{ steps.version.outputs.code }}" "$base" <<'EOF'
+          import json, sys
+          name, code, base = sys.argv[1], int(sys.argv[2]), sys.argv[3]
+          lines = [l[2:].strip() for l in open('out/NOTES.md', encoding='utf-8') if l.startswith('- ')]
+          manifest = {
+              "package": {
+                  "downloadUrlList_arm64-v8a": [f"{base}/Laterna-{name}-arm64-v8a.apk"],
+                  "downloadUrlList_armeabi-v7a": [f"{base}/Laterna-{name}-armeabi-v7a.apk"],
+                  "downloadUrl": f"{base}/Laterna-{name}-universal.apk",
+              },
+              name: {"versionCode": code, "changelog": lines},
+          }
+          json.dump(manifest, open('out/laterna.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
+          EOF
+          cat out/laterna.json
+
+      - name: Keep as artifacts (test run)
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: Laterna-${{ steps.version.outputs.name }}
+          path: out/
+          retention-days: 7
+
+      - name: Publish release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          name="${{ steps.version.outputs.name }}"
+          gh release create "v$name" --title "Laterna $name" --notes-file out/NOTES.md \
+            out/Laterna-*.apk out/SHA256SUMS.txt out/laterna.json

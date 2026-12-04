@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Telegram group (international)
-    url: http://t.me/SmartTubeEN
-    about: "The international group is in **English only**. But don't worry if your English is not perfect, we have a friendly international community."
-  - name: Telegram group (RU/UA)
-    url: http://t.me/SmartTubeUA
-    about: "Group for Russian and Ukrainian speakers."
+  - name: A problem in SmartTube itself
+    url: https://github.com/yuliskov/SmartTube/issues
+    about: "Playback, sign-in, SponsorBlock and everything that also happens in SmartTube: please check there first."
+  - name: Report a security issue privately
+    url: https://github.com/esteemworks/Laterna/security/advisories/new
+    about: "See SECURITY.md."

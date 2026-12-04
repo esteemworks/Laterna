@@ -32,6 +32,20 @@ adb install -r SmartTube_laterna_<version>_arm64-v8a.apk
 
 Take `armeabi-v7a` for older 32-bit devices. Laterna installs next to SmartTube; both can stay on the device.
 
+Every release is signed with Laterna's own key. Its certificate's SHA-256 is
+
+```
+02:65:42:A5:37:9E:7D:65:4F:07:6C:8A:44:43:3F:F8:04:84:94:7A:EE:B0:A8:58:1E:E2:B5:BF:82:D1:54:BC
+```
+
+Check it with `apksigner verify --print-certs <apk>`, and the files against `SHA256SUMS.txt` of the release.
+
+## Versions
+
+A Laterna version is SmartTube's version with Laterna's own count behind it: `32.87.1` is the first Laterna release
+built on SmartTube 32.87. A tag `v<version>` builds, signs and publishes the release on GitHub
+(`.github/workflows/laterna-release.yml`), with the notes from the matching section of [CHANGELOG.md](CHANGELOG.md).
+
 ## Privacy
 
 No account of ours, no telemetry, no crash reports, no ads of our own. Laterna talks to YouTube to show what you
@@ -81,3 +95,4 @@ TV.
 
 MIT, as SmartTube. See [LICENSE](LICENSE). Bricolage Grotesque is under the SIL Open Font License 1.1
 (`smarttubetv/src/main/assets/licenses`).
+Every other library and its license is listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

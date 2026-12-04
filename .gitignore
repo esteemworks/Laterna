@@ -71,3 +71,8 @@ tmp/
 fabric.properties
 *BAK.java
 hs_err_pid*.log
+
+# Laterna: release signing stays outside the repository
+keystore.properties
+*.jks
+*.p12
