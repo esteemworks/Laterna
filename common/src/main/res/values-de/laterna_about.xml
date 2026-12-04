@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="laterna_about_text">Laterna baut auf SmartTube auf, der quelloffenen App von yuliskov, und ist eine abgeleitete Fassung von Leon Tüpker. SmartTube ist freie Software unter der MIT-Lizenz.</string>
+    <string name="laterna_about_version">Version %s</string>
+    <string name="laterna_about_project">Ein Projekt von</string>
+    <string name="laterna_about_sources">Quellcode von SmartTube</string>
+    <string name="laterna_about_donate">SmartTube unterstützen</string>
+</resources>

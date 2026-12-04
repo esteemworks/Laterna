@@ -119,6 +119,7 @@ public class AppDialogFragment extends LeanbackSettingsFragment implements AppDi
         fragment.setCategories(categories);
         fragment.setTitle(title);
         fragment.enableTransparent(mIsTransparent);
+        fragment.mTvHomeAbout = mId == com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.AboutSettingsPresenter.LATERNA_ABOUT_ID; // TV Home
         return fragment;
     }
 
@@ -301,6 +302,7 @@ public class AppDialogFragment extends LeanbackSettingsFragment implements AppDi
         private AppPreferenceManager mManager;
         private CharSequence mTitle;
         private boolean mIsTransparent;
+        boolean mTvHomeAbout; // TV Home: Laterna's About page gets its head
 
         @Override
         public void onCreatePreferences(Bundle bundle, String s) {
@@ -325,6 +327,9 @@ public class AppDialogFragment extends LeanbackSettingsFragment implements AppDi
                 ViewUtil.enableTransparentDialog(getActivity(), view);
             } else {
                 com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook.preferencePanel(view);
+                if (mTvHomeAbout) {
+                    com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook.aboutHead(view);
+                }
                 if (getParentFragment() != null) {
                     com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook.preferenceContainer(getParentFragment().getView());
                 }

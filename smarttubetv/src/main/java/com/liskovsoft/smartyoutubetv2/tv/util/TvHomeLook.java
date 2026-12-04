@@ -1238,6 +1238,107 @@ public final class TvHomeLook {
     }
 
     /**
+     * Laterna's About page: its head between the title and the list. The app's symbol, name and version, the line that
+     * it is built on SmartTube and whose derivative it is, and the family it belongs to with EsteemWorks' wordmark.
+     */
+    public static void aboutHead(@Nullable View view) {
+        View frame = view != null ? view.findViewById(R.id.main_frame) : null;
+        if (!(frame instanceof LinearLayout) || frame.findViewById(R.id.tvhome_about_head) != null) {
+            return;
+        }
+        Context c = frame.getContext();
+        LinearLayout head = new LinearLayout(c);
+        head.setId(R.id.tvhome_about_head);
+        head.setOrientation(LinearLayout.VERTICAL);
+        head.setPaddingRelative(TvHomeGlass.pxi(c, 40), 0, TvHomeGlass.pxi(c, 40), TvHomeGlass.pxi(c, 32));
+
+        LinearLayout app = new LinearLayout(c);
+        app.setOrientation(LinearLayout.HORIZONTAL);
+        app.setGravity(Gravity.CENTER_VERTICAL);
+        android.widget.ImageView icon = new android.widget.ImageView(c);
+        String version = "";
+        try {
+            icon.setImageDrawable(c.getPackageManager().getApplicationIcon(c.getPackageName()));
+            version = c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName;
+        } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+            // Our own package: always there.
+        }
+        float iconRadius = TvHomeGlass.px(c, 24);
+        icon.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View v, android.graphics.Outline outline) {
+                outline.setRoundRect(0, 0, v.getWidth(), v.getHeight(), iconRadius);
+            }
+        });
+        icon.setClipToOutline(true);
+        icon.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+        app.addView(icon, new LinearLayout.LayoutParams(TvHomeGlass.pxi(c, 96), TvHomeGlass.pxi(c, 96)));
+        LinearLayout names = new LinearLayout(c);
+        names.setOrientation(LinearLayout.VERTICAL);
+        TextView name = new TextView(c);
+        name.setText(c.getApplicationInfo().loadLabel(c.getPackageManager()));
+        name.setTypeface(TvHomeGlass.display(c, 800, 100));
+        name.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(c, 44));
+        name.setLetterSpacing(-0.02f);
+        name.setIncludeFontPadding(false);
+        name.setTextColor(ContextCompat.getColor(c, R.color.tvhome_text));
+        names.addView(name);
+        TextView number = new TextView(c);
+        number.setText(c.getString(R.string.laterna_about_version, version));
+        number.setTypeface(TvHomeGlass.text(c, 500, 24));
+        number.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(c, 24));
+        number.setTextColor(ContextCompat.getColor(c, R.color.tvhome_text_soft));
+        number.setIncludeFontPadding(false);
+        LinearLayout.LayoutParams numberParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        numberParams.topMargin = TvHomeGlass.pxi(c, 10);
+        names.addView(number, numberParams);
+        LinearLayout.LayoutParams namesParams = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        namesParams.setMarginStart(TvHomeGlass.pxi(c, 24));
+        app.addView(names, namesParams);
+        head.addView(app);
+
+        TextView text = new TextView(c);
+        text.setText(R.string.laterna_about_text);
+        text.setTypeface(TvHomeGlass.text(c, 500, 26));
+        text.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(c, 26));
+        text.setTextColor(0xE6FFFFFF);
+        text.setLineSpacing(TvHomeGlass.px(c, 8), 1f);
+        LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        textParams.topMargin = TvHomeGlass.pxi(c, 28);
+        head.addView(text, textParams);
+
+        int wordmark = c.getResources().getIdentifier("esteemworks_wordmark", "drawable", c.getPackageName());
+        if (wordmark != 0) {
+            LinearLayout family = new LinearLayout(c);
+            family.setOrientation(LinearLayout.HORIZONTAL);
+            family.setGravity(Gravity.CENTER_VERTICAL);
+            TextView by = new TextView(c);
+            by.setText(R.string.laterna_about_project);
+            by.setTypeface(TvHomeGlass.text(c, 500, 24));
+            by.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(c, 24));
+            by.setTextColor(ContextCompat.getColor(c, R.color.tvhome_text_soft));
+            by.setIncludeFontPadding(false);
+            family.addView(by);
+            android.widget.ImageView mark = new android.widget.ImageView(c);
+            mark.setImageResource(wordmark);
+            mark.setAdjustViewBounds(true);
+            mark.setContentDescription("EsteemWorks");
+            LinearLayout.LayoutParams markParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, TvHomeGlass.pxi(c, 40));
+            markParams.setMarginStart(TvHomeGlass.pxi(c, 16));
+            family.addView(mark, markParams);
+            LinearLayout.LayoutParams familyParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            familyParams.topMargin = TvHomeGlass.pxi(c, 28);
+            head.addView(family, familyParams);
+        }
+        ((LinearLayout) frame).addView(head, 1, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    }
+
+    /**
      * A row of a menu or settings sheet as on the launcher: the lit plate with its edge of light fades in with the
      * focus, the name in the text cut, a second line soft below it.
      */

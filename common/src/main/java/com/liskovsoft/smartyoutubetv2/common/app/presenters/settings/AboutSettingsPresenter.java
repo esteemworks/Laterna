@@ -23,6 +23,8 @@ import java.util.Map;
 import java.util.Map.Entry;
 
 public class AboutSettingsPresenter extends BasePresenter<Void> {
+    /** The dialog id of Laterna's About page: the TV look adds its head (name, attribution, EsteemWorks) to it. */
+    public static final int LATERNA_ABOUT_ID = 0x1A7E;
     private final AppUpdateChecker mUpdateChecker;
 
     public AboutSettingsPresenter(Context context) {
@@ -36,6 +38,11 @@ public class AboutSettingsPresenter extends BasePresenter<Void> {
     }
 
     public void show() {
+        if (getContext().getResources().getBoolean(R.bool.laterna)) {
+            showLaterna();
+            return;
+        }
+
         String mainTitle = String.format("%s %s",
                 getContext().getString(R.string.app_name),
                 AppInfoHelpers.getAppVersionName(getContext()));
@@ -61,6 +68,33 @@ public class AboutSettingsPresenter extends BasePresenter<Void> {
         }
 
         settingsPresenter.showDialog(mainTitle);
+    }
+
+    /**
+     * Laterna: no update check (its builds have no update channel) and no links that lead to SmartTube's own releases
+     * or feedback; the head names SmartTube and its author, the source code stays one press away.
+     */
+    private void showLaterna() {
+        AppDialogPresenter settingsPresenter = AppDialogPresenter.instance(getContext());
+        settingsPresenter.setId(LATERNA_ABOUT_ID);
+
+        appendUpdateChangelogButton(settingsPresenter);
+
+        settingsPresenter.appendSingleButton(UiOptionItem.from(getContext().getString(R.string.laterna_about_sources),
+                option -> Utils.openLink(getContext(), Utils.toQrCodeLink(getContext().getString(R.string.sources_url)))));
+
+        appendInstallBridge(settingsPresenter);
+
+        List<OptionItem> donateOptions = new ArrayList<>();
+        for (Entry<String, String> entry : Helpers.getMap(getContext(), R.array.donations).entrySet()) {
+            donateOptions.add(UiOptionItem.from(entry.getKey(),
+                    option -> Utils.openLink(getContext(), Utils.toQrCodeLink(entry.getValue()))));
+        }
+        if (!donateOptions.isEmpty()) {
+            settingsPresenter.appendStringsCategory(getContext().getString(R.string.laterna_about_donate), donateOptions);
+        }
+
+        settingsPresenter.showDialog(getContext().getString(R.string.settings_about));
     }
 
     private void appendAutoUpdateSwitch(AppDialogPresenter settingsPresenter) {

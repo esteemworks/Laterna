@@ -27,6 +27,7 @@
     <item name="tvhome_active" type="id" />
     <item name="tvhome_player_bar" type="id" />
     <item name="tvhome_sheet_rows" type="id" />
+    <item name="tvhome_about_head" type="id" />
     <item name="tvhome_player_buttons" type="id" />
     <item name="tvhome_orb_focus" type="id" />
     <item name="tvhome_morph" type="id" />

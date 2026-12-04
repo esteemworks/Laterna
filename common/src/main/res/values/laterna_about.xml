@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Laterna's About page (flavor stlaterna); other builds never show these. -->
+<resources>
+    <bool name="laterna">false</bool>
+    <string name="laterna_about_text">Laterna is built on SmartTube, the open-source app by yuliskov, and is a derivative version by Leon Tüpker. SmartTube is free software under the MIT license.</string>
+    <string name="laterna_about_version">Version %s</string>
+    <string name="laterna_about_project">A project by</string>
+    <string name="laterna_about_sources">SmartTube source code</string>
+    <string name="laterna_about_donate">Support SmartTube</string>
+</resources>
