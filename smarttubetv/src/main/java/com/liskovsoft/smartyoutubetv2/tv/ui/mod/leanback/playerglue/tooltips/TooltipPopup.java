@@ -176,7 +176,7 @@ class TooltipPopup {
             }
         } else {
             if (yBelow + tooltipHeight <= mTmpDisplayFrame.height()) {
-                outParams.y = yBelow;
+                outParams.y = com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook.tooltipY(anchorView, yBelow, mTmpAppPos[1]); // TV Home
             } else {
                 outParams.y = yAbove;
             }

@@ -888,9 +888,11 @@ public final class TvHomeLook {
         GradientDrawable rest = new GradientDrawable();
         rest.setCornerRadius(plateRadius);
         rest.setColor(0x1FFFFFFF);
+        // Focus is a light plate with its ring, as everywhere in Laterna; the accent stays for what is on (repeat on,
+        // the section shown), so an active button keeps its color under the focus.
         GradientDrawable lit = new GradientDrawable();
         lit.setCornerRadius(plateRadius);
-        lit.setColor(accent(c));
+        lit.setColor(0x4DFFFFFF);
         GradientDrawable ring = new GradientDrawable();
         ring.setCornerRadius(plateRadius + inset);
         ring.setColor(0x00000000);
@@ -900,6 +902,28 @@ public final class TvHomeLook {
                 new android.graphics.drawable.Drawable[] {ring, new android.graphics.drawable.InsetDrawable(lit, inset)}));
         states.addState(new int[] {}, new android.graphics.drawable.InsetDrawable(rest, inset));
         button.setBackground(states);
+    }
+
+    /**
+     * A button's tooltip in the player: below the glass panel with a gap, not across its edge. [y] is where Leanback
+     * would put it, [appTop] the window's top on the screen.
+     */
+    public static int tooltipY(@Nullable View anchor, int y, int appTop) {
+        if (anchor == null || !isOn(anchor.getContext())) {
+            return y;
+        }
+        for (View v = anchor; v != null; v = v.getParent() instanceof View ? (View) v.getParent() : null) {
+            if (v.getId() == R.id.transport_row) {
+                // The glass is the first frame up from the buttons that draws something, around title and buttons.
+                while (v.getBackground() == null && v.getParent() instanceof View) {
+                    v = (View) v.getParent();
+                }
+                int[] at = new int[2];
+                v.getLocationOnScreen(at);
+                return Math.max(y, at[1] - appTop + v.getHeight() + TvHomeGlass.pxi(anchor.getContext(), 12));
+            }
+        }
+        return y;
     }
 
     /**
