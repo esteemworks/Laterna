@@ -2,9 +2,14 @@
 <!-- Laterna's About page (flavor stlaterna); other builds never show these. -->
 <resources>
     <bool name="laterna">false</bool>
-    <string name="laterna_about_text">Laterna is built on SmartTube, the open-source app by yuliskov, and is a derivative version by Leon Tüpker. SmartTube is free software under the MIT license.</string>
+    <string name="laterna_about_text">Laterna is built on SmartTube, the open-source app by yuliskov, and is a derivative version of it. SmartTube is free software under the MIT license.</string>
     <string name="laterna_about_version">Version %s</string>
     <string name="laterna_about_project">A project by</string>
     <string name="laterna_about_sources">SmartTube source code</string>
     <string name="laterna_about_donate">Support SmartTube</string>
+    <string name="laterna_about_privacy">No account with us, no tracking, no ads of our own.</string>
+    <string name="laterna_about_notices">Privacy and notices</string>
+    <string name="laterna_about_notices_text">Laterna has no server of its own, sends no usage data and shows no ads of its own. It talks to YouTube to show what you watch, to SponsorBlock and Return YouTube Dislike for each video, and to GitHub for SmartTube\'s settings file and for Laterna\'s updates. DeArrow, backups to Google Drive and DNS over HTTPS only when you turn them on. Everything Laterna stores stays on this TV.\n\nMade with AI: Laterna\'s changes were written with Claude by Anthropic under the author\'s direction and tested on a real TV. The app itself contains no AI.\n\nThird-party licenses: SmartTube under the MIT license and the libraries it uses, mostly under Apache 2.0, BSD and MIT; J2V8 under the Eclipse Public License 1.0; a regex library taken from OpenJDK under GPL 2 with the Classpath Exception; the font Bricolage Grotesque under the SIL Open Font License 1.1.\n\nThe full privacy policy and the list of licenses: github.com/esteemworks/Laterna</string>
+    <string name="laterna_about_laterna_sources">Laterna source code</string>
+    <string name="laterna_sources_url" translatable="false">https://github.com/esteemworks/Laterna</string>
 </resources>

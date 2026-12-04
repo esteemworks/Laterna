@@ -1,8 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="laterna_about_text">Laterna baut auf SmartTube auf, der quelloffenen App von yuliskov, und ist eine abgeleitete Fassung von Leon Tüpker. SmartTube ist freie Software unter der MIT-Lizenz.</string>
+    <string name="laterna_about_text">Laterna baut auf SmartTube auf, der quelloffenen App von yuliskov, und ist eine abgeleitete Fassung davon. SmartTube ist freie Software unter der MIT-Lizenz.</string>
     <string name="laterna_about_version">Version %s</string>
     <string name="laterna_about_project">Ein Projekt von</string>
     <string name="laterna_about_sources">Quellcode von SmartTube</string>
     <string name="laterna_about_donate">SmartTube unterstützen</string>
+    <string name="laterna_about_privacy">Kein Konto bei uns, kein Tracking, keine eigene Werbung.</string>
+    <string name="laterna_about_notices">Datenschutz und Hinweise</string>
+    <string name="laterna_about_notices_text">Laterna hat keinen eigenen Server, sendet keine Nutzungsdaten und zeigt keine eigene Werbung. Es spricht mit YouTube, um zu zeigen, was du ansiehst, mit SponsorBlock und Return YouTube Dislike zu jedem Video und mit GitHub für die Einstellungsdatei von SmartTube und für Laternas Updates. DeArrow, Sicherungen in Google Drive und DNS über HTTPS nur, wenn du sie einschaltest. Alles, was Laterna speichert, bleibt auf diesem Fernseher.\n\nMit KI gemacht: Laternas Änderungen wurden mit Claude von Anthropic nach den Vorgaben des Autors geschrieben und auf einem echten Fernseher getestet. Die App selbst enthält keine KI.\n\nLizenzen Dritter: SmartTube unter der MIT-Lizenz und die Bibliotheken, die es nutzt, meist unter Apache 2.0, BSD und MIT; J2V8 unter der Eclipse Public License 1.0; eine Regex-Bibliothek aus OpenJDK unter GPL 2 mit der Classpath Exception; die Schrift Bricolage Grotesque unter der SIL Open Font License 1.1.\n\nDie vollständige Datenschutzerklärung und die Liste der Lizenzen: github.com/esteemworks/Laterna</string>
+    <string name="laterna_about_laterna_sources">Quellcode von Laterna</string>
 </resources>

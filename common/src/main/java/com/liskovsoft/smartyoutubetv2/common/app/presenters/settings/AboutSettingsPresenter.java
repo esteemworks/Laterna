@@ -71,14 +71,25 @@ public class AboutSettingsPresenter extends BasePresenter<Void> {
     }
 
     /**
-     * Laterna: no update check (its builds have no update channel) and no links that lead to SmartTube's own releases
-     * or feedback; the head names SmartTube and its author, the source code stays one press away.
+     * Laterna: updates from its own releases, privacy and notices, no links that lead to SmartTube's own releases or
+     * feedback; the head names SmartTube and its author, both source codes stay one press away.
      */
     private void showLaterna() {
         AppDialogPresenter settingsPresenter = AppDialogPresenter.instance(getContext());
         settingsPresenter.setId(LATERNA_ABOUT_ID);
 
+        // Updates come from Laterna's own GitHub releases (update_urls of the flavor stlaterna).
+        appendUpdateCheckButton(settingsPresenter);
+
+        appendAutoUpdateSwitch(settingsPresenter);
+
         appendUpdateChangelogButton(settingsPresenter);
+
+        settingsPresenter.appendLongTextCategory(getContext().getString(R.string.laterna_about_notices),
+                UiOptionItem.from(getContext().getString(R.string.laterna_about_notices_text)));
+
+        settingsPresenter.appendSingleButton(UiOptionItem.from(getContext().getString(R.string.laterna_about_laterna_sources),
+                option -> Utils.openLink(getContext(), Utils.toQrCodeLink(getContext().getString(R.string.laterna_sources_url)))));
 
         settingsPresenter.appendSingleButton(UiOptionItem.from(getContext().getString(R.string.laterna_about_sources),
                 option -> Utils.openLink(getContext(), Utils.toQrCodeLink(getContext().getString(R.string.sources_url)))));

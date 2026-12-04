@@ -15,6 +15,7 @@ stores on the TV. It talks to YouTube to show what you watch, and to the service
 | `dearrow-thumb.ajay.app`, `sponsor.ajay.app` (DeArrow) | Only if you turn DeArrow on | Titles and thumbnails written by the community |
 | Google Drive | Only if you start a backup to Drive | Your Laterna settings, in your own Drive |
 | `dns.google`, `dns.cloudflare.com`, `doh.cleanbrowsing.org` | Only if you choose DNS over HTTPS | Name lookups |
+| `github.com/esteemworks/Laterna` | From time to time if "Notify about updates" is on (the default), or when you check by hand under About | Laterna's update file `laterna.json` and, if you install an update, the new APK. Only the request itself is sent |
 | `github.com/yuliskov/SmartTubeNext` | Only if you choose the voice search bridge under About | Downloading the bridge app |
 | `flagcdn.com` | Where a country flag is shown | The flag picture |
 

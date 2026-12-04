@@ -1422,6 +1422,16 @@ public final class TvHomeLook {
         textParams.topMargin = TvHomeGlass.pxi(c, 28);
         head.addView(text, textParams);
 
+        TextView privacy = new TextView(c);
+        privacy.setText(R.string.laterna_about_privacy);
+        privacy.setTypeface(TvHomeGlass.text(c, 500, 24));
+        privacy.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(c, 24));
+        privacy.setTextColor(ContextCompat.getColor(c, R.color.tvhome_text_soft));
+        LinearLayout.LayoutParams privacyParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        privacyParams.topMargin = TvHomeGlass.pxi(c, 16);
+        head.addView(privacy, privacyParams);
+
         int wordmark = c.getResources().getIdentifier("esteemworks_wordmark", "drawable", c.getPackageName());
         if (wordmark != 0) {
             LinearLayout family = new LinearLayout(c);

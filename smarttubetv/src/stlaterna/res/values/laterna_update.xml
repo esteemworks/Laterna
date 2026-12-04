@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Laterna checks its own GitHub releases; the workflow laterna-release.yml publishes this manifest with every release. -->
+<resources>
+    <string-array name="update_urls">
+        <item>https://github.com/esteemworks/Laterna/releases/latest/download/laterna.json</item>
+    </string-array>
+</resources>

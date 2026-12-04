@@ -4,7 +4,7 @@ Laterna is a calm, glass-styled media client for Android TV and Google TV. It is
 [SmartTube](https://github.com/yuliskov/SmartTube) by yuliskov, free software under the MIT license, and keeps all of
 its features: playback without ads, SponsorBlock, casting from the phone, account sign-in.
 
-Laterna is an EsteemWorks project by Leon Tüpker. It is not affiliated with SmartTube, Google or YouTube.
+Laterna is an EsteemWorks project. It is not affiliated with SmartTube, Google or YouTube.
 
 ## What Laterna adds
 
