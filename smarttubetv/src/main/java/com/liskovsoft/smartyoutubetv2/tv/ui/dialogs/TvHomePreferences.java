@@ -39,10 +39,13 @@ final class TvHomePreferences {
     static final class Row extends Preference {
         @Nullable
         private final CharSequence mValue;
+        /** A page of the settings leads on (chevron); a plain action of a menu (Play next, Open channel) does not. */
+        private final boolean mLeadsOn;
 
         Row(Context context, @Nullable RowLook look) {
             super(context);
             mValue = look != null ? look.value : null;
+            mLeadsOn = look != null;
             if (look != null && look.icon != 0) {
                 setIcon(look.icon);
             }
@@ -51,7 +54,7 @@ final class TvHomePreferences {
         @Override
         public void onBindViewHolder(@NonNull PreferenceViewHolder holder) {
             super.onBindViewHolder(holder);
-            trail(holder, mValue);
+            trail(holder, mValue, mLeadsOn);
         }
     }
 
@@ -64,7 +67,7 @@ final class TvHomePreferences {
         @Override
         public void onBindViewHolder(@NonNull PreferenceViewHolder holder) {
             super.onBindViewHolder(holder);
-            trail(holder, getEntry());
+            trail(holder, getEntry(), true);
         }
     }
 
@@ -79,7 +82,7 @@ final class TvHomePreferences {
             super.onBindViewHolder(holder);
             int on = getValues() != null ? getValues().size() : 0;
             int all = getEntries() != null ? getEntries().length : 0;
-            trail(holder, all > 0 ? on + " / " + all : null);
+            trail(holder, all > 0 ? on + " / " + all : null, true);
         }
     }
 
@@ -122,7 +125,7 @@ final class TvHomePreferences {
     }
 
     /** The value at the right, soft, with the chevron after it; the row's icon at the design's size. */
-    private static void trail(PreferenceViewHolder holder, @Nullable CharSequence text) {
+    private static void trail(PreferenceViewHolder holder, @Nullable CharSequence text, boolean leadsOn) {
         Context context = holder.itemView.getContext();
         TextView value = holder.itemView.findViewById(R.id.tvhome_pref_value);
         if (value == null && holder.itemView instanceof LinearLayout) {
@@ -135,13 +138,7 @@ final class TvHomePreferences {
             value.setMaxWidth(TvHomeGlass.pxi(context, 360));
             value.setEllipsize(android.text.TextUtils.TruncateAt.END);
             value.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
-            Drawable chevron = ContextCompat.getDrawable(context, R.drawable.tvhome_chevron);
-            if (chevron != null) {
-                int size = TvHomeGlass.pxi(context, 32);
-                chevron.setBounds(0, 0, size, size);
-                value.setCompoundDrawablesRelative(null, null, chevron, null);
-                value.setCompoundDrawablePadding(TvHomeGlass.pxi(context, 8));
-            }
+            value.setCompoundDrawablePadding(TvHomeGlass.pxi(context, 8));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.gravity = Gravity.CENTER_VERTICAL;
@@ -149,7 +146,14 @@ final class TvHomePreferences {
             ((LinearLayout) holder.itemView).addView(value, lp);
         }
         if (value != null) {
-            value.setVisibility(View.VISIBLE);
+            // Rows share their views as they scroll: the chevron is set again on every bind.
+            Drawable chevron = leadsOn ? ContextCompat.getDrawable(context, R.drawable.tvhome_chevron) : null;
+            if (chevron != null) {
+                int size = TvHomeGlass.pxi(context, 32);
+                chevron.setBounds(0, 0, size, size);
+            }
+            value.setCompoundDrawablesRelative(null, null, chevron, null);
+            value.setVisibility(leadsOn || (text != null && text.length() > 0) ? View.VISIBLE : View.GONE);
             value.setText(text);
         }
         icon(holder);
