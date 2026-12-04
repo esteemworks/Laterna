@@ -328,7 +328,7 @@ public final class SeekBar extends View {
 
             SeekBarRectangle rect = new SeekBarRectangle();
             rect.rect.set(leftPixels, verticalPadding, rightPixels, height - verticalPadding);
-            rect.paint.setColor(segment.color);
+            rect.paint.setColor(com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook.segment(getContext(), segment.color)); // TV Home: softened
             mSeekBarRectangles.add(rect);
         }
 

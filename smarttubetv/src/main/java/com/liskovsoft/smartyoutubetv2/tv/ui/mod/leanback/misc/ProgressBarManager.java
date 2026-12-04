@@ -67,6 +67,7 @@ public final class ProgressBarManager {
         progressBarView.setIndeterminate(true);
         progressBarView.setIndeterminateDrawable(
                 ContextCompat.getDrawable(rootView.getContext(), R.drawable.progress_large_holo));
+        com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook.spinner(progressBarView); // TV Home: Laterna's ring
 
         FrameLayout.LayoutParams progressBarParams = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT,

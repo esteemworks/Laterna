@@ -25,6 +25,8 @@
     <item name="tvhome_pref_switch" type="id" />
     <item name="tvhome_orb_pad" type="id" />
     <item name="tvhome_active" type="id" />
+    <item name="tvhome_player_bar" type="id" />
+    <item name="tvhome_player_buttons" type="id" />
     <item name="tvhome_orb_focus" type="id" />
     <item name="tvhome_morph" type="id" />
     <item name="tvhome_morph_target" type="id" />

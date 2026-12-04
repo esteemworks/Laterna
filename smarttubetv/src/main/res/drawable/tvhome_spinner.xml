@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Laterna's loading ring: a thin arc of light fading into its tail, turning; no grey holo circle. -->
+<rotate xmlns:android="http://schemas.android.com/apk/res/android"
+    android:fromDegrees="0"
+    android:toDegrees="360"
+    android:pivotX="50%"
+    android:pivotY="50%">
+    <shape
+        android:shape="ring"
+        android:innerRadiusRatio="2.4"
+        android:thicknessRatio="16"
+        android:useLevel="false">
+        <gradient
+            android:type="sweep"
+            android:startColor="#00FFFFFF"
+            android:centerColor="#40FFFFFF"
+            android:endColor="#F2FFFFFF"
+            android:useLevel="false" />
+    </shape>
+</rotate>

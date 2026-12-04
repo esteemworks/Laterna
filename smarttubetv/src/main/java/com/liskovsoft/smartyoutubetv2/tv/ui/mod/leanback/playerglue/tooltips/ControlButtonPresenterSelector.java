@@ -95,6 +95,7 @@ public class ControlButtonPresenterSelector extends PresenterSelector {
         public ViewHolder onCreateViewHolder(ViewGroup parent) {
             View v = LayoutInflater.from(parent.getContext())
                     .inflate(mLayoutResourceId, parent, false);
+            com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook.controlButton(v); // TV Home: the design's plates
             return new ActionViewHolder(v);
         }
 

@@ -547,7 +547,8 @@ public final class TvHomeLook {
         Context c = row.getContext();
         float radius = TvHomeGlass.px(c, 44);
         row.setBackground(TvHomeGlass.glass(row, radius, 0xC416161C, true, null, dp(c, 20), 0, dp(c, 20), dp(c, 14)));
-        row.setPaddingRelative(start, top + dp(row.getContext(), 22), end, bottom + dp(row.getContext(), 14));
+        // 36 of glass above the title, as in the design: Leanback's baseline margins above it go (playerTitle).
+        row.setPaddingRelative(start, top + TvHomeGlass.pxi(c, 36), end, bottom + dp(c, 14));
         // The knob and its glow reach past the bar's own bounds, at the ends and above and below.
         View seek = row.findViewById(R.id.playback_progress);
         if (seek != null && seek.getParent() instanceof ViewGroup) {
@@ -567,28 +568,391 @@ public final class TvHomeLook {
                 text.setShadowLayer(0, 0, 0, 0);
             }
         }
-        // The line under the title (channel, views, age) soft, as the launcher's sublines; the title stays white.
+        playerLayout(row, seek);
+
+        // The title on one line, the line under it (channel, views, age) soft, as the launcher's sublines.
         View dock = row.findViewById(R.id.description_dock);
         if (dock instanceof ViewGroup) {
             ((ViewGroup) dock).setOnHierarchyChangeListener(new ViewGroup.OnHierarchyChangeListener() {
                 @Override
                 public void onChildViewAdded(View parent, View child) {
-                    for (int id : new int[] {R.id.lb_details_description_subtitle, R.id.lb_details_description_body}) {
-                        View view = child.findViewById(id);
-                        if (view instanceof TextView) {
-                            TextView text = (TextView) view;
-                            text.setTypeface(TvHomeGlass.text(c, 600, 30));
-                            text.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(c, 30));
-                            text.setTextColor(ContextCompat.getColor(c, R.color.tvhome_text_soft));
-                            text.setShadowLayer(0, 0, 0, 0);
-                        }
-                    }
+                    // Leanback sets its margins and line count anew with every video: set ours after it, each time.
+                    child.getViewTreeObserver().addOnPreDrawListener(() -> {
+                        playerTitle(child);
+                        return true;
+                    });
+                    playerTitle(child);
                 }
 
                 @Override
                 public void onChildViewRemoved(View parent, View child) {
                 }
             });
+        }
+    }
+
+    /**
+     * The panel's order as in the design (Player): title, then the bar with the time played at its left and the
+     * length at its right, then all buttons in one row, the main ones and the others, apart by a thin line. The
+     * date and the stream's facts go to the right of the title. Views keep their ids, so SmartTube finds them.
+     */
+    private static void playerLayout(View row, @Nullable View seek) {
+        Context c = row.getContext();
+        View transportView = row.findViewById(R.id.transport_row);
+        View primary = row.findViewById(R.id.controls_dock);
+        View secondary = row.findViewById(R.id.secondary_controls_dock);
+        if (!(transportView instanceof ViewGroup) || seek == null || primary == null || secondary == null
+                || seek.getParent() != transportView) {
+            return;
+        }
+        ViewGroup transport = (ViewGroup) transportView;
+        View current = row.findViewById(R.id.current_time);
+        View total = row.findViewById(R.id.total_time);
+        // "Remaining" and the "/" between the times have no place in the design; they keep their ids, without room.
+        for (int id : new int[] {R.id.ending_time, R.id.separate_time}) {
+            View gone = row.findViewById(id);
+            if (gone != null) {
+                ViewGroup.LayoutParams lp = gone.getLayoutParams();
+                lp.width = 0;
+                lp.height = 0;
+                gone.setLayoutParams(lp);
+                if (gone instanceof TextView) {
+                    ((TextView) gone).setTextSize(TypedValue.COMPLEX_UNIT_PX, 0);
+                }
+            }
+        }
+
+        // The bar between the two times.
+        int at = transport.indexOfChild(seek);
+        ViewGroup.LayoutParams seekParams = seek.getLayoutParams();
+        transport.removeView(seek);
+        LinearLayout bar = new LinearLayout(c);
+        bar.setId(R.id.tvhome_player_bar);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setClipChildren(false);
+        bar.setClipToPadding(false);
+        if (current instanceof TextView && current.getParent() instanceof ViewGroup) {
+            ((ViewGroup) current.getParent()).removeView(current);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.setMarginEnd(TvHomeGlass.pxi(c, 26));
+            bar.addView(current, lp);
+            ((TextView) current).setTextColor(ContextCompat.getColor(c, R.color.tvhome_text));
+        }
+        bar.addView(seek, new LinearLayout.LayoutParams(0, seekParams.height, 1f));
+        if (total != null && total.getParent() instanceof ViewGroup) {
+            ((ViewGroup) total.getParent()).removeView(total);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.setMarginStart(TvHomeGlass.pxi(c, 26));
+            bar.addView(total, lp);
+        }
+        LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        barParams.topMargin = TvHomeGlass.pxi(c, 30);
+        transport.addView(bar, at, barParams);
+
+        // All buttons in one row under the bar.
+        ((ViewGroup) primary.getParent()).removeView(primary);
+        ((ViewGroup) secondary.getParent()).removeView(secondary);
+        ButtonRow buttons = new ButtonRow(c);
+        buttons.setId(R.id.tvhome_player_buttons);
+        buttons.setClipChildren(false);
+        buttons.setClipToPadding(false);
+        buttons.addView(primary, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        buttons.addView(secondary, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams buttonsParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        buttonsParams.topMargin = TvHomeGlass.pxi(c, 16);
+        // The plates sit 7 inside their cells (room for the focus ring): the row starts 7 early, plates flush with the title.
+        buttonsParams.setMarginStart(-TvHomeGlass.pxi(c, 7));
+        transport.addView(buttons, transport.indexOfChild(bar) + 1, buttonsParams);
+        // The holders SmartTube had for the two rows stay where they are, empty but for views SmartTube still looks
+        // up by id ("Remaining"); without room they take no space.
+
+        // The date and the stream's facts at the right of the title, the date first, white; the facts soft below.
+        // The block moves whole: SmartTube hides it while seeking, as it hides the title.
+        View card = row.findViewById(R.id.controls_card);
+        View description = row.findViewById(R.id.description_dock);
+        View info = row.findViewById(R.id.additional_info);
+        View quality = row.findViewById(R.id.quality_info);
+        View date = row.findViewById(R.id.date_time);
+        if (card instanceof LinearLayout && description != null) {
+            LinearLayout.LayoutParams dp = (LinearLayout.LayoutParams) description.getLayoutParams();
+            dp.width = 0;
+            dp.weight = 1f;
+            description.setLayoutParams(dp);
+            ViewGroup.MarginLayoutParams cardParams = (ViewGroup.MarginLayoutParams) card.getLayoutParams();
+            cardParams.bottomMargin = 0;
+            card.setLayoutParams(cardParams);
+            if (info != null && date != null && quality != null) {
+                // A column of its own (a RelativeLayout aligned to its end would take the whole width); it is
+                // shown and hidden with SmartTube's block, which stays where it was, empty.
+                LinearLayout facts = new LinearLayout(c);
+                facts.setOrientation(LinearLayout.VERTICAL);
+                facts.setGravity(Gravity.END);
+                for (View v : new View[] {date, quality}) {
+                    ((ViewGroup) v.getParent()).removeView(v);
+                    facts.addView(v, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                }
+                ((LinearLayout.LayoutParams) quality.getLayoutParams()).topMargin = TvHomeGlass.pxi(c, 6);
+                LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                fp.gravity = Gravity.TOP;
+                fp.setMarginStart(TvHomeGlass.pxi(c, 28));
+                ((LinearLayout) card).addView(facts, fp);
+                row.getViewTreeObserver().addOnPreDrawListener(() -> {
+                    int shown = info.getVisibility() == View.VISIBLE ? View.VISIBLE : View.GONE;
+                    if (facts.getVisibility() != shown) {
+                        facts.setVisibility(shown);
+                    }
+                    return true;
+                });
+            }
+            if (date instanceof TextView) {
+                ((TextView) date).setTypeface(TvHomeGlass.text(c, 700, 28));
+                ((TextView) date).setTextColor(ContextCompat.getColor(c, R.color.tvhome_text));
+                ((TextView) date).setIncludeFontPadding(false);
+            }
+            if (quality instanceof TextView) {
+                ((TextView) quality).setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(c, 24));
+                ((TextView) quality).setIncludeFontPadding(false);
+            }
+            // Title and the seek previews share a frame; the previews, hidden but for seeking, no longer give it
+            // their height (it stood as empty glass above the title).
+            if (card.getParent() instanceof FrameLayout && card.getParent().getParent() == row) {
+                FrameLayout old = (FrameLayout) card.getParent();
+                VisibleFrame frame = new VisibleFrame(c);
+                frame.setClipChildren(false);
+                frame.setClipToPadding(false);
+                while (old.getChildCount() > 0) {
+                    View child = old.getChildAt(0);
+                    ViewGroup.LayoutParams lp = child.getLayoutParams();
+                    old.removeViewAt(0);
+                    frame.addView(child, lp);
+                }
+                ViewGroup parent = (ViewGroup) row;
+                int index = parent.indexOfChild(old);
+                ViewGroup.LayoutParams lp = old.getLayoutParams();
+                parent.removeView(old);
+                parent.addView(frame, index, lp);
+            }
+            // The seek previews with the panel's rounded corners, not as hard-edged squares.
+            View thumbs = row.findViewById(R.id.thumbs_row);
+            if (thumbs instanceof ViewGroup) {
+                ViewGroup strip = (ViewGroup) thumbs;
+                float radius = TvHomeGlass.px(c, 12);
+                android.view.ViewOutlineProvider rounded = new android.view.ViewOutlineProvider() {
+                    @Override
+                    public void getOutline(View view, android.graphics.Outline outline) {
+                        outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), radius);
+                    }
+                };
+                for (int i = 0; i < strip.getChildCount(); i++) {
+                    strip.getChildAt(i).setOutlineProvider(rounded);
+                    strip.getChildAt(i).setClipToOutline(true);
+                }
+                strip.setOnHierarchyChangeListener(new ViewGroup.OnHierarchyChangeListener() {
+                    @Override
+                    public void onChildViewAdded(View parent, View child) {
+                        child.setOutlineProvider(rounded);
+                        child.setClipToOutline(true);
+                    }
+
+                    @Override
+                    public void onChildViewRemoved(View parent, View child) {
+                    }
+                });
+            }
+        }
+    }
+
+    /** A frame as high as its visible children: the seek previews, kept INVISIBLE between seeks, take no room. */
+    static final class VisibleFrame extends FrameLayout {
+        VisibleFrame(Context context) {
+            super(context);
+        }
+
+        @Override
+        protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+            int height = 0;
+            for (int i = 0; i < getChildCount(); i++) {
+                View child = getChildAt(i);
+                if (child.getVisibility() == VISIBLE) {
+                    ViewGroup.LayoutParams lp = child.getLayoutParams();
+                    int margins = lp instanceof MarginLayoutParams
+                            ? ((MarginLayoutParams) lp).topMargin + ((MarginLayoutParams) lp).bottomMargin : 0;
+                    height = Math.max(height, child.getMeasuredHeight() + margins);
+                }
+            }
+            setMeasuredDimension(getMeasuredWidth(), height + getPaddingTop() + getPaddingBottom());
+        }
+    }
+
+    /** The player's title as in the design: one line, bold, tight; the line under it close and soft. */
+    private static void playerTitle(View description) {
+        Context c = description.getContext();
+        View t = description.findViewById(R.id.lb_details_description_title);
+        if (t instanceof TextView) {
+            TextView title = (TextView) t;
+            if (title.getMaxLines() != 1) {
+                title.setMaxLines(1);
+                title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                title.setTypeface(TvHomeGlass.text(c, 800, 44));
+                title.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(c, 44));
+                title.setLetterSpacing(-0.02f);
+                title.setLineSpacing(0, 1f);
+                title.setIncludeFontPadding(false);
+                title.setShadowLayer(0, 0, 0, 0);
+            }
+            topMargin(title, 0);
+        }
+        for (int id : new int[] {R.id.lb_details_description_subtitle, R.id.lb_details_description_body}) {
+            View view = description.findViewById(id);
+            if (view instanceof TextView) {
+                TextView text = (TextView) view;
+                if (text.getTextSize() != TvHomeGlass.px(c, 26)) {
+                    text.setTypeface(TvHomeGlass.text(c, 600, 26));
+                    text.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(c, 26));
+                    text.setTextColor(ContextCompat.getColor(c, R.color.tvhome_text_soft));
+                    text.setShadowLayer(0, 0, 0, 0);
+                    text.setIncludeFontPadding(false);
+                    text.setLineSpacing(0, 1f);
+                }
+                topMargin(text, TvHomeGlass.pxi(c, 12));
+            }
+        }
+    }
+
+    private static void topMargin(View view, int margin) {
+        ViewGroup.LayoutParams lp = view.getLayoutParams();
+        if (lp instanceof ViewGroup.MarginLayoutParams && ((ViewGroup.MarginLayoutParams) lp).topMargin != margin) {
+            ((ViewGroup.MarginLayoutParams) lp).topMargin = margin;
+            view.setLayoutParams(lp);
+        }
+    }
+
+    /**
+     * A SponsorBlock segment on the bar: its category's hue stays (green sponsor, blue outro and so on), a third of
+     * white mixed in, so the pure screen colors sit with the glass instead of shouting.
+     */
+    public static int segment(@Nullable Context context, int color) {
+        if (context == null || !isOn(context) || android.graphics.Color.alpha(color) == 0) {
+            return color;
+        }
+        int r = android.graphics.Color.red(color);
+        int g = android.graphics.Color.green(color);
+        int b = android.graphics.Color.blue(color);
+        return android.graphics.Color.argb(230, r + (255 - r) / 3, g + (255 - g) / 3, b + (255 - b) / 3);
+    }
+
+    /** A loading circle in Laterna's ring (tvhome_spinner) instead of the grey holo one, 64 across. */
+    public static void spinner(@Nullable android.widget.ProgressBar bar) {
+        if (bar == null || !isOn(bar.getContext())) {
+            return;
+        }
+        bar.setIndeterminateDrawable(ContextCompat.getDrawable(bar.getContext(), R.drawable.tvhome_spinner));
+        ViewGroup.LayoutParams lp = bar.getLayoutParams();
+        int size = TvHomeGlass.pxi(bar.getContext(), 64);
+        if (lp != null) {
+            lp.width = size;
+            lp.height = size;
+            bar.setLayoutParams(lp);
+        } else {
+            bar.setLayoutParams(new ViewGroup.LayoutParams(size, size));
+        }
+    }
+
+    /** The player buttons' pitch, center to center, in px: 76 of plate and 14 apart (design: Player). 0 while off. */
+    public static int controlPitch(Context context) {
+        return isOn(context) ? TvHomeGlass.pxi(context, 90) : 0;
+    }
+
+    /**
+     * A player button as in the design (Player): a plate of 76 with a radius of 24 in faint white; focused, the
+     * plate in the accent and a light ring of 3 around it, 4 apart. The cell is 90, so the ring has room.
+     */
+    public static void controlButton(@Nullable View root) {
+        if (root == null || !isOn(root.getContext())) {
+            return;
+        }
+        Context c = root.getContext();
+        View button = root.findViewById(R.id.button);
+        if (button == null) {
+            return;
+        }
+        int cell = TvHomeGlass.pxi(c, 90);
+        ViewGroup.LayoutParams lp = button.getLayoutParams();
+        lp.width = cell;
+        lp.height = cell;
+        button.setLayoutParams(lp);
+        int inset = TvHomeGlass.pxi(c, 7);
+        float plateRadius = TvHomeGlass.px(c, 24);
+        GradientDrawable rest = new GradientDrawable();
+        rest.setCornerRadius(plateRadius);
+        rest.setColor(0x1FFFFFFF);
+        GradientDrawable lit = new GradientDrawable();
+        lit.setCornerRadius(plateRadius);
+        lit.setColor(accent(c));
+        GradientDrawable ring = new GradientDrawable();
+        ring.setCornerRadius(plateRadius + inset);
+        ring.setColor(0x00000000);
+        ring.setStroke(TvHomeGlass.pxi(c, 3), 0xFFFFFFFF);
+        android.graphics.drawable.StateListDrawable states = new android.graphics.drawable.StateListDrawable();
+        states.addState(new int[] {android.R.attr.state_focused}, new android.graphics.drawable.LayerDrawable(
+                new android.graphics.drawable.Drawable[] {ring, new android.graphics.drawable.InsetDrawable(lit, inset)}));
+        states.addState(new int[] {}, new android.graphics.drawable.InsetDrawable(rest, inset));
+        button.setBackground(states);
+    }
+
+    /**
+     * The player's row of buttons: the main ones and the others side by side, a thin line between them. Should they
+     * not fit (many buttons chosen in SmartTube), the others go under the main ones, as before.
+     */
+    static final class ButtonRow extends LinearLayout {
+        private final int mLine;
+        private final android.graphics.Paint mPaint = new android.graphics.Paint();
+
+        ButtonRow(Context context) {
+            super(context);
+            setOrientation(HORIZONTAL);
+            setWillNotDraw(false);
+            mLine = TvHomeGlass.pxi(context, 22);
+            mPaint.setColor(0x2EFFFFFF);
+        }
+
+        @Override
+        protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+            int need = mLine;
+            for (int i = 0; i < getChildCount(); i++) {
+                View child = getChildAt(i);
+                if (child.getVisibility() != GONE) {
+                    child.measure(MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED), heightMeasureSpec);
+                    need += child.getMeasuredWidth();
+                }
+            }
+            boolean fits = MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED
+                    || need <= MeasureSpec.getSize(widthMeasureSpec) - getPaddingLeft() - getPaddingRight();
+            int orientation = fits ? HORIZONTAL : VERTICAL;
+            if (getOrientation() != orientation) {
+                setOrientation(orientation);
+            }
+            if (getChildCount() > 1) {
+                LayoutParams lp = (LayoutParams) getChildAt(1).getLayoutParams();
+                lp.setMarginStart(fits ? mLine : 0);
+            }
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+        }
+
+        @Override
+        protected void onDraw(android.graphics.Canvas canvas) {
+            super.onDraw(canvas);
+            if (getOrientation() != HORIZONTAL || getChildCount() < 2 || getChildAt(1).getVisibility() == GONE
+                    || getChildAt(0).getWidth() == 0 || getChildAt(1).getWidth() == 0) {
+                return;
+            }
+            float x = getChildAt(0).getRight() + mLine / 2f;
+            float h = TvHomeGlass.px(getContext(), 44);
+            float w = TvHomeGlass.px(getContext(), 2);
+            float y = getHeight() / 2f;
+            canvas.drawRect(x - w / 2, y - h / 2, x + w / 2, y + h / 2, mPaint);
         }
     }
 

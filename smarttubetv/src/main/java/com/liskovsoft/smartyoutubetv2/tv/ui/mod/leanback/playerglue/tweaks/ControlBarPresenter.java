@@ -138,6 +138,10 @@ class ControlBarPresenter extends Presenter {
 
             // TODO: modified
             // Decrease margin between player's buttons
+            int tvHome = com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook.controlPitch(context); // TV Home: the design's pitch
+            if (tvHome > 0) {
+                return tvHome;
+            }
             return getChildMarginDefault(context) + getControlIconWidth(context) / 3;
         }
 

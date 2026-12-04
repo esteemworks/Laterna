@@ -7,6 +7,7 @@
         <item name="playbackProgressSecondaryColor">@color/tvhome_accent_light</item>
         <item name="playbackControlsIconHighlightColor">@color/tvhome_accent_light</item>
         <item name="playbackControlsButtonStyle">@style/TvHome.PlaybackControlsButton</item>
+        <item name="android:progressBarStyleLarge">@style/TvHome.Spinner</item>
         <item name="cardProgressStyle">@style/ProgressBarHorizontal.TvHome</item>
         <item name="shelfBackground">@color/tvhome_shelf</item>
         <item name="cardDefaultBackground">@color/tvhome_card</item>
@@ -19,7 +20,16 @@
         <item name="android:tint">#00000000</item>
         <item name="android:tintMode">src_in</item>
     </style>
+    <!-- Loading: Laterna's thin ring of light instead of the grey holo circle. -->
+    <style name="TvHome.Spinner" parent="@android:style/Widget.ProgressBar.Large">
+        <item name="android:indeterminateDrawable">@drawable/tvhome_spinner</item>
+        <item name="android:minWidth">32dp</item>
+        <item name="android:maxWidth">32dp</item>
+        <item name="android:minHeight">32dp</item>
+        <item name="android:maxHeight">32dp</item>
+    </style>
     <style name="App.Theme.TvHome.Browse" parent="App.Theme.Leanback.Browse">
+        <item name="android:progressBarStyleLarge">@style/TvHome.Spinner</item>
         <item name="android:fontFamily" tools:targetApi="26">@font/bricolage_grotesque</item>
         <!-- The dune scene of the approved design (Cherry, evening), drawn once as a picture. -->
         <item name="android:windowBackground">@drawable/tvhome_backdrop</item>
