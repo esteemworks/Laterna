@@ -725,7 +725,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
                 //}
             }
         };
-        mRowPresenter.enableChildRoundedCorners(getMainUIData().isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS));
+        mRowPresenter.enableChildRoundedCorners(getMainUIData().isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS) && !com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook.isOn(getContext())); // TV Home: the card rounds itself
 
         mCardPresenter = new VideoCardPresenter();
         mShortsPresenter = new ShortsCardPresenter();

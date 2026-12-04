@@ -48,9 +48,10 @@ public final class TvHomeLook {
     private TvHomeLook() {
     }
 
-    /** True while the color scheme "TV Home" is chosen. */
+    /** True in Laterna, always. */
     public static boolean isOn(Context context) {
-        return MainUIData.instance(context).getColorScheme().nameResId == R.string.color_scheme_tv_home;
+        // Laterna's look hangs on the build, not on SmartTube's color scheme: no choice can switch it off (LaternaData).
+        return com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.isOn(context);
     }
 
     /** Rows without the shadow box behind a focused card: the card has its ring, and its text stands free. */

@@ -68,18 +68,67 @@ public class LaternaSettingsPresenter extends BasePresenter<Void> {
         settings.showDialog(getContext().getString(R.string.laterna_settings), mOnFinish);
     }
 
+    /** The accent as a row that shows its color and name and leads to the accent's own page. */
     private void appendAccent(AppDialogPresenter settings) {
-        List<OptionItem> options = new ArrayList<>();
+        settings.appendSingleButton(UiOptionItem.from(getContext().getString(R.string.laterna_accent), option -> showAccent(),
+                false, new RowLook(0, null) {
+                    @Override
+                    public CharSequence value() {
+                        return LaternaData.accentName();
+                    }
+
+                    @Override
+                    public int[] valueSwatch() {
+                        return LaternaData.tones(LaternaData.accent());
+                    }
+                }));
+    }
+
+    /**
+     * The accent's page, as the launcher's: while TV Home is the home screen, its color first, set apart; then Laterna's
+     * colors, each shown by its tones. Without the launcher only Laterna's. The check moves at once; the new color shows
+     * when the settings close and the app starts anew.
+     */
+    private void showAccent() {
+        AppDialogPresenter page = AppDialogPresenter.instance(getContext());
+        if (LaternaData.launcherInUse()) {
+            page.appendSingleButton(UiOptionItem.from("Like TV Home", option -> choose(LaternaData.ACCENT_LAUNCHER), false,
+                    new RowLook(R.drawable.settings_tv_home, null) {
+                        @Override
+                        public CharSequence words() {
+                            return LaternaData.launcherName() + ", as on the home screen right now";
+                        }
+
+                        @Override
+                        public int[] valueSwatch() {
+                            return LaternaData.tones(LaternaData.ACCENT_LAUNCHER);
+                        }
+
+                        @Override
+                        public Boolean chosen() {
+                            return LaternaData.isAccent(LaternaData.ACCENT_LAUNCHER);
+                        }
+                    }));
+            page.appendCategory(OptionCategory.header(getContext().getString(R.string.laterna_settings)));
+        }
         for (int i = 0; i < LaternaData.ACCENT_IDS.length; i++) {
             String id = LaternaData.ACCENT_IDS[i];
-            options.add(UiOptionItem.from(LaternaData.ACCENT_NAMES[i], option -> {
-                if (!id.equals(LaternaData.accent())) {
-                    mData.setAccent(id);
-                    mChanged = true;
-                }
-            }, id.equals(LaternaData.accent())));
+            page.appendSingleButton(UiOptionItem.from(LaternaData.ACCENT_NAMES[i], option -> choose(id), false,
+                    new RowLook(0, null, LaternaData.tones(id)) {
+                        @Override
+                        public Boolean chosen() {
+                            return LaternaData.isAccent(id);
+                        }
+                    }));
         }
-        settings.appendRadioCategory(getContext().getString(R.string.laterna_accent), options);
+        page.showDialog(getContext().getString(R.string.laterna_accent));
+    }
+
+    private void choose(String id) {
+        if (!LaternaData.isAccent(id)) {
+            mData.setAccent(id);
+            mChanged = true;
+        }
     }
 
     private void appendGlass(AppDialogPresenter settings) {

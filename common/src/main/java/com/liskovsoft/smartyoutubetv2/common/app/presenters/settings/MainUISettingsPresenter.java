@@ -49,8 +49,8 @@ public class MainUISettingsPresenter extends BasePresenter<Void> {
         AppDialogPresenter settingsPresenter = AppDialogPresenter.instance(getContext());
 
         appendTopButtonsCategory(settingsPresenter);
-        appendColorScheme(settingsPresenter);
-        if (Build.VERSION.SDK_INT > 19) {
+        if (!com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.isOn(getContext())) appendColorScheme(settingsPresenter); // TV Home: Laterna has its own accent
+        if (Build.VERSION.SDK_INT > 19 && !com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.isOn(getContext())) { // TV Home: no scrolling card text
             appendCardTextScrollSpeed(settingsPresenter);
         }
         appendCardPreviews(settingsPresenter);
@@ -152,12 +152,12 @@ public class MainUISettingsPresenter extends BasePresenter<Void> {
                 mMainUIData.isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS));
         
         options.add(multilineTitle);
-        options.add(multilineSubtitle);
-        if (Build.VERSION.SDK_INT > 19) {
+        if (!com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.isOn(getContext())) options.add(multilineSubtitle); // TV Home: always two lines below the title
+        if (Build.VERSION.SDK_INT > 19 && !com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.isOn(getContext())) { // TV Home: no scrolling card text
             options.add(autoScrolledTitle);
         }
-        options.add(unlocalizedTitle);
-        options.add(roundedCardCorners);
+        if (!com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.isOn(getContext())) options.add(unlocalizedTitle); // TV Home: once, under Other
+        if (!com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.isOn(getContext())) options.add(roundedCardCorners); // TV Home: Laterna rounds its cards itself
 
         settingsPresenter.appendCheckedCategory(getContext().getString(R.string.cards_style), options);
     }

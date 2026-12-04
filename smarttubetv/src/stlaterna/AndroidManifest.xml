@@ -2,6 +2,10 @@
 <!-- Laterna: the start window shows the app's night and lantern at once (values/laterna_splash.xml). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
+    <!-- TV Home, the launcher of the same family, tells its color (LaternaData): Laterna may see its provider. -->
+    <queries>
+        <provider android:authorities="local.tvhome.look" />
+    </queries>
     <application>
         <activity
             android:name="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity"

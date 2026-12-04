@@ -206,7 +206,7 @@ public class MainUIData extends DataChangeBase implements ProfileChangeListener 
     }
 
     public ColorScheme getColorScheme() {
-        return mColorSchemes.get(mColorSchemeIndex);
+        return mColorSchemes.get(LaternaData.isOn(mContext) ? mColorSchemes.size() - 1 : mColorSchemeIndex); // TV Home: always its own theme
     }
 
     public void setColorScheme(ColorScheme scheme) {

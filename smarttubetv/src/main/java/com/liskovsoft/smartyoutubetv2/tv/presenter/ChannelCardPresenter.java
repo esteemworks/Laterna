@@ -143,7 +143,7 @@ public class ChannelCardPresenter extends LongClickPresenter {
     }
 
     protected boolean isCardTextAutoScrollEnabled(Context context) {
-        return MainUIData.instance(context).isCardTextAutoScrollEnabled();
+        return MainUIData.instance(context).isCardTextAutoScrollEnabled() && !com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook.isOn(context); // TV Home
     }
 
     protected float getCardTextScrollSpeed(Context context) {
