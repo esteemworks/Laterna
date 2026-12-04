@@ -421,18 +421,21 @@ public class MainUIData extends DataChangeBase implements ProfileChangeListener 
                 "App.Theme.Leanback.Blue.OLED.Browse",
                 "App.Theme.Leanback.Blue.Preferences",
                 mContext));
-        // Laterna: the look of the TV Home launcher. Always last, so the indexes above stay as saved.
-        mColorSchemes.add(new ColorScheme(
-                R.string.color_scheme_tv_home,
-                "App.Theme.TvHome.Player",
-                "App.Theme.TvHome.Browse",
-                "App.Theme.TvHome.Preferences",
-                mContext));
+        // Laterna: the look of the TV Home launcher, only in Laterna (other builds lack its resources). Always last,
+        // so the indexes above stay as saved.
+        if (mContext.getResources().getBoolean(R.bool.laterna)) {
+            mColorSchemes.add(new ColorScheme(
+                    R.string.color_scheme_tv_home,
+                    "App.Theme.TvHome.Player",
+                    "App.Theme.TvHome.Browse",
+                    "App.Theme.TvHome.Preferences",
+                    mContext));
+        }
     }
 
     /** Laterna starts in the look of TV Home, every other build in Dark Grey as before. */
     private int defaultColorSchemeIndex() {
-        return "io.github.esteemworks.laterna".equals(mContext.getPackageName()) ? mColorSchemes.size() - 1 : 1;
+        return mContext.getResources().getBoolean(R.bool.laterna) ? mColorSchemes.size() - 1 : 1;
     }
 
     private void restoreState() {

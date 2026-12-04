@@ -170,6 +170,8 @@ android {
         // Laterna: SmartTube in the look of TV Home. Libraries take their F-Droid variant: no Firebase, no update URLs.
         stlaterna {
             applicationId "io.github.esteemworks.laterna"
+            // Android 9 and up, as the launcher: the look uses APIs of 26 and 28 (Typeface.Builder, fallback line spacing).
+            minSdkVersion 28
             targetSdkVersion project.properties.compileSdkVersion
             matchingFallbacks = ['stfdroid']
             ndk {

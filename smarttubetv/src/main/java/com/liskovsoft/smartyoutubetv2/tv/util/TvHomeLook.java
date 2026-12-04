@@ -277,7 +277,7 @@ public final class TvHomeLook {
             styleSearchBar((SearchBar) bar);
         }
         row.setAlpha(0f);
-        row.getViewTreeObserver().addOnGlobalFocusChangeListener((before, now) -> {
+        globalFocus(row, (before, now) -> {
             boolean inside = false;
             for (View v = now; v != null; v = v.getParent() instanceof View ? (View) v.getParent() : null) {
                 if (v == row) {
@@ -577,10 +577,10 @@ public final class TvHomeLook {
                 @Override
                 public void onChildViewAdded(View parent, View child) {
                     // Leanback sets its margins and line count anew with every video: set ours after it, each time.
-                    child.getViewTreeObserver().addOnPreDrawListener(() -> {
-                        playerTitle(child);
-                        return true;
-                    });
+                    if (child.getTag(R.id.tvhome_title_watch) == null) {
+                        child.setTag(R.id.tvhome_title_watch, Boolean.TRUE);
+                        preDraw(child, () -> playerTitle(child));
+                    }
                     playerTitle(child);
                 }
 
@@ -697,12 +697,11 @@ public final class TvHomeLook {
                 fp.gravity = Gravity.TOP;
                 fp.setMarginStart(TvHomeGlass.pxi(c, 28));
                 ((LinearLayout) card).addView(facts, fp);
-                row.getViewTreeObserver().addOnPreDrawListener(() -> {
+                preDraw(row, () -> {
                     int shown = info.getVisibility() == View.VISIBLE ? View.VISIBLE : View.GONE;
                     if (facts.getVisibility() != shown) {
                         facts.setVisibility(shown);
                     }
-                    return true;
                 });
             }
             if (date instanceof TextView) {
@@ -1163,11 +1162,8 @@ public final class TvHomeLook {
         results.setPaddingRelative(start, top, end, bottom);
         // A row without a name (the suggestions) keeps no empty heading above it: the chips stand close under the
         // glass's top edge. Leanback shows the heading again on every bind, so this runs after every layout.
-        results.getViewTreeObserver().addOnGlobalLayoutListener(() -> hideEmptyHeaders(results));
-        results.getViewTreeObserver().addOnPreDrawListener(() -> {
-            clipSearch(results);
-            return true;
-        });
+        globalLayout(results, () -> hideEmptyHeaders(results));
+        preDraw(results, () -> clipSearch(results));
     }
 
     /**
@@ -1906,7 +1902,7 @@ public final class TvHomeLook {
         if (orbs.getTag(R.id.tvhome_tile_focus) == null) {
             // SmartTube hides buttons now and then as INVISIBLE, which keeps their room: tidy after every layout.
             orbs.setTag(R.id.tvhome_tile_focus, Boolean.TRUE);
-            orbs.getViewTreeObserver().addOnGlobalLayoutListener(() -> tidyTitle(searchOrb));
+            globalLayout(orbs, () -> tidyTitle(searchOrb));
         }
         // The search in its disc keeps the design's size: SmartTube sets its title's orb up anew now and then.
         if (searchOrb instanceof SearchOrbView && searchOrb.getParent() instanceof View
@@ -2383,9 +2379,71 @@ public final class TvHomeLook {
      * view to a rectangle cut the glass's shadow too, and its corners showed square.
      */
     static void glassChildren(final ViewGroup list, final View glassHost, final int startInset, final boolean chipsFree) {
-        list.getViewTreeObserver().addOnPreDrawListener(() -> {
-            fitToGlass(list, glassHost, startInset, chipsFree);
+        preDraw(list, () -> fitToGlass(list, glassHost, startInset, chipsFree));
+    }
+
+    /** Adds or removes a listener on a window's view tree. */
+    private interface TreeHook {
+        void hook(android.view.ViewTreeObserver tree, boolean add);
+    }
+
+    /**
+     * Hooks a listener on the window's view tree only while [view] is attached. A section's fragment is built anew on
+     * every change of section; its views, hooked for good, stayed on the activity's window with all their cards and
+     * kept working on every frame.
+     */
+    private static void whileAttached(View view, TreeHook hook) {
+        view.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View v) {
+                hook.hook(v.getViewTreeObserver(), true);
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View v) {
+                hook.hook(v.getViewTreeObserver(), false);
+            }
+        });
+        if (view.isAttachedToWindow()) {
+            hook.hook(view.getViewTreeObserver(), true);
+        }
+    }
+
+    /** [work] before every frame, while [view] is attached. */
+    static void preDraw(View view, Runnable work) {
+        android.view.ViewTreeObserver.OnPreDrawListener listener = () -> {
+            work.run();
             return true;
+        };
+        whileAttached(view, (tree, add) -> {
+            if (add) {
+                tree.addOnPreDrawListener(listener);
+            } else {
+                tree.removeOnPreDrawListener(listener);
+            }
+        });
+    }
+
+    /** [work] after every layout, while [view] is attached. */
+    static void globalLayout(View view, Runnable work) {
+        android.view.ViewTreeObserver.OnGlobalLayoutListener listener = work::run;
+        whileAttached(view, (tree, add) -> {
+            if (add) {
+                tree.addOnGlobalLayoutListener(listener);
+            } else {
+                tree.removeOnGlobalLayoutListener(listener);
+            }
+        });
+    }
+
+    /** [listener] on every move of the focus in the window, while [view] is attached. */
+    static void globalFocus(View view, android.view.ViewTreeObserver.OnGlobalFocusChangeListener listener) {
+        whileAttached(view, (tree, add) -> {
+            if (add) {
+                tree.addOnGlobalFocusChangeListener(listener);
+            } else {
+                tree.removeOnGlobalFocusChangeListener(listener);
+            }
         });
     }
 

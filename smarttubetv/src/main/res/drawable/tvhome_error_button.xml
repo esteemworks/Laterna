@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The action on an empty screen: a pill of glass, focused in the accent with a light ring, like the player's buttons. -->
+<!-- The action on an empty screen: a pill of glass, focused as a light plate with a white ring, like the player's buttons (the accent is for what is on, not for focus). -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_focused="true">
         <shape android:shape="rectangle">
-            <solid android:color="@color/tvhome_accent" />
+            <solid android:color="#4DFFFFFF" />
             <stroke android:width="1.5dp" android:color="#FFFFFFFF" />
             <corners android:radius="22dp" />
         </shape>
