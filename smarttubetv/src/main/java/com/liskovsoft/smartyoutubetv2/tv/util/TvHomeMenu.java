@@ -65,6 +65,13 @@ public final class TvHomeMenu {
     /** The account's orb from the title; it moves to the top of the list as soon as both are there. */
     public static void account(View orb) {
         sAccount = new java.lang.ref.WeakReference<>(orb);
+        View root = sRoot.get();
+        View row = root != null ? root.findViewById(R.id.tvhome_account_row) : null;
+        if (row != null && isInside(orb, row) && row.getTag(R.id.tvhome_menu_row) instanceof TvHomeGlass.FocusPlate) {
+            // Styled again (the title renews its orbs, after the search for one): the round plate stays off here.
+            hookOrb(orb, row, (TvHomeGlass.FocusPlate) row.getTag(R.id.tvhome_menu_row), root);
+            return;
+        }
         adopt();
     }
 
@@ -106,18 +113,18 @@ public final class TvHomeMenu {
         plate.setAlpha(orb.hasFocus() ? 255 : 0);
         row.setBackground(new Shifted(plate));
         row.setTag(R.id.tvhome_menu_row, plate);
-        // SmartTube's own listener only: the row's plate is the focus, the orb's round plate stays off.
-        Object own = orb.getTag(R.id.tvhome_orb_focus);
-        View.OnFocusChangeListener before = own instanceof View.OnFocusChangeListener ? (View.OnFocusChangeListener) own : null;
-        orb.setOnFocusChangeListener((v, has) -> {
-            if (before != null) {
-                before.onFocusChange(v, has);
-            }
-            TvHomeLook.fade(row, plate, has);
-            // The shown section's bar is the focus's company only while the focus is in the list.
-            VerticalGridView list = root.findViewById(R.id.browse_headers);
-            if (list != null) {
-                list.post(() -> markCurrent(list));
+        hookOrb(orb, row, plate, root);
+        // The row's plate follows the focus itself, whoever sets the orb's listener later on.
+        root.getViewTreeObserver().addOnGlobalFocusChangeListener((was, now) -> {
+            boolean had = was != null && isInside(was, row);
+            boolean has = now != null && isInside(now, row);
+            if (had != has) {
+                TvHomeLook.fade(row, plate, has);
+                // The shown section's bar is the focus's company only while the focus is in the list.
+                VerticalGridView list = root.findViewById(R.id.browse_headers);
+                if (list != null) {
+                    list.post(() -> markCurrent(list));
+                }
             }
         });
         android.widget.RelativeLayout.LayoutParams params = new android.widget.RelativeLayout.LayoutParams(
@@ -125,6 +132,15 @@ public final class TvHomeMenu {
         params.addRule(android.widget.RelativeLayout.ALIGN_PARENT_TOP);
         params.topMargin = px(c, PAD);
         ((ViewGroup) root).addView(row, params);
+    }
+
+    /** SmartTube's own listener only on the orb: the row's plate is the focus, the orb's round plate stays off. */
+    private static void hookOrb(View orb, View row, TvHomeGlass.FocusPlate plate, View root) {
+        Object own = orb.getTag(R.id.tvhome_orb_focus);
+        View.OnFocusChangeListener before = own instanceof View.OnFocusChangeListener ? (View.OnFocusChangeListener) own : null;
+        orb.setOnFocusChangeListener(before);
+        plate.setAlpha(orb.hasFocus() ? 255 : 0);
+        row.invalidate();
     }
 
     private static String accountName(Context c) {
