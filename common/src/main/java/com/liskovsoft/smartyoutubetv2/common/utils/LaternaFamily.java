@@ -62,9 +62,9 @@ public final class LaternaFamily {
     /** Sent to the manager with [ACTION_APP]: the catalog id of the app whose page it shall show. */
     public static final String EXTRA_APP = "io.github.esteemworks.extra.APP";
 
-    /** SHA-256 of the manager's signing certificate. Null until the manager has its release key. */
+    /** SHA-256 of the manager's signing certificate (CN=EsteemWorks Apps, made 05.12.2026). */
     @Nullable
-    private static final String MANAGER_CERT = null;
+    private static final String MANAGER_CERT = "e935c07eec4d13b6882dc5a45ece89a79dbd16cdb233fc4d832ee8f079312690";
 
     private static volatile boolean sLoading;
 
