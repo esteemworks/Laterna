@@ -98,7 +98,7 @@ final class TvHomeMagica {
 
     // ----- building -----
 
-    static void build(TvHomeScene.Built b, String accent, boolean night, boolean oled) {
+    static void build(TvHomeScene.Built b, String accent, boolean night, boolean oled, TvHomeScene.Layers layers) {
         TvHomeScene.Look L = new TvHomeScene.Look(accent, night);
         TvHomeScene.Look O = TvHomeScene.Look.oled(accent, night);
         int[] warm = mix(L.w1, L.w4, 0.6);
@@ -127,16 +127,45 @@ final class TvHomeMagica {
 
         Shapes S = new Shapes();
         m.chim = S.chimTop;
-        m.hall = Bitmap.createBitmap(b.width, b.height, Bitmap.Config.ARGB_8888);
-        Canvas c = design(m.hall, b);
+        // The hall and the picture over the beam: read from disk when they were kept, else drawn.
         // The picture over the beam: the screen from FRONT_TOP in design units down, in the screen's own pixels.
         int frontH = Math.max(1, Math.min(b.height, (int) Math.ceil(b.height - b.oy - FRONT_TOP * b.s)));
-        m.front = Bitmap.createBitmap(b.width, frontH, Bitmap.Config.ARGB_8888);
-        Canvas f = new Canvas(m.front);
-        f.translate(b.ox, -FRONT_TOP * b.s);
-        f.scale(b.s, b.s);
         m.frontAt = new RectF(-b.ox / b.s, FRONT_TOP, (b.width - b.ox) / b.s, FRONT_TOP + frontH / b.s);
+        m.hall = layers.load("hall", b.width, b.height);
+        m.front = m.hall != null ? layers.load("front", b.width, frontH) : null;
+        if (m.front == null) {
+            m.hall = Bitmap.createBitmap(b.width, b.height, Bitmap.Config.ARGB_8888);
+            m.front = Bitmap.createBitmap(b.width, frontH, Bitmap.Config.ARGB_8888);
+            Canvas c = design(m.hall, b);
+            Canvas f = new Canvas(m.front);
+            f.translate(b.ox, -FRONT_TOP * b.s);
+            f.scale(b.s, b.s);
+            hall(b, m, S, L, O, oled, c, f, lamp, wallTop, wall, curtain, cloth, brass, tin, wood, ink);
+            layers.keep("hall", m.hall);
+            layers.keep("front", m.front);
+        }
 
+        // the beams, each drawn once at full power and laid on with the screen's blend at the power of the moment
+        for (int i = 0; i < 2; i++) {
+            beam(b, m, i, lamp);
+        }
+        m.glow = new Paint(Paint.ANTI_ALIAS_FLAG);
+        m.glow.setShader(new RadialGradient(DISC_X, DISC_Y, DISC_R * 1.6f,
+                new int[] {argb(lamp, oled ? 0.22 : 0.4), argb(lamp, oled ? 0.08 : 0.16), argb(lamp, 0)},
+                new float[] {0f, 0.62f, 1f}, Shader.TileMode.CLAMP));
+        m.glow.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SCREEN));
+        // dust in the beams
+        TvHomeScene.Rng rnd = new TvHomeScene.Rng(23);
+        m.motes = new float[oled ? 0 : 18][];
+        for (int i = 0; i < m.motes.length; i++) {
+            m.motes[i] = new float[] {(float) rnd.next(), (float) (rnd.next() - 0.5), (float) (0.025 + rnd.next() * 0.02),
+                    (float) (1 + rnd.next() * 1.4)};
+        }
+    }
+
+    private static void hall(TvHomeScene.Built b, Show m, Shapes S, TvHomeScene.Look L, TvHomeScene.Look O, boolean oled,
+                             Canvas c, Canvas f, int[] lamp, int[] wallTop, int[] wall, int[] curtain, int[] cloth,
+                             int[] brass, int[] tin, int[] wood, int[] ink) {
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         if (oled) {
             c.drawColor(Color.BLACK);
@@ -266,23 +295,6 @@ final class TvHomeMagica {
                 }
             }
             grain(m.hall, new Random(7));
-        }
-
-        // the beams, each drawn once at full power and laid on with the screen's blend at the power of the moment
-        for (int i = 0; i < 2; i++) {
-            beam(b, m, i, lamp);
-        }
-        m.glow = new Paint(Paint.ANTI_ALIAS_FLAG);
-        m.glow.setShader(new RadialGradient(DISC_X, DISC_Y, DISC_R * 1.6f,
-                new int[] {argb(lamp, oled ? 0.22 : 0.4), argb(lamp, oled ? 0.08 : 0.16), argb(lamp, 0)},
-                new float[] {0f, 0.62f, 1f}, Shader.TileMode.CLAMP));
-        m.glow.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SCREEN));
-        // dust in the beams
-        TvHomeScene.Rng rnd = new TvHomeScene.Rng(23);
-        m.motes = new float[oled ? 0 : 18][];
-        for (int i = 0; i < m.motes.length; i++) {
-            m.motes[i] = new float[] {(float) rnd.next(), (float) (rnd.next() - 0.5), (float) (0.025 + rnd.next() * 0.02),
-                    (float) (1 + rnd.next() * 1.4)};
         }
     }
 

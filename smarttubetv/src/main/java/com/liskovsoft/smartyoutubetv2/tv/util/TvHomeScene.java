@@ -22,6 +22,9 @@ import android.view.Choreographer;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData;
+import com.liskovsoft.smartyoutubetv2.tv.R;
+
+import java.io.File;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -45,11 +48,25 @@ public final class TvHomeScene extends Drawable {
     private static final int DESIGN_H = 1080;
     /** The frame time while moving: about 30 a second, as the launcher's pictures. */
     private static final long FRAME_MS = 30;
+    /** How long the theme's picture takes to give way to the scene once it is built. */
+    private static final long FADE_MS = 400;
+    /** Raise when the drawing changes in a way the stamp of the installed app does not catch. */
+    private static final int LAYERS_VERSION = 1;
 
-    private static Built sBuilt;
+    /** The pictures in use; replaced whole, from the thread that built them. */
+    private static volatile Built sBuilt;
+    /** Held while a scene is built, so two threads never build the same one. Never taken on the main thread. */
+    private static final Object sBuildLock = new Object();
+    /** What a worker was last sent to make ready (main thread only). */
+    private static String sRequested;
     private static final long sEpoch = SystemClock.uptimeMillis();
+    private static final android.os.Handler sMain = new android.os.Handler(android.os.Looper.getMainLooper());
+    /** The scenes and screens to tell when a build is done (main thread only). */
+    private static final List<java.lang.ref.WeakReference<TvHomeScene>> sScenes = new ArrayList<>();
+    private static final List<java.lang.ref.WeakReference<android.app.Activity>> sScreens = new ArrayList<>();
 
     private final boolean mAnimated;
+    @Nullable private final Drawable mTheme;
     private final Paint mBitmapPaint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
     private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path mWing = new Path();
@@ -57,50 +74,267 @@ public final class TvHomeScene extends Drawable {
     private TvHomeMagica.Drawer mMagica;
     private int mAlpha = 255;
     private boolean mPosted;
+    /** Whether this scene has shown the theme's picture, and when the scene began to come in over it. */
+    private boolean mShowedTheme;
+    private long mFadeFrom;
 
-    /** The scene for a window. Animated, it moves while it is shown and motion is on in Laterna's settings. */
-    public TvHomeScene(boolean animated) {
+    /**
+     * The scene for a window. Animated, it moves while it is shown and motion is on in Laterna's settings. Until the
+     * pictures are built it shows the theme's picture, the one the window starts with, and fades over to the scene.
+     */
+    public TvHomeScene(@Nullable Context context, boolean animated) {
         mAnimated = animated;
+        mTheme = context != null ? androidx.core.content.ContextCompat.getDrawable(context, R.drawable.tvhome_backdrop) : null;
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            sScenes.add(new java.lang.ref.WeakReference<>(this));
+        }
+    }
+
+    /**
+     * Makes the pictures for this screen, the background, the accent and the hour ready without waiting for them:
+     * when they or the blurred copy behind the glass are not, a worker builds them, and the scenes and screens shown
+     * meanwhile are drawn anew once it is done. For the main thread; cheap when all is ready.
+     */
+    public static void request(Context context) {
+        String wanted = key(context) + ":" + TvHomeGlass.blurKey();
+        Built b = sBuilt;
+        if (b != null && b.key.equals(key(context)) && TvHomeGlass.blurredReady()) {
+            return;
+        }
+        if (wanted.equals(sRequested)) {
+            return;
+        }
+        sRequested = wanted;
+        Context app = context.getApplicationContext();
+        Thread worker = new Thread(() -> {
+            try {
+                prepare(app);
+                TvHomeGlass.blurred(app);
+            } catch (RuntimeException | OutOfMemoryError e) {
+                android.util.Log.e("TvHomeScene", "Scene not built", e);
+            }
+            sMain.post(() -> {
+                if (wanted.equals(sRequested)) {
+                    sRequested = null;
+                }
+            });
+        }, "laterna-scene");
+        worker.start();
+    }
+
+    /** Remembers a screen whose glass is drawn anew once the scene and its blurred copy are ready. */
+    public static void watch(android.app.Activity activity) {
+        sScreens.add(new java.lang.ref.WeakReference<>(activity));
     }
 
     /**
      * Builds the pictures for this screen, the background, the accent and the hour, once; again only when one of
-     * them changed.
+     * them changed. A later start finds the large pictures on disk and only reads them. Blocks while it builds:
+     * never on the main thread (request() is for that).
      */
-    public static synchronized void prepare(Context context) {
-        DisplayMetrics metrics = context.getResources().getDisplayMetrics();
-        int w = Math.max(metrics.widthPixels, metrics.heightPixels);
-        int h = Math.min(metrics.widthPixels, metrics.heightPixels);
-        String key = key(w, h);
-        if (sBuilt == null || !sBuilt.key.equals(key)) {
-            Built old = sBuilt;
-            sBuilt = build(key, w, h, TvHomeGlass.night(), LaternaData.accent(), LaternaData.background());
-            if (old != null) {
-                old.recycle();
+    public static void prepare(Context context) {
+        String key = key(context);
+        Built b = sBuilt;
+        if (b != null && b.key.equals(key)) {
+            return;
+        }
+        synchronized (sBuildLock) {
+            b = sBuilt;
+            if (b != null && b.key.equals(key)) {
+                return;
+            }
+            DisplayMetrics metrics = context.getResources().getDisplayMetrics();
+            int w = Math.max(metrics.widthPixels, metrics.heightPixels);
+            int h = Math.min(metrics.widthPixels, metrics.heightPixels);
+            long start = SystemClock.uptimeMillis();
+            // The scene is what the first screen waits to show: built at the priority of drawing, not behind the
+            // rest of the start.
+            int tid = android.os.Process.myTid();
+            int priority = android.os.Process.getThreadPriority(tid);
+            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DISPLAY);
+            Layers layers = new Layers(context, key);
+            Built built;
+            try {
+                built = build(key, w, h, TvHomeGlass.night(), LaternaData.accent(), LaternaData.background(), layers);
+            } finally {
+                android.os.Process.setThreadPriority(priority);
+            }
+            sBuilt = built;
+            android.util.Log.i("TvHomeScene", "Scene " + key + " ready in " + (SystemClock.uptimeMillis() - start) + " ms, "
+                    + layers.loaded + " pictures read from disk");
+            published();
+            layers.save();
+        }
+    }
+
+    /** Tells the scenes and screens shown that new pictures stand (from any thread). */
+    static void published() {
+        sMain.post(() -> {
+            for (int i = sScenes.size() - 1; i >= 0; i--) {
+                TvHomeScene scene = sScenes.get(i).get();
+                if (scene == null) {
+                    sScenes.remove(i);
+                } else {
+                    scene.invalidateSelf();
+                }
+            }
+            for (int i = sScreens.size() - 1; i >= 0; i--) {
+                android.app.Activity screen = sScreens.get(i).get();
+                android.view.View root = screen != null && screen.getWindow() != null ? screen.getWindow().peekDecorView() : null;
+                if (screen == null || screen.isDestroyed()) {
+                    sScreens.remove(i);
+                } else if (root != null) {
+                    invalidateAll(root);
+                }
+            }
+        });
+    }
+
+    /** Every view of a screen drawn anew, so the glass on it takes up the new blurred copy. */
+    private static void invalidateAll(android.view.View view) {
+        view.invalidate();
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                invalidateAll(group.getChildAt(i));
             }
         }
     }
 
     /** Which pictures stand: when this changes, the blurred copy behind the glass is made anew too. */
     public static String key() {
-        return sBuilt != null ? sBuilt.key : "";
+        Built b = sBuilt;
+        return b != null ? b.key : "";
     }
 
-    private static String key(int w, int h) {
+    /** Whether pictures stand at all; they may be those of a moment ago while the new ones are built. */
+    public static boolean built() {
+        return sBuilt != null;
+    }
+
+    private static String key(Context context) {
+        DisplayMetrics metrics = context.getResources().getDisplayMetrics();
+        int w = Math.max(metrics.widthPixels, metrics.heightPixels);
+        int h = Math.min(metrics.widthPixels, metrics.heightPixels);
         return w + "x" + h + ":" + LaternaData.background() + ":" + LaternaData.accentKey() + ":"
                 + (TvHomeGlass.night() ? "night" : "evening");
     }
 
-    /** The scene still, at the given width, for the blurred copy behind the glass. */
+    /** The scene still, at the given width, for the blurred copy behind the glass. Blocks as prepare() does. */
     public static Bitmap still(Context context, int width) {
         prepare(context);
-        int height = Math.max(9, Math.round(width * sBuilt.height / (float) sBuilt.width));
+        Built b = sBuilt;
+        int height = Math.max(9, Math.round(width * b.height / (float) b.width));
         Bitmap out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(out);
-        TvHomeScene scene = new TvHomeScene(false);
+        TvHomeScene scene = new TvHomeScene(null, false);
         scene.setBounds(0, 0, width, height);
         scene.draw(canvas);
         return out;
+    }
+
+    /**
+     * The large pictures of one scene on disk, raw as they are in memory, so a later start reads them in a fraction
+     * of the time it takes to draw them. Only the scene in use is kept; the stamp of the installed app is part of the
+     * name, so an update never shows pictures of an older drawing.
+     */
+    static final class Layers {
+        private final File mDir;
+        private final String mStamp;
+        private final String mPrefix;
+        private final List<Object[]> mKeep = new ArrayList<>();
+        int loaded;
+
+        Layers(Context context, String key) {
+            mDir = new File(context.getCacheDir(), "laterna-scene");
+            long installed = 0;
+            try {
+                installed = context.getPackageManager().getPackageInfo(context.getPackageName(), 0).lastUpdateTime;
+            } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+                // Then the version alone tells the pictures apart.
+            }
+            mStamp = key + ":" + installed + ":" + LAYERS_VERSION;
+            mPrefix = Integer.toHexString(mStamp.hashCode()) + "-";
+        }
+
+        /** The picture of that name as it was kept, or null when there is none for this scene. */
+        @Nullable
+        Bitmap load(String name, int width, int height) {
+            File file = new File(mDir, mPrefix + name);
+            if (!file.isFile()) {
+                return null;
+            }
+            try (java.io.FileInputStream in = new java.io.FileInputStream(file)) {
+                java.io.DataInputStream head = new java.io.DataInputStream(in);
+                if (!mStamp.equals(head.readUTF()) || head.readInt() != width || head.readInt() != height) {
+                    return null;
+                }
+                java.nio.ByteBuffer pixels = java.nio.ByteBuffer.allocateDirect(width * height * 4);
+                java.nio.channels.FileChannel channel = in.getChannel();
+                while (pixels.hasRemaining() && channel.read(pixels) > 0) {
+                    // read on
+                }
+                if (pixels.hasRemaining()) {
+                    return null;
+                }
+                pixels.rewind();
+                Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+                bitmap.copyPixelsFromBuffer(pixels);
+                loaded++;
+                return bitmap;
+            } catch (java.io.IOException | RuntimeException e) {
+                return null;
+            }
+        }
+
+        /** Keeps a freshly drawn picture once the scene stands (save()). */
+        void keep(String name, Bitmap bitmap) {
+            mKeep.add(new Object[] {name, bitmap});
+        }
+
+        /** Writes the pictures kept, and lets go of those of other scenes. */
+        void save() {
+            if (mKeep.isEmpty()) {
+                return;
+            }
+            File[] old = mDir.listFiles();
+            if (old != null) {
+                for (File f : old) {
+                    if (!f.getName().startsWith(mPrefix)) {
+                        f.delete();
+                    }
+                }
+            }
+            if (!mDir.isDirectory() && !mDir.mkdirs()) {
+                return;
+            }
+            for (Object[] k : mKeep) {
+                String name = (String) k[0];
+                Bitmap bitmap = (Bitmap) k[1];
+                File part = new File(mDir, mPrefix + name + ".part");
+                try (java.io.FileOutputStream out = new java.io.FileOutputStream(part)) {
+                    java.io.DataOutputStream head = new java.io.DataOutputStream(out);
+                    head.writeUTF(mStamp);
+                    head.writeInt(bitmap.getWidth());
+                    head.writeInt(bitmap.getHeight());
+                    head.flush();
+                    java.nio.ByteBuffer pixels = java.nio.ByteBuffer.allocateDirect(bitmap.getByteCount());
+                    bitmap.copyPixelsToBuffer(pixels);
+                    pixels.rewind();
+                    java.nio.channels.FileChannel channel = out.getChannel();
+                    while (pixels.hasRemaining()) {
+                        channel.write(pixels);
+                    }
+                } catch (java.io.IOException | RuntimeException e) {
+                    part.delete();
+                    continue;
+                }
+                if (!part.renameTo(new File(mDir, mPrefix + name))) {
+                    part.delete();
+                }
+            }
+            mKeep.clear();
+        }
     }
 
     // ----- drawing each frame -----
@@ -109,13 +343,39 @@ public final class TvHomeScene extends Drawable {
     public void draw(@NonNull Canvas canvas) {
         Built b = sBuilt;
         Rect bounds = getBounds();
-        if (b == null || bounds.isEmpty()) {
-            canvas.drawColor(b != null ? b.baseColor : 0xFF17122B);
+        if (bounds.isEmpty()) {
             return;
         }
+        if (b == null) {
+            // Not built yet: the theme's picture stands, as it did in the window before.
+            mShowedTheme = true;
+            if (mTheme != null) {
+                mTheme.setBounds(bounds);
+                mTheme.draw(canvas);
+            } else {
+                canvas.drawColor(0xFF17122B);
+            }
+            return;
+        }
+        long now = SystemClock.uptimeMillis();
+        int fade = 255;
+        if (mShowedTheme && mTheme != null) {
+            if (mFadeFrom == 0) {
+                mFadeFrom = now;
+            }
+            float u = Math.min(1f, (now - mFadeFrom) / (float) FADE_MS);
+            fade = Math.round(255 * u * u * (3 - 2 * u));
+            if (u >= 1f) {
+                mShowedTheme = false;
+            } else {
+                mTheme.setBounds(bounds);
+                mTheme.draw(canvas);
+            }
+        }
         boolean moving = running();
-        float t = moving ? (SystemClock.uptimeMillis() - sEpoch) / 1000f : 0f;
-        int save = mAlpha < 255 ? canvas.saveLayerAlpha(bounds.left, bounds.top, bounds.right, bounds.bottom, mAlpha)
+        float t = moving ? (now - sEpoch) / 1000f : 0f;
+        int alpha = mAlpha * fade / 255;
+        int save = alpha < 255 ? canvas.saveLayerAlpha(bounds.left, bounds.top, bounds.right, bounds.bottom, alpha)
                 : canvas.save();
         canvas.translate(bounds.left, bounds.top);
         canvas.scale(bounds.width() / (float) b.width, bounds.height() / (float) b.height);
@@ -144,9 +404,9 @@ public final class TvHomeScene extends Drawable {
             lanterns(canvas, b, t);
         }
         canvas.restoreToCount(save);
-        if (moving && !mPosted) {
+        if ((moving || mShowedTheme) && !mPosted && getCallback() != null) {
             mPosted = true;
-            Choreographer.getInstance().postFrameCallbackDelayed(mFrame, FRAME_MS);
+            Choreographer.getInstance().postFrameCallbackDelayed(mFrame, mShowedTheme ? 0 : FRAME_MS);
         }
     }
 
@@ -154,7 +414,7 @@ public final class TvHomeScene extends Drawable {
         @Override
         public void doFrame(long frameTimeNanos) {
             mPosted = false;
-            if (running()) {
+            if (running() || (mShowedTheme && isVisible())) {
                 invalidateSelf();
             }
         }
@@ -589,7 +849,8 @@ public final class TvHomeScene extends Drawable {
         return row;
     }
 
-    private static Built build(String key, int width, int height, boolean night, String accent, String background) {
+    private static Built build(String key, int width, int height, boolean night, String accent, String background,
+                               Layers layers) {
         Built b = new Built();
         b.key = key;
         b.width = width;
@@ -600,7 +861,7 @@ public final class TvHomeScene extends Drawable {
         b.oy = (height - DESIGN_H * b.s) / 2;
         boolean oled = LaternaData.BACKGROUND_LANTERNS_OLED.equals(background) || LaternaData.BACKGROUND_MAGICA_OLED.equals(background);
         if (LaternaData.BACKGROUND_MAGICA.equals(background) || LaternaData.BACKGROUND_MAGICA_OLED.equals(background)) {
-            TvHomeMagica.build(b, accent, night, oled);
+            TvHomeMagica.build(b, accent, night, oled, layers);
             return b;
         }
         Look L = oled ? Look.oled(accent, night) : new Look(accent, night);
@@ -608,28 +869,16 @@ public final class TvHomeScene extends Drawable {
         b.swiftInk = argb(L.swift);
         b.swifts = !oled;
         b.starAlpha = oled ? 0.4f : 1f;
-        Random grain = new Random(9);
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
         // The sky: from the deep base through the air to the horizon, and the town's glow rising behind it. In the
-        // OLED cut black, with a breath of the accent where the town lies.
-        b.base = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-        Canvas sky = design(b.base, b);
-        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        if (oled) {
-            sky.drawColor(Color.BLACK);
-            paint.setShader(new RadialGradient(1010, 420, 900, new int[] {argb(L.acc[2], 0.16), argb(L.acc[2], 0.04), argb(L.acc[2], 0)},
-                    new float[] {0f, 0.6f, 1f}, Shader.TileMode.CLAMP));
-            sky.drawRect(-200, -200, 2120, 1280, paint);
-        } else {
-            paint.setShader(new LinearGradient(0, 0, 0, 420, new int[] {argb(L.base), argb(L.air), argb(L.hor)},
-                    new float[] {0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
-            sky.drawRect(-200, -200, 2120, 1280, paint);
-            paint.setShader(new RadialGradient(1010, 420, 900, new int[] {argb(L.glow, 0.5), argb(L.glow, 0.12), argb(L.glow, 0)},
-                    new float[] {0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
-            sky.drawRect(-200, -200, 2120, 1280, paint);
-            grain(b.base, grain);
+        // OLED cut black, with a breath of the accent where the town lies. Read from disk when it was kept.
+        b.base = layers.load("base", width, height);
+        if (b.base == null) {
+            b.base = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+            sky(b, L, oled, paint);
+            layers.keep("base", b.base);
         }
-        paint.setShader(null);
 
         // Stars, by night only; in the OLED cut every third, faint.
         Rng starRnd = new Rng(13);
@@ -652,8 +901,54 @@ public final class TvHomeScene extends Drawable {
             cloud(b, L, 1, -120, 128, new double[][] {{0, 380, 20}, {60, 200, 38}}, 0.26);
         }
 
-        // Hills, the far row with the tower and the church, one row under it, the town wall: drawn once, back to front.
-        b.town = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        // The festoons on the terrace's posts and on the pergola over our heads.
+        Festoon back = festoon(L, new double[] {POSTS[0], POST_TOP + 10}, new double[] {960, 440}, new double[] {POSTS[1], POST_TOP + 10},
+                1.4, new double[] {0.06, 0.14, 0.22, 0.3, 0.38, 0.46, 0.54, 0.62, 0.7, 0.78, 0.86, 0.94}, 9, 1);
+        Festoon near2 = festoon(L, new double[] {-60, BEAM}, new double[] {800, 340}, new double[] {1560, BEAM}, 2.6,
+                new double[] {0.37, 0.445, 0.52, 0.595, 0.67, 0.745}, 22, 3);
+        Festoon near1 = festoon(L, new double[] {420, BEAM}, new double[] {1470, 336}, new double[] {2000, BEAM}, 2.2,
+                new double[] {0.45, 0.53, 0.61, 0.69, 0.77, 0.85, 0.93}, 18, 2);
+
+        // Hills, town, wall and terrace: one picture, read from disk when it was kept.
+        b.town = layers.load("town", width, height);
+        if (b.town == null) {
+            b.town = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+            town(b, L, oled, paint, back, near1, near2);
+            layers.keep("town", b.town);
+        }
+
+        // The near lanterns: each on its own small picture with its cord, shadow, ribs and caps; it swings live.
+        List<Lantern> lanterns = new ArrayList<>();
+        for (Festoon f : new Festoon[] {near1, near2}) {
+            for (FestoonLantern fl : f.lanterns) {
+                lanterns.add(lantern(b, L, fl));
+            }
+        }
+        b.lanterns = lanterns.toArray(new Lantern[0]);
+        return b;
+    }
+
+    private static void sky(Built b, Look L, boolean oled, Paint paint) {
+        Canvas sky = design(b.base, b);
+        if (oled) {
+            sky.drawColor(Color.BLACK);
+            paint.setShader(new RadialGradient(1010, 420, 900, new int[] {argb(L.acc[2], 0.16), argb(L.acc[2], 0.04), argb(L.acc[2], 0)},
+                    new float[] {0f, 0.6f, 1f}, Shader.TileMode.CLAMP));
+            sky.drawRect(-200, -200, 2120, 1280, paint);
+        } else {
+            paint.setShader(new LinearGradient(0, 0, 0, 420, new int[] {argb(L.base), argb(L.air), argb(L.hor)},
+                    new float[] {0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
+            sky.drawRect(-200, -200, 2120, 1280, paint);
+            paint.setShader(new RadialGradient(1010, 420, 900, new int[] {argb(L.glow, 0.5), argb(L.glow, 0.12), argb(L.glow, 0)},
+                    new float[] {0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
+            sky.drawRect(-200, -200, 2120, 1280, paint);
+            grain(b.base, new Random(9));
+        }
+        paint.setShader(null);
+    }
+
+    /** Hills, the far row with the tower and the church, two rows under it, the town wall, then the terrace. */
+    private static void town(Built b, Look L, boolean oled, Paint paint, Festoon back, Festoon near1, Festoon near2) {
         Canvas town = design(b.town, b);
         Row far = town(31, -40, 1980, 286, 26, 70, 130, 0.8, new double[] {560, 740}, 120, oled ? 0.1 : 0.29);
         landmarks(far);
@@ -697,14 +992,8 @@ public final class TvHomeScene extends Drawable {
             townWall(town, b, L, 800);
         }
 
-        // The terrace we stand on, the festoons on its posts and on the pergola over our heads.
+        // The terrace we stand on.
         Terrace S = new Terrace();
-        Festoon back = festoon(L, new double[] {POSTS[0], POST_TOP + 10}, new double[] {960, 440}, new double[] {POSTS[1], POST_TOP + 10},
-                1.4, new double[] {0.06, 0.14, 0.22, 0.3, 0.38, 0.46, 0.54, 0.62, 0.7, 0.78, 0.86, 0.94}, 9, 1);
-        Festoon near2 = festoon(L, new double[] {-60, BEAM}, new double[] {800, 340}, new double[] {1560, BEAM}, 2.6,
-                new double[] {0.37, 0.445, 0.52, 0.595, 0.67, 0.745}, 22, 3);
-        Festoon near1 = festoon(L, new double[] {420, BEAM}, new double[] {1470, 336}, new double[] {2000, BEAM}, 2.2,
-                new double[] {0.45, 0.53, 0.61, 0.69, 0.77, 0.85, 0.93}, 18, 2);
         if (oled) {
             terraceOled(town, L, S, back);
         } else {
@@ -722,18 +1011,8 @@ public final class TvHomeScene extends Drawable {
             fill(town, S.beam, argb(mix(L.cap, BLACK, 0.55)));
             fill(town, S.beamUnder, new LinearGradient(0, BEAM - 14, 0, BEAM, argb(mix(L.cap, BLACK, 0.7)),
                     argb(mix(mix(L.cap, L.flame, 0.6), BLACK, 0.8)), Shader.TileMode.CLAMP));
-            grain(b.town, grain);
+            grain(b.town, new Random(11));
         }
-
-        // The near lanterns: each on its own small picture with its cord, shadow, ribs and caps; it swings live.
-        List<Lantern> lanterns = new ArrayList<>();
-        for (Festoon f : new Festoon[] {near1, near2}) {
-            for (FestoonLantern fl : f.lanterns) {
-                lanterns.add(lantern(b, L, fl));
-            }
-        }
-        b.lanterns = lanterns.toArray(new Lantern[0]);
-        return b;
     }
 
     // ----- the terrace -----

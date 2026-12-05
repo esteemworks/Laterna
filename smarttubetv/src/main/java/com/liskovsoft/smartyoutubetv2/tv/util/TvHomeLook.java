@@ -561,9 +561,11 @@ public final class TvHomeLook {
             sLooks.put(activity, lookKey());
         }
         if (activity != null && isOn(activity) && activity.getWindow() != null) {
-            // The window holds the scene still; the background manager lays the moving one over it.
-            TvHomeScene.prepare(activity);
-            activity.getWindow().setBackgroundDrawable(new TvHomeScene(false));
+            // The window holds the scene still; the background manager lays the moving one over it. Neither waits for
+            // the scene: until a worker has built it, the theme's picture stands, then the scene fades in.
+            TvHomeScene.request(activity);
+            TvHomeScene.watch(activity);
+            activity.getWindow().setBackgroundDrawable(new TvHomeScene(activity, false));
         }
     }
 
@@ -602,8 +604,8 @@ public final class TvHomeLook {
         if (context == null || !isOn(context)) {
             return fallback;
         }
-        TvHomeScene.prepare(context);
-        return new TvHomeScene(true);
+        TvHomeScene.request(context);
+        return new TvHomeScene(context, true);
     }
 
     public static void playerPanel(View row) {

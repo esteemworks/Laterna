@@ -104,7 +104,8 @@ public final class TvHomeGlass {
         if (across != sBlurAcross) {
             sBlurAcross = across;
             sBlurRadius = "soft".equals(level) ? 3 : "clear".equals(level) ? 2 : 4;
-            sBlurred = null;
+            sBlur = null;
+            sThemeBlur = null;
         }
     }
 
@@ -179,8 +180,20 @@ public final class TvHomeGlass {
 
     // ----- the blurred picture behind the glass (Wallpaper.blur, frosted) -----
 
-    private static Bitmap sBlurred;
-    private static String sBlurredOf;
+    /** The blurred copy and the scene and width it was made of, replaced whole from the thread that made it. */
+    private static final class Blur {
+        final String of;
+        final Bitmap bitmap;
+
+        Blur(String of, Bitmap bitmap) {
+            this.of = of;
+            this.bitmap = bitmap;
+        }
+    }
+
+    private static volatile Blur sBlur;
+    /** The theme's picture blurred, behind the glass until the scene is built (main thread only). */
+    private static Bitmap sThemeBlur;
 
     /**
      * Whether the scene shows the night, as the launcher's fixed dark mode picks it (Look.kt, Sun and the phase of a
@@ -207,27 +220,86 @@ public final class TvHomeGlass {
         return !(morning || evening);
     }
 
-    /** A small, strongly blurred copy of the scene. Scaled up with filtering it reads as a wide blur. */
-    public static synchronized Bitmap blurred(Context context) {
+    /** What the blurred copy depends on besides the scene: how wide it is drawn and blurred. */
+    static String blurKey() {
+        return sBlurAcross + "/" + sBlurRadius;
+    }
+
+    /** Whether the blurred copy of the scene that stands is ready. */
+    static boolean blurredReady() {
+        Blur blur = sBlur;
+        return blur != null && blur.of.equals(TvHomeScene.key() + ":" + blurKey());
+    }
+
+    /**
+     * A small, strongly blurred copy of the scene. Scaled up with filtering it reads as a wide blur. Builds the scene
+     * first if need be and blocks while it does: never on the main thread (blurredNow() is for that).
+     */
+    public static Bitmap blurred(Context context) {
         TvHomeScene.prepare(context);
-        String scene = TvHomeScene.key() + ":" + sBlurAcross;
-        if (sBlurred == null || !scene.equals(sBlurredOf)) {
-            sBlurredOf = scene;
-            // The scene still, drawn small at once: the blur needs no more than this.
-            Bitmap small = TvHomeScene.still(context, sBlurAcross);
-            int w = small.getWidth();
-            int h = small.getHeight();
-            int[] pixels = new int[w * h];
-            small.getPixels(pixels, 0, w, 0, 0, w, h);
-            for (int i = 0; i < 3; i++) {
-                boxBlur(pixels, w, h, sBlurRadius);
+        synchronized (Blur.class) {
+            String scene = TvHomeScene.key() + ":" + blurKey();
+            Blur blur = sBlur;
+            if (blur != null && blur.of.equals(scene)) {
+                return blur.bitmap;
             }
-            Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-            out.setPixels(pixels, 0, w, 0, 0, w, h);
-            small.recycle();
-            sBlurred = out;
+            int across = sBlurAcross;
+            int radius = sBlurRadius;
+            // The scene still, drawn small at once: the blur needs no more than this.
+            Bitmap out = blur(TvHomeScene.still(context, across), radius);
+            sBlur = new Blur(scene, out);
+            TvHomeScene.published();
+            return out;
         }
-        return sBlurred;
+    }
+
+    /**
+     * For the glass on the main thread: the blurred copy of the scene when it is ready, else the theme's picture
+     * blurred, which is what the window shows until then; a worker is sent to make the copy, and the glass is drawn
+     * anew when it is done (TvHomeScene.request()).
+     */
+    static Bitmap blurredNow(Context context) {
+        Blur blur = sBlur;
+        if (blur != null && blur.of.equals(TvHomeScene.key() + ":" + blurKey())) {
+            return blur.bitmap;
+        }
+        TvHomeScene.request(context);
+        if (blur != null && TvHomeScene.built()) {
+            // The copy of a moment ago, while the new one is made: closer than the theme's picture.
+            return blur.bitmap;
+        }
+        if (sThemeBlur == null) {
+            android.graphics.BitmapFactory.Options options = new android.graphics.BitmapFactory.Options();
+            options.inSampleSize = 8;
+            Bitmap theme = android.graphics.BitmapFactory.decodeResource(context.getResources(),
+                    com.liskovsoft.smartyoutubetv2.tv.R.drawable.tvhome_backdrop, options);
+            if (theme == null) {
+                theme = Bitmap.createBitmap(16, 9, Bitmap.Config.ARGB_8888);
+                theme.eraseColor(0xFF17122B);
+            }
+            int h = Math.max(9, Math.round(sBlurAcross * theme.getHeight() / (float) theme.getWidth()));
+            Bitmap small = Bitmap.createScaledBitmap(theme, sBlurAcross, h, true);
+            if (small != theme) {
+                theme.recycle();
+            }
+            sThemeBlur = blur(small, sBlurRadius);
+        }
+        return sThemeBlur;
+    }
+
+    /** Three box blurs over a small picture, which it gives up for the result. */
+    private static Bitmap blur(Bitmap small, int radius) {
+        int w = small.getWidth();
+        int h = small.getHeight();
+        int[] pixels = new int[w * h];
+        small.getPixels(pixels, 0, w, 0, 0, w, h);
+        for (int i = 0; i < 3; i++) {
+            boxBlur(pixels, w, h, radius);
+        }
+        Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        out.setPixels(pixels, 0, w, 0, 0, w, h);
+        small.recycle();
+        return out;
     }
 
     private static void boxBlur(int[] px, int w, int h, int radius) {
@@ -267,7 +339,7 @@ public final class TvHomeGlass {
         private final Paint mTint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint mEdge = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint mLight = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Bitmap mBlurred;
+        private final boolean mSceneBehind;
         private final boolean mSheen;
         @Nullable private final SoftShadow mShadow;
         private final Matrix mFit = new Matrix();
@@ -279,7 +351,7 @@ public final class TvHomeGlass {
         public Glass(View host, float radius, int tint, boolean sheen, @Nullable SoftShadow shadow) {
             mHost = host;
             mRadius = radius;
-            mBlurred = sceneBehind(host) ? blurred(host.getContext()) : null;
+            mSceneBehind = sceneBehind(host);
             mSheen = sheen;
             mShadow = shadow;
             mTintColor = tint;
@@ -305,7 +377,8 @@ public final class TvHomeGlass {
                 mShadow.draw(canvas, b.left, b.top, b.right, b.bottom, mShown / 255f);
             }
             mBox.set(b);
-            if (mBlurred == null) {
+            Bitmap blurred = mSceneBehind ? blurredNow(mHost.getContext()) : null;
+            if (blurred == null) {
                 // Over a video there is no scene to see through: the glass is its tint alone.
                 drawTop(canvas);
                 return;
@@ -314,10 +387,10 @@ public final class TvHomeGlass {
             int screenW = Math.max(1, root.getWidth());
             int screenH = Math.max(1, root.getHeight());
             mHost.getLocationInWindow(mPlace);
-            mFit.setScale((float) screenW / mBlurred.getWidth(), (float) screenH / mBlurred.getHeight());
+            mFit.setScale((float) screenW / blurred.getWidth(), (float) screenH / blurred.getHeight());
             // Glass shows what lies behind the place it is at; the host's own scroll moves the canvas, not the glass.
             mFit.postTranslate(-mPlace[0] + mHost.getScrollX(), -mPlace[1] + mHost.getScrollY());
-            BitmapShader shader = new BitmapShader(mBlurred, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+            BitmapShader shader = new BitmapShader(blurred, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
             shader.setLocalMatrix(mFit);
             mPicture.setShader(shader);
             mPicture.setAlpha(mShown);
