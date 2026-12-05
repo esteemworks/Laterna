@@ -276,6 +276,7 @@ public class GeneralSettingsPresenter extends BasePresenter<Void> {
         Map<Integer, Integer> sections = mSidebarService.getDefaultSections();
 
         for (Entry<Integer, Integer> section : sections.entrySet()) {
+            if (MediaGroup.TYPE_SETTINGS == section.getValue() && com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.isOn(getContext())) continue; // TV Home: no such section
             options.add(
                     UiOptionItem.from(
                             getContext().getString(section.getKey()),

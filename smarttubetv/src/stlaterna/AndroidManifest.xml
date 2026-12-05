@@ -4,8 +4,10 @@
      section 10) and is the one other app Laterna looks for. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
+    <!-- TV Home, the launcher of the same family, tells its color (LaternaData): Laterna may see its provider. -->
     <queries>
         <package android:name="io.github.esteemworks.apps" />
+        <provider android:authorities="local.tvhome.look" />
     </queries>
     <application>
         <activity

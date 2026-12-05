@@ -49,8 +49,8 @@ public class MainUISettingsPresenter extends BasePresenter<Void> {
         AppDialogPresenter settingsPresenter = AppDialogPresenter.instance(getContext());
 
         appendTopButtonsCategory(settingsPresenter);
-        appendColorScheme(settingsPresenter);
-        if (Build.VERSION.SDK_INT > 19) {
+        if (!com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.isOn(getContext())) appendColorScheme(settingsPresenter); // TV Home: Laterna has its own accent
+        if (Build.VERSION.SDK_INT > 19 && !com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.isOn(getContext())) { // TV Home: no scrolling card text
             appendCardTextScrollSpeed(settingsPresenter);
         }
         appendCardPreviews(settingsPresenter);
@@ -152,12 +152,12 @@ public class MainUISettingsPresenter extends BasePresenter<Void> {
                 mMainUIData.isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS));
         
         options.add(multilineTitle);
-        options.add(multilineSubtitle);
-        if (Build.VERSION.SDK_INT > 19) {
+        if (!com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.isOn(getContext())) options.add(multilineSubtitle); // TV Home: always two lines below the title
+        if (Build.VERSION.SDK_INT > 19 && !com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.isOn(getContext())) { // TV Home: no scrolling card text
             options.add(autoScrolledTitle);
         }
-        options.add(unlocalizedTitle);
-        options.add(roundedCardCorners);
+        if (!com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.isOn(getContext())) options.add(unlocalizedTitle); // TV Home: once, under Other
+        if (!com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.isOn(getContext())) options.add(roundedCardCorners); // TV Home: Laterna rounds its cards itself
 
         settingsPresenter.appendCheckedCategory(getContext().getString(R.string.cards_style), options);
     }
@@ -253,6 +253,7 @@ public class MainUISettingsPresenter extends BasePresenter<Void> {
         List<OptionItem> options = new ArrayList<>();
 
         for (float scale : new float[] {0.5f, 0.6f, 0.7f, 0.8f, 0.9f, 1.0f, 1.1f, 1.2f, 1.25f, 1.3f, 1.35f, 1.4f, 1.5f}) {
+            if (com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.isOn(getContext()) && (scale < 0.8f || scale > 1.3f) && !Helpers.floatEquals(scale, mMainUIData.getVideoGridScale())) continue; // TV Home: card text and ring stay readable
             options.add(UiOptionItem.from(String.format("%sx", scale),
                     optionItem -> {
                         mMainUIData.setVideoGridScale(scale);

@@ -653,7 +653,7 @@ public class PlayerSettingsPresenter extends BasePresenter<Void> {
                 !GlobalPreferences.instance(getContext()).isChannelsServiceEnabled()));
 
         // Laterna's look has no settings section, the gear opens them: the switch would do nothing there.
-        if (MainUIData.instance(getContext()).getColorScheme().nameResId != R.string.color_scheme_tv_home) {
+        if (!com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.isOn(getContext())) { // TV Home
             options.add(UiOptionItem.from(getContext().getString(R.string.hide_settings_section),
                     option -> {
                         mSidebarService.enableSettingsSection(!option.isSelected());

@@ -81,7 +81,7 @@ public final class TvHomeScene extends Drawable {
     }
 
     private static String key(int w, int h) {
-        return w + "x" + h + ":" + LaternaData.accent() + ":" + (TvHomeGlass.night() ? "night" : "evening");
+        return w + "x" + h + ":" + LaternaData.accentKey() + ":" + (TvHomeGlass.night() ? "night" : "evening");
     }
 
     /** The scene still, at the given width, for the blurred copy behind the glass. */
@@ -324,22 +324,10 @@ public final class TvHomeScene extends Drawable {
         }
     }
 
-    /** The accents in three tones each, light, strong and deep: the family's worlds, as in TV Home. */
+    /** The accents in three tones each, light, strong and deep: the family's worlds, as in TV Home (LaternaData). */
     private static int[] tones(String accent) {
-        switch (accent) {
-            case "ember": return new int[] {0xFF8C4A, 0xD9530B, 0xA8340A};
-            case "sunset": return new int[] {0xFFD43B, 0xFF6B6B, 0x7048E8};
-            case "flamingo": return new int[] {0xFFDEEB, 0xF06595, 0xA61E4D};
-            case "neon": return new int[] {0xFFB3D6, 0xFF3E8E, 0x8C0A4B};
-            case "lavender": return new int[] {0xE5DBFF, 0x9775FA, 0x5F3DC4};
-            case "sky": return new int[] {0xD0EBFF, 0x4DABF7, 0x1864AB};
-            case "lagoon": return new int[] {0x99E9F2, 0x15AABF, 0x0B6F80};
-            case "mint": return new int[] {0xE6FCF5, 0x38D9A9, 0x087F5B};
-            case "forest": return new int[] {0x8CE99A, 0x2F9E44, 0x0B3D1A};
-            case "lime": return new int[] {0xF4FCE3, 0xA9E34B, 0x5C940D};
-            case "sun": return new int[] {0xFFF3BF, 0xFCC419, 0xE67700};
-            default: return new int[] {0xFF8A8A, 0xE03438, 0x5C0011};
-        }
+        int[] t = LaternaData.tones(accent);
+        return new int[] {t[0] & 0xFFFFFF, t[1] & 0xFFFFFF, t[2] & 0xFFFFFF};
     }
 
     private static int[] rgb(int n) {

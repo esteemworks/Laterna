@@ -42,27 +42,59 @@ public final class TvHomePreferences {
         }
     }
 
-    /** A row that opens a page or runs an action. */
+    /** A row that opens a page or runs an action, or one of a choice (a color of Laterna's accent page). */
     static final class Row extends Preference {
         @Nullable
-        private final CharSequence mValue;
-        /** A page of the settings leads on (chevron); a plain action of a menu (Play next, Open channel) does not. */
-        private final boolean mLeadsOn;
+        private final RowLook mLook;
 
         Row(Context context, @Nullable RowLook look) {
             super(context);
-            mValue = look != null ? look.value : null;
-            mLeadsOn = look != null;
-            if (look != null && look.icon != 0) {
+            mLook = look;
+            if (look != null && look.swatch != null) {
+                // The color the row is about, shown, not only named: a disc of its tones, as on the launcher.
+                setIcon(disc(look.swatch));
+            } else if (look != null && look.icon != 0) {
                 setIcon(look.icon);
+            }
+            if (look != null && look.words() != null) {
+                setSummary(look.words());
             }
         }
 
         @Override
         public void onBindViewHolder(@NonNull PreferenceViewHolder holder) {
             super.onBindViewHolder(holder);
-            trail(holder, mValue, mLeadsOn);
+            if (mLook == null) {
+                // A plain action of a menu (Play next, Open channel) does not lead on.
+                trail(holder, null, false, null, false);
+                return;
+            }
+            // A page of the settings leads on (chevron); a row of a choice carries the check when it is the chosen one.
+            Boolean chosen = mLook.chosen();
+            trail(holder, mLook.value(), chosen == null, mLook.valueSwatch(), Boolean.TRUE.equals(chosen));
         }
+
+        @Override
+        public void performClick() {
+            super.performClick();
+            // The check moves at once: the rows of the choice are bound again to what is chosen now.
+            if (mLook != null && mLook.chosen() != null && getParent() != null) {
+                for (int i = 0; i < getParent().getPreferenceCount(); i++) {
+                    Preference sibling = getParent().getPreference(i);
+                    if (sibling instanceof Row) {
+                        ((Row) sibling).notifyChanged();
+                    }
+                }
+            }
+        }
+    }
+
+    /** A disc of a color's tones, light at the upper left to deep at the lower right (the launcher's settingRow). */
+    static Drawable disc(int[] tones) {
+        android.graphics.drawable.GradientDrawable disc = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR, tones);
+        disc.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        return disc;
     }
 
     /** A choice of one: the chosen entry stands at the right. */
@@ -133,6 +165,12 @@ public final class TvHomePreferences {
 
     /** The value at the right, soft, with the chevron after it; the row's icon at the design's size. */
     private static void trail(PreferenceViewHolder holder, @Nullable CharSequence text, boolean leadsOn) {
+        trail(holder, text, leadsOn, null, false);
+    }
+
+    /** As above, with a small disc of a color before the value, and the check of a chosen row in place of the chevron. */
+    private static void trail(PreferenceViewHolder holder, @Nullable CharSequence text, boolean leadsOn,
+                              @Nullable int[] swatch, boolean checked) {
         Context context = holder.itemView.getContext();
         TextView value = holder.itemView.findViewById(R.id.tvhome_pref_value);
         if (value == null && holder.itemView instanceof LinearLayout) {
@@ -153,14 +191,32 @@ public final class TvHomePreferences {
             ((LinearLayout) holder.itemView).addView(value, lp);
         }
         if (value != null) {
-            // Rows share their views as they scroll: the chevron is set again on every bind.
-            Drawable chevron = leadsOn ? ContextCompat.getDrawable(context, R.drawable.tvhome_chevron) : null;
-            if (chevron != null) {
-                int size = TvHomeGlass.pxi(context, 32);
-                chevron.setBounds(0, 0, size, size);
+            // Rows share their views as they scroll: the chevron or the check is set again on every bind.
+            Drawable end = null;
+            if (checked) {
+                end = ContextCompat.getDrawable(context, R.drawable.tvhome_check);
+                if (end != null) {
+                    end = end.mutate();
+                    end.setTint(TvHomeLook.accentLight(context));
+                    int size = TvHomeGlass.pxi(context, 36);
+                    end.setBounds(0, 0, size, size);
+                }
+            } else if (leadsOn) {
+                end = ContextCompat.getDrawable(context, R.drawable.tvhome_chevron);
+                if (end != null) {
+                    int size = TvHomeGlass.pxi(context, 32);
+                    end.setBounds(0, 0, size, size);
+                }
             }
-            value.setCompoundDrawablesRelative(null, null, chevron, null);
-            value.setVisibility(leadsOn || (text != null && text.length() > 0) ? View.VISIBLE : View.GONE);
+            Drawable start = null;
+            if (swatch != null) {
+                start = disc(swatch);
+                int size = TvHomeGlass.pxi(context, 28);
+                start.setBounds(0, 0, size, size);
+            }
+            value.setCompoundDrawablesRelative(start, null, end, null);
+            value.setCompoundDrawablePadding(TvHomeGlass.pxi(context, start != null ? 14 : 8));
+            value.setVisibility(leadsOn || checked || start != null || (text != null && text.length() > 0) ? View.VISIBLE : View.GONE);
             value.setText(text);
         }
         icon(holder);

@@ -2,10 +2,18 @@ package com.liskovsoft.smartyoutubetv2.common.prefs;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.database.Cursor;
+import android.net.Uri;
+import androidx.annotation.Nullable;
+import com.liskovsoft.smartyoutubetv2.common.R;
 
 /**
  * Laterna's own settings: the accent, the glass and the motion. Read where the look is drawn (TvHomeLook,
- * TvHomeGlass), set on Laterna's page of the settings (LaternaSettingsPresenter).
+ * TvHomeGlass, TvHomeScene), set on Laterna's page of the settings (LaternaSettingsPresenter).
+ * <p>
+ * The accent is one of Laterna's colors, or the one of TV Home, the launcher of the same family, while that is the
+ * TV's home screen. The launcher tells its color through a small provider of its own (local.tvhome.look); Laterna asks
+ * it once per start of the app and keeps the answer, so a color once taken stays when the launcher goes.
  */
 public final class LaternaData {
     /** How milky the glass is, as on the launcher: frosted, soft or clear, from most to least. */
@@ -13,26 +21,64 @@ public final class LaternaData {
     public static final String GLASS_SOFT = "soft";
     public static final String GLASS_CLEAR = "clear";
 
-    /** The accents: the family's worlds (EsteemWorks, as in TV Home), each by its strongest tone. The first is Laterna's red. */
+    /** The accent that follows the launcher. */
+    public static final String ACCENT_LAUNCHER = "launcher";
+
+    /**
+     * The accents: Laterna's red, then the family's worlds in the launcher's order (Look.kt, Worlds), each with its
+     * light, strong and deep tone. Laterna red, Neon and the first eleven keep the tones Laterna's scene had.
+     */
     public static final String[] ACCENT_IDS = {
-            "laterna", "ember", "sunset", "flamingo", "neon", "lavender", "sky", "lagoon", "mint", "forest", "lime", "sun"};
+            "laterna", "midnight", "lagoon", "ember", "sunset", "aurora", "flamingo", "cherry", "lavender", "sky", "mint",
+            "forest", "lime", "sun", "mocha", "slate", "nightgold", "neon"};
     public static final String[] ACCENT_NAMES = {
-            "Laterna red", "Ember", "Sunset", "Flamingo", "Neon", "Lavender", "Sky", "Lagoon", "Mint", "Forest", "Lime", "Sun"};
-    public static final int[] ACCENT_COLORS = {
-            0xFFE03438, 0xFFD9530B, 0xFFFF6B6B, 0xFFF06595, 0xFFFF3E8E, 0xFF9775FA, 0xFF4DABF7, 0xFF15AABF, 0xFF38D9A9,
-            0xFF2F9E44, 0xFFA9E34B, 0xFFFCC419};
+            "Laterna red", "Midnight", "Lagoon", "Ember", "Sunset", "Aurora", "Flamingo", "Cherry", "Lavender", "Sky", "Mint",
+            "Forest", "Lime", "Sun", "Mocha", "Slate", "Night gold", "Neon"};
+    private static final int[][] ACCENT_TONES = {
+            {0xFFFF8A8A, 0xFFE03438, 0xFF5C0011},
+            {0xFF748FFC, 0xFF4C63D9, 0xFF364FC7},
+            {0xFF99E9F2, 0xFF15AABF, 0xFF0B6F80},
+            {0xFFFF8C4A, 0xFFD9530B, 0xFFA8340A},
+            {0xFFFFD43B, 0xFFFF6B6B, 0xFF7048E8},
+            {0xFF69DB7C, 0xFF22B8CF, 0xFF7048E8},
+            {0xFFFFDEEB, 0xFFF06595, 0xFFA61E4D},
+            {0xFFFF8787, 0xFFE03131, 0xFF5C0011},
+            {0xFFE5DBFF, 0xFF9775FA, 0xFF5F3DC4},
+            {0xFFD0EBFF, 0xFF4DABF7, 0xFF1864AB},
+            {0xFFE6FCF5, 0xFF38D9A9, 0xFF087F5B},
+            {0xFF8CE99A, 0xFF2F9E44, 0xFF0B3D1A},
+            {0xFFF4FCE3, 0xFFA9E34B, 0xFF5C940D},
+            {0xFFFFF3BF, 0xFFFCC419, 0xFFE67700},
+            {0xFFF3D9B1, 0xFFA9714B, 0xFF4A2C17},
+            {0xFFE9ECEF, 0xFF868E96, 0xFF212529},
+            {0xFFFFD43B, 0xFF4A3B12, 0xFF0D0D0D},
+            {0xFFFFB3D6, 0xFFFF3E8E, 0xFF8C0A4B}};
+
+    private static final Uri LAUNCHER_LOOK = Uri.parse("content://local.tvhome.look/look");
 
     private static LaternaData sInstance;
     private final SharedPreferences mPrefs;
-    private static String sAccent = ACCENT_IDS[0];
+    /** What was chosen, or null while nothing was: then the launcher's color while it is in use, else Laterna red. */
+    @Nullable
+    private static String sChosen;
     private static boolean sMotion = true;
     private static String sGlass = GLASS_FROSTED;
+    /** The launcher's color as last read, kept; null until it was read once. */
+    @Nullable
+    private static int[] sLauncherTones;
+    private static String sLauncherName = "";
+    /** True while the launcher answered at this start and said it is the home screen. */
+    private static boolean sLauncherInUse;
 
     private LaternaData(Context context) {
         mPrefs = context.getApplicationContext().getSharedPreferences("laterna", Context.MODE_PRIVATE);
-        sAccent = mPrefs.getString("accent", ACCENT_IDS[0]);
+        sChosen = mPrefs.getString("accent", null);
         sMotion = mPrefs.getBoolean("motion", true);
         sGlass = mPrefs.getString("glass", GLASS_FROSTED);
+        String tones = mPrefs.getString("launcherTones", null);
+        sLauncherTones = parseTones(tones);
+        sLauncherName = mPrefs.getString("launcherName", "");
+        readLauncher(context.getApplicationContext());
     }
 
     public static LaternaData instance(Context context) {
@@ -42,23 +88,77 @@ public final class LaternaData {
         return sInstance;
     }
 
-    /** The chosen accent's color; Laterna's red until one is chosen. */
-    public static int accentColor() {
-        for (int i = 0; i < ACCENT_IDS.length; i++) {
-            if (ACCENT_IDS[i].equals(sAccent)) {
-                return ACCENT_COLORS[i];
-            }
-        }
-        return ACCENT_COLORS[0];
+    /**
+     * True in Laterna: the look of TV Home is on, always. It hangs on the build, not on a setting, so that no choice
+     * (SmartTube's color schemes, a backup of SmartTube played back) can switch it off by mistake.
+     */
+    public static boolean isOn(@Nullable Context context) {
+        return context != null && context.getResources().getBoolean(R.bool.laterna);
     }
 
+    /** True while TV Home is the TV's home screen and tells its color: only then is "Like TV Home" offered. */
+    public static boolean launcherInUse() {
+        return sLauncherInUse && sLauncherTones != null;
+    }
+
+    /** The launcher's color as last read (its name, such as Midnight), empty until it was read once. */
+    public static String launcherName() {
+        return sLauncherName;
+    }
+
+    /** The accent in effect: one of {@link #ACCENT_IDS}, or {@link #ACCENT_LAUNCHER}. */
     public static String accent() {
-        return sAccent;
+        String chosen = sChosen != null ? sChosen : (launcherInUse() ? ACCENT_LAUNCHER : ACCENT_IDS[0]);
+        if (ACCENT_LAUNCHER.equals(chosen)) {
+            return sLauncherTones != null ? ACCENT_LAUNCHER : ACCENT_IDS[0];
+        }
+        return indexOf(chosen) >= 0 ? chosen : ACCENT_IDS[0];
+    }
+
+    /** A key that changes whenever the accent's tones do, also while it follows the launcher (TvHomeScene). */
+    public static String accentKey() {
+        String accent = accent();
+        if (ACCENT_LAUNCHER.equals(accent) && sLauncherTones != null) {
+            return accent + Integer.toHexString(sLauncherTones[0]) + Integer.toHexString(sLauncherTones[1])
+                    + Integer.toHexString(sLauncherTones[2]);
+        }
+        return accent;
+    }
+
+    /** The name of the accent in effect, as the settings show it. */
+    public static String accentName() {
+        String accent = accent();
+        if (ACCENT_LAUNCHER.equals(accent)) {
+            return "Like TV Home";
+        }
+        return ACCENT_NAMES[Math.max(0, indexOf(accent))];
+    }
+
+    /** Light, strong and deep tone of an accent, by its id; Laterna red for one not known. */
+    public static int[] tones(String accent) {
+        if (ACCENT_LAUNCHER.equals(accent) && sLauncherTones != null) {
+            return sLauncherTones.clone();
+        }
+        return ACCENT_TONES[Math.max(0, indexOf(accent))].clone();
+    }
+
+    /**
+     * The color of the accent in effect: its strong tone. A strong tone so dark that it would vanish on the dark glass
+     * (Night gold's olive) gives way to the light one, as the launcher lightens its accent in the dark.
+     */
+    public static int accentColor() {
+        int[] tones = tones(accent());
+        return luminance(tones[1]) < 0.06 ? tones[0] : tones[1];
     }
 
     public void setAccent(String id) {
-        sAccent = id;
+        sChosen = id;
         mPrefs.edit().putString("accent", id).apply();
+    }
+
+    /** True for the accent the settings show as chosen (the one in effect). */
+    public static boolean isAccent(String id) {
+        return id.equals(accent());
     }
 
     public static boolean motion() {
@@ -77,5 +177,64 @@ public final class LaternaData {
     public void setMotion(boolean motion) {
         sMotion = motion;
         mPrefs.edit().putBoolean("motion", motion).apply();
+    }
+
+    /** Asks the launcher for its color. Quiet when it is not there, too old to answer, or not the home screen. */
+    private void readLauncher(Context context) {
+        if (!isOn(context)) {
+            return;
+        }
+        try (Cursor look = context.getContentResolver().query(LAUNCHER_LOOK, null, null, null, null)) {
+            if (look == null || !look.moveToFirst()) {
+                return;
+            }
+            sLauncherInUse = look.getInt(look.getColumnIndexOrThrow("in_use")) == 1;
+            int[] tones = {
+                    look.getInt(look.getColumnIndexOrThrow("tone_light")) | 0xFF000000,
+                    look.getInt(look.getColumnIndexOrThrow("tone_strong")) | 0xFF000000,
+                    look.getInt(look.getColumnIndexOrThrow("tone_deep")) | 0xFF000000};
+            String name = look.getString(look.getColumnIndexOrThrow("name"));
+            sLauncherTones = tones;
+            sLauncherName = name != null ? name : "";
+            mPrefs.edit().putString("launcherTones", tones[0] + "," + tones[1] + "," + tones[2])
+                    .putString("launcherName", sLauncherName).apply();
+        } catch (RuntimeException e) {
+            // No launcher, or one that does not answer this way: Laterna's own colors only.
+            sLauncherInUse = false;
+        }
+    }
+
+    @Nullable
+    private static int[] parseTones(@Nullable String tones) {
+        if (tones == null) {
+            return null;
+        }
+        String[] parts = tones.split(",");
+        if (parts.length != 3) {
+            return null;
+        }
+        try {
+            return new int[] {Integer.parseInt(parts[0]), Integer.parseInt(parts[1]), Integer.parseInt(parts[2])};
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private static int indexOf(@Nullable String id) {
+        for (int i = 0; i < ACCENT_IDS.length; i++) {
+            if (ACCENT_IDS[i].equals(id)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /** Relative luminance, 0 for black to 1 for white (WCAG). */
+    private static double luminance(int color) {
+        double[] c = {((color >> 16) & 255) / 255.0, ((color >> 8) & 255) / 255.0, (color & 255) / 255.0};
+        for (int i = 0; i < 3; i++) {
+            c[i] = c[i] <= 0.03928 ? c[i] / 12.92 : Math.pow((c[i] + 0.055) / 1.055, 2.4);
+        }
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
     }
 }
