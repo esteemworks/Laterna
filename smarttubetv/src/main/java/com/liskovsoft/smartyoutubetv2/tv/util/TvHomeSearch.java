@@ -98,7 +98,7 @@ public final class TvHomeSearch {
                 // Leanback gives the focus back to the page when the rail closes, and the page under the search is
                 // hidden but still takes it: into the search instead, where it was.
                 host.post(() -> {
-                    View target = target(host);
+                    View target = refocus(host);
                     if (target != null && isOpen(host)) {
                         target.requestFocus();
                     }
@@ -480,6 +480,20 @@ public final class TvHomeSearch {
 
     /** Where the focus goes back into the search: where it was, else the field. */
     @Nullable
+    /**
+     * Where the focus goes back to when the page took it: where it was, or, when that is gone (the suggestion just
+     * chosen, whose row the search empties), into the rows. Not into the field: focus there stops a search under way.
+     */
+    private static View refocus(View host) {
+        View last = sLast.get();
+        boolean gone = last == null || !last.isAttachedToWindow() || !last.isShown();
+        View rows = host.findViewById(R.id.container_list);
+        if (gone && rows instanceof ViewGroup && rows.isShown() && ((ViewGroup) rows).getChildCount() > 0) {
+            return rows;
+        }
+        return target(host);
+    }
+
     private static View target(View host) {
         View last = sLast.get();
         if (last != null && last.isAttachedToWindow() && isInside(last, host) && last.isFocusable() && last.isShown()) {
