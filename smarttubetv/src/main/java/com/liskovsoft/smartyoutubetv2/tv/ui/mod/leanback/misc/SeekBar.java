@@ -140,6 +140,7 @@ public final class SeekBar extends View {
     @Override
     protected void onSizeChanged(final int w, final int h, final int oldw, final int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
+        if (mSegments != null && w != oldw) { mSeekBarRectangles.clear(); calculateSegments(mSegments); } // TV Home: the bar's width changes with the end time beside it
         calculate();
     }
 
@@ -288,7 +289,10 @@ public final class SeekBar extends View {
         return super.performAccessibilityAction(action, arguments);
     }
 
+    private List<SeekBarSegment> mSegments; // TV Home: all given since the last null (sponsor marks and chapters add up)
+
     public void setSegments(List<SeekBarSegment> segments) {
+        if (segments == null) mSegments = null; else { if (mSegments == null) mSegments = new ArrayList<>(); mSegments.addAll(segments); } // TV Home
         calculateSegments(segments);
     }
 
