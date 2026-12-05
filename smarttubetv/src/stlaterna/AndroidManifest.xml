@@ -4,9 +4,10 @@
      section 10); Laterna looks for the manager to open it. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-    <!-- TV Home, the launcher of the same family, tells its color (LaternaData): Laterna may see its provider. -->
+    <!-- The family's launcher tells its color (LaternaData): Laterna may see its provider, as Andito and as TV Home. -->
     <queries>
         <package android:name="io.github.esteemworks.apps" />
+        <provider android:authorities="io.github.esteemworks.andito.look" />
         <provider android:authorities="local.tvhome.look" />
     </queries>
     <application>

@@ -11,9 +11,10 @@ import com.liskovsoft.smartyoutubetv2.common.R;
  * Laterna's own settings: the accent, the glass and the motion. Read where the look is drawn (TvHomeLook,
  * TvHomeGlass, TvHomeScene), set on Laterna's page of the settings (LaternaSettingsPresenter).
  * <p>
- * The accent is one of Laterna's colors, or the one of TV Home, the launcher of the same family, while that is the
- * TV's home screen. The launcher tells its color through a small provider of its own (local.tvhome.look); Laterna asks
- * it once per start of the app and keeps the answer, so a color once taken stays when the launcher goes.
+ * The accent is one of Laterna's colors, or the one of Andito (TV Home before), the launcher of the same family, while
+ * that is the TV's home screen. The launcher tells its color through a small provider of its own
+ * (io.github.esteemworks.andito.look, as TV Home local.tvhome.look); Laterna asks it once per start of the app and keeps
+ * the answer, so a color once taken stays when the launcher goes.
  */
 public final class LaternaData {
     /** How milky the glass is, as on the launcher: frosted, soft or clear, from most to least. */
@@ -54,7 +55,13 @@ public final class LaternaData {
             {0xFFFFD43B, 0xFF4A3B12, 0xFF0D0D0D},
             {0xFFFFB3D6, 0xFFFF3E8E, 0xFF8C0A4B}};
 
-    private static final Uri LAUNCHER_LOOK = Uri.parse("content://local.tvhome.look/look");
+    /**
+     * Where the family's launcher tells its color: Andito first, then TV Home, its name before, while that is still
+     * installed. The first that is the home screen wins; else the first that answers, for its color alone.
+     */
+    private static final Uri[] LAUNCHER_LOOKS = {
+            Uri.parse("content://io.github.esteemworks.andito.look/look"),
+            Uri.parse("content://local.tvhome.look/look")};
 
     private static LaternaData sInstance;
     private final SharedPreferences mPrefs;
@@ -184,24 +191,38 @@ public final class LaternaData {
         if (!isOn(context)) {
             return;
         }
-        try (Cursor look = context.getContentResolver().query(LAUNCHER_LOOK, null, null, null, null)) {
-            if (look == null || !look.moveToFirst()) {
-                return;
+        boolean inUse = false;
+        int[] tones = null;
+        String name = null;
+        for (Uri uri : LAUNCHER_LOOKS) {
+            try (Cursor look = context.getContentResolver().query(uri, null, null, null, null)) {
+                if (look == null || !look.moveToFirst()) {
+                    continue;
+                }
+                boolean home = look.getInt(look.getColumnIndexOrThrow("in_use")) == 1;
+                if (tones == null || home) {
+                    tones = new int[] {
+                            look.getInt(look.getColumnIndexOrThrow("tone_light")) | 0xFF000000,
+                            look.getInt(look.getColumnIndexOrThrow("tone_strong")) | 0xFF000000,
+                            look.getInt(look.getColumnIndexOrThrow("tone_deep")) | 0xFF000000};
+                    name = look.getString(look.getColumnIndexOrThrow("name"));
+                    inUse = home;
+                }
+                if (home) {
+                    break;
+                }
+            } catch (RuntimeException e) {
+                // No such launcher, or one that does not answer this way: ask the next.
             }
-            sLauncherInUse = look.getInt(look.getColumnIndexOrThrow("in_use")) == 1;
-            int[] tones = {
-                    look.getInt(look.getColumnIndexOrThrow("tone_light")) | 0xFF000000,
-                    look.getInt(look.getColumnIndexOrThrow("tone_strong")) | 0xFF000000,
-                    look.getInt(look.getColumnIndexOrThrow("tone_deep")) | 0xFF000000};
-            String name = look.getString(look.getColumnIndexOrThrow("name"));
-            sLauncherTones = tones;
-            sLauncherName = name != null ? name : "";
-            mPrefs.edit().putString("launcherTones", tones[0] + "," + tones[1] + "," + tones[2])
-                    .putString("launcherName", sLauncherName).apply();
-        } catch (RuntimeException e) {
-            // No launcher, or one that does not answer this way: Laterna's own colors only.
-            sLauncherInUse = false;
         }
+        sLauncherInUse = inUse;
+        if (tones == null) {
+            return; // Laterna's own colors only
+        }
+        sLauncherTones = tones;
+        sLauncherName = name != null ? name : "";
+        mPrefs.edit().putString("launcherTones", tones[0] + "," + tones[1] + "," + tones[2])
+                .putString("launcherName", sLauncherName).apply();
     }
 
     @Nullable
