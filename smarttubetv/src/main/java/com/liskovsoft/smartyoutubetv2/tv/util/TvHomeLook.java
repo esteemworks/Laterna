@@ -618,8 +618,17 @@ public final class TvHomeLook {
         // it, the buttons sit in two pills of glass (design: Laterna player, direction B, the floating dock).
         row.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 new int[] {0x00090710, 0x8C090710, 0xD1090710, 0xEB090710}));
+        // Room under the pills for a button's tooltip, the next row's title starts below it.
+        row.setPaddingRelative(start, top + TvHomeGlass.pxi(c, 150), end, bottom + TvHomeGlass.pxi(c, 72));
+        // Text at 96 from the screen's edge, as on the browse screens: title and bar have Leanback's margin of the
+        // browse rows, which is wider.
         int side = TvHomeGlass.pxi(c, 96);
-        row.setPaddingRelative(side, top + TvHomeGlass.pxi(c, 150), side, bottom);
+        for (int id : new int[] {R.id.controls_card, R.id.transport_row}) {
+            View inner = row.findViewById(id);
+            if (inner != null) {
+                inner.setPaddingRelative(side, inner.getPaddingTop(), side, inner.getPaddingBottom());
+            }
+        }
         // The knob and its glow reach past the bar's own bounds, at the ends and above and below.
         View seek = row.findViewById(R.id.playback_progress);
         if (seek != null && seek.getParent() instanceof ViewGroup) {
@@ -1142,7 +1151,8 @@ public final class TvHomeLook {
                 LayoutParams lp = (LayoutParams) getChildAt(1).getLayoutParams();
                 int room = MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED ? need
                         : MeasureSpec.getSize(widthMeasureSpec) - getPaddingLeft() - getPaddingRight();
-                lp.setMarginStart(fits ? Math.max(mLine, room - need + mLine) : 0);
+                // Left, not start: a start margin set after the first measure is not resolved again.
+                lp.leftMargin = fits ? Math.max(mLine, room - need + mLine) : 0;
                 lp.topMargin = fits ? 0 : TvHomeGlass.pxi(getContext(), 16);
             }
             super.onMeasure(widthMeasureSpec, heightMeasureSpec);
