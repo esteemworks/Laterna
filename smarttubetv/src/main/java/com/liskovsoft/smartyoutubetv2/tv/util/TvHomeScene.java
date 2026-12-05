@@ -59,7 +59,7 @@ public final class TvHomeScene extends Drawable {
     /** How long the theme's picture takes to give way to the scene once it is built. */
     private static final long FADE_MS = 400;
     /** Raise when the drawing changes in a way the stamp of the installed app does not catch. */
-    private static final int LAYERS_VERSION = 1;
+    private static final int LAYERS_VERSION = 2;
 
     /** The pictures in use; replaced whole, from the thread that built them. */
     private static volatile Built sBuilt;
@@ -1141,16 +1141,7 @@ public final class TvHomeScene extends Drawable {
         }
         drawCord(town, L, near1);
         drawCord(town, L, near2);
-        if (oled) {
-            fill(town, S.beam, argb(k(9)));
-            fill(town, S.beamUnder, argb(k(13)));
-            paint.setColor(argb(L.edge, 0.35));
-            town.drawRect(-40, BEAM - 1.5f, 2000, BEAM, paint);
-        } else {
-            shadow(town, b, S.beam, 0, 10, 12, L.shadow * 0.9);
-            fill(town, S.beam, argb(mix(L.cap, BLACK, 0.55)));
-            fill(town, S.beamUnder, new LinearGradient(0, BEAM - 14, 0, BEAM, argb(mix(L.cap, BLACK, 0.7)),
-                    argb(mix(mix(L.cap, L.flame, 0.6), BLACK, 0.8)), Shader.TileMode.CLAMP));
+        if (!oled) {
             grain(b.town, new Random(11));
         }
     }
@@ -1161,10 +1152,11 @@ public final class TvHomeScene extends Drawable {
     // 1.55 m above the floor, so the horizon and the vanishing point lie 1.55 m above the floor line there. Everything
     // on the terrace is sized from that: tiles 0.55 m, pots 0.37 m, lanterns about 0.14 m across, near or far. The near
     // festoons hang from the front beam of a pergola over our end of the terrace, 0.4 of the way to the balustrade and
-    // 3 m up: there 1 m is some 360 units, so lanterns of the same size as the back ones are 2.5 times larger.
+    // 3 m up: there 1 m is some 360 units, so lanterns of the same size as the back ones are 2.5 times larger. The beam
+    // itself is above the picture: drawn at its top edge it read as a band across the screen, not as a beam.
     private static final float VPX = 960, VPY = 520;
     private static final float CAP_TOP = 600, CAP_BOT = 620, BAL_BOT = 724, FLOOR = 744, BAL_X0 = 292, BAL_X1 = 1628;
-    private static final float PILLAR_TOP = 582, POST_TOP = 290, BEAM = 46;
+    private static final float PILLAR_TOP = 582, POST_TOP = 290, BEAM = -30;
     private static final float[][] PILLARS = {{232, 292}, {1628, 1688}}, PIERS = {{722, 758}, {1162, 1198}};
     private static final float[] POSTS = {262, 1658};
 
@@ -1177,7 +1169,7 @@ public final class TvHomeScene extends Drawable {
     private static final class Terrace {
         final Path balusters = new Path(), balLit = new Path(), coping = new Path(), plinth = new Path(), piers = new Path(),
                 pillars = new Path(), pillarCaps = new Path(), walls = new Path(), wallCaps = new Path(), floor = new Path(),
-                joints = new Path(), posts = new Path(), knobs = new Path(), beam = new Path(), beamUnder = new Path(),
+                joints = new Path(), posts = new Path(), knobs = new Path(),
                 pots = new Path(), potRims = new Path(), crowns = new Path(), crownLit = new Path(), garden = new Path(),
                 gardenLit = new Path();
 
@@ -1235,9 +1227,6 @@ public final class TvHomeScene extends Drawable {
                 rect(posts, x - 4, POST_TOP, x + 4, PILLAR_TOP);
                 knobs.addCircle(x, POST_TOP, 8, Path.Direction.CW);
             }
-            // the pergola's front beam, 0.2 m deep: its face, and below it the underside we look up at
-            rect(beam, -40, -40, DESIGN_W + 40, BEAM);
-            rect(beamUnder, -40, BEAM - 14, DESIGN_W + 40, BEAM);
             // two pots with a slim cypress each, at the corners of the floor
             for (float cx : new float[] {200, DESIGN_W - 200}) {
                 float y = 1010, ty = y - 470, by = y - 96, w = 54;
