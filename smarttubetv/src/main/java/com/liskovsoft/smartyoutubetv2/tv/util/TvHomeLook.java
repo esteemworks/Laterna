@@ -619,8 +619,26 @@ public final class TvHomeLook {
         Context c = row.getContext();
         // No panel of glass over the picture: a veil darkens it from above the title down, title and bar stand on
         // it, the buttons sit in two pills of glass (design: Laterna player, direction B, the floating dock).
-        row.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[] {0x00090710, 0x8C090710, 0xD1090710, 0xEB090710}));
+        // The veil reaches 60 below the row, down to the screen's edge: the row ends 56 above it, where the next row's
+        // top peeks in, and there the picture showed bare, a bright strip under the dark dock.
+        row.setBackground(new android.graphics.drawable.InsetDrawable(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[] {0x00090710, 0x8C090710, 0xD1090710, 0xEB090710, 0xEB090710}), 0, 0, 0, -TvHomeGlass.pxi(c, 60)));
+        if (row.getParent() instanceof ViewGroup) {
+            ((ViewGroup) row.getParent()).setClipChildren(false);
+        } else {
+            row.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override
+                public void onViewAttachedToWindow(View v) {
+                    if (v.getParent() instanceof ViewGroup) {
+                        ((ViewGroup) v.getParent()).setClipChildren(false);
+                    }
+                }
+
+                @Override
+                public void onViewDetachedFromWindow(View v) {
+                }
+            });
+        }
         // Room under the pills for a button's tooltip, the next row's title starts below it.
         row.setPaddingRelative(start, top + TvHomeGlass.pxi(c, 150), end, bottom + TvHomeGlass.pxi(c, 72));
         // Text at 96 from the screen's edge, as on the browse screens: title and bar have Leanback's margin of the
