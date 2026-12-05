@@ -197,7 +197,7 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
         mSearchOrbView = findViewById(R.id.title_orb);
 
         mAccountView = findViewById(R.id.account_orb);
-        mAccountView.setOnOrbClickedListener(v -> AccountSelectionPresenter.instance(getContext()).nextAccountOrDialog());
+        mAccountView.setOnOrbClickedListener(v -> { if (TvHomeLook.isOn(getContext())) com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.AccountSettingsPresenter.instance(getContext()).show(); else AccountSelectionPresenter.instance(getContext()).nextAccountOrDialog(); }); // TV Home: the account dialog, not the next account
         mAccountView.setOnOrbLongClickedListener(v -> {
             AccountSettingsPresenter.instance(getContext()).show();
             return true;

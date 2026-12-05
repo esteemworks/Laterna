@@ -22,6 +22,7 @@
     <item name="tvhome_search_disc" type="id" />
     <item name="tvhome_account_row" type="id" />
     <item name="tvhome_account_label" type="id" />
+    <item name="tvhome_account_lit" type="id" />
     <item name="tvhome_pref_value" type="id" />
     <item name="tvhome_shelf_veil" type="id" />
     <item name="tvhome_pref_switch" type="id" />

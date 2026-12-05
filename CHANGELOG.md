@@ -2,6 +2,12 @@
 
 Laterna follows SmartTube's version numbers; each entry names the SmartTube version it is built on.
 
+## 32.87.2 (SmartTube 32.87)
+
+- Signed in, the menu shows the account's name beside its picture, not "Sign in"
+- The account row lights up only while it has the focus
+- OK on the account opens the account dialog: another account, add an account, or none; it no longer switches straight to the next account
+
 ## 32.87.1 (SmartTube 32.87)
 
 The first version of Laterna.
