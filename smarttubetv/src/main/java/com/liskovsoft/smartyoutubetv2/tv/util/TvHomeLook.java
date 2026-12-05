@@ -622,8 +622,9 @@ public final class TvHomeLook {
         ViewGroup transport = (ViewGroup) transportView;
         View current = row.findViewById(R.id.current_time);
         View total = row.findViewById(R.id.total_time);
-        // "Remaining" and the "/" between the times have no place in the design; they keep their ids, without room.
-        for (int id : new int[] {R.id.ending_time, R.id.separate_time}) {
+        View ending = row.findViewById(R.id.ending_time);
+        // The "/" between the times has no place in the design; it keeps its id, without room.
+        for (int id : new int[] {R.id.separate_time}) {
             View gone = row.findViewById(id);
             if (gone != null) {
                 ViewGroup.LayoutParams lp = gone.getLayoutParams();
@@ -660,6 +661,14 @@ public final class TvHomeLook {
             lp.setMarginStart(TvHomeGlass.pxi(c, 26));
             bar.addView(total, lp);
         }
+        // "Ends at 22:41" or "Remaining: 12:34" after the length, soft, when the setting asks for it; SmartTube
+        // still fills it and hides it when off.
+        if (ending instanceof TextView && ending.getParent() instanceof ViewGroup) {
+            ((ViewGroup) ending.getParent()).removeView(ending);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.setMarginStart(TvHomeGlass.pxi(c, 22));
+            bar.addView(ending, lp);
+        }
         LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         barParams.topMargin = TvHomeGlass.pxi(c, 30);
         transport.addView(bar, at, barParams);
@@ -679,7 +688,7 @@ public final class TvHomeLook {
         buttonsParams.setMarginStart(-TvHomeGlass.pxi(c, 7));
         transport.addView(buttons, transport.indexOfChild(bar) + 1, buttonsParams);
         // The holders SmartTube had for the two rows stay where they are, empty but for views SmartTube still looks
-        // up by id ("Remaining"); without room they take no space.
+        // up by id (the "/"); without room they take no space.
 
         // The date and the stream's facts at the right of the title, the date first, white; the facts soft below.
         // The block moves whole: SmartTube hides it while seeking, as it hides the title.

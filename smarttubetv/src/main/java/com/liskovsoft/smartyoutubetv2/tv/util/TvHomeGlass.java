@@ -127,10 +127,19 @@ public final class TvHomeGlass {
 
     // ----- sizes -----
 
-    /** A size of the 1920 x 1080 design on this screen. */
+    /** The user's Scale UI, read once: a change restarts the app, as its dp do (MotherActivity caches them too). */
+    private static float sUiScale = -1f;
+
+    /**
+     * A size of the 1920 x 1080 design on this screen, times the user's Scale UI, so the px sizes grow and shrink with the
+     * dp ones (shelf inset, cards) and the rail stays on the shelf's edge.
+     */
     public static float px(Context context, float v) {
+        if (sUiScale < 0) {
+            sUiScale = com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData.instance(context).getUIScale();
+        }
         int w = Math.max(context.getResources().getDisplayMetrics().widthPixels, context.getResources().getDisplayMetrics().heightPixels);
-        return v * w / 1920f;
+        return v * w / 1920f * sUiScale;
     }
 
     public static int pxi(Context context, float v) {

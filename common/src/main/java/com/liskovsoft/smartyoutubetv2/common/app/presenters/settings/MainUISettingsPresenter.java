@@ -253,6 +253,7 @@ public class MainUISettingsPresenter extends BasePresenter<Void> {
         List<OptionItem> options = new ArrayList<>();
 
         for (float scale : new float[] {0.5f, 0.6f, 0.7f, 0.8f, 0.9f, 1.0f, 1.1f, 1.2f, 1.25f, 1.3f, 1.35f, 1.4f, 1.5f}) {
+            if (com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.isOn(getContext()) && (scale < 0.8f || scale > 1.3f) && !Helpers.floatEquals(scale, mMainUIData.getVideoGridScale())) continue; // TV Home: card text and ring stay readable
             options.add(UiOptionItem.from(String.format("%sx", scale),
                     optionItem -> {
                         mMainUIData.setVideoGridScale(scale);
