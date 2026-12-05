@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Laterna: the start window shows the app's night and lantern at once (values/laterna_splash.xml). The family's
      app manager opens Laterna's About page with io.github.esteemworks.action.APP (EsteemWorks.Kit, STANDARD.md,
-     section 10) and is the one other app Laterna looks for. -->
+     section 10); Laterna looks for the manager to open it. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
     <!-- TV Home, the launcher of the same family, tells its color (LaternaData): Laterna may see its provider. -->
