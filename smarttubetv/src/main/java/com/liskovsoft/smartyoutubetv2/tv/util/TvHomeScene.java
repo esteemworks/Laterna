@@ -46,8 +46,15 @@ import java.util.Random;
 public final class TvHomeScene extends Drawable {
     private static final int DESIGN_W = 1920;
     private static final int DESIGN_H = 1080;
-    /** The frame time while moving: about 30 a second, as the launcher's pictures. */
-    private static final long FRAME_MS = 30;
+    /** The frame time while moving: 20 a second. The quickest motion, a swift's wing, needs no more. */
+    private static final long FRAME_MS = 50;
+    /**
+     * How often the slow part of the scene is drawn anew: the sky with its stars and clouds and the town, or the hall
+     * with its beams. In between it stands ready as one picture, so a frame is that picture and what moves quickly.
+     */
+    private static final long SLOW_MS = 250;
+    /** How long the scene holds still after the last key or animation of a screen, so they have the frames alone. */
+    private static final long HOLD_MS = 1800;
     /** How long the theme's picture takes to give way to the scene once it is built. */
     private static final long FADE_MS = 400;
     /** Raise when the drawing changes in a way the stamp of the installed app does not catch. */
@@ -60,6 +67,10 @@ public final class TvHomeScene extends Drawable {
     /** What a worker was last sent to make ready (main thread only). */
     private static String sRequested;
     private static final long sEpoch = SystemClock.uptimeMillis();
+    /** Since when the scene holds still (0 while it moves), and how long it held before (main thread only). */
+    private static long sHeldAt;
+    private static long sHeldFor;
+    private static final Runnable sResume = TvHomeScene::resume;
     private static final android.os.Handler sMain = new android.os.Handler(android.os.Looper.getMainLooper());
     /** The scenes and screens to tell when a build is done (main thread only). */
     private static final List<java.lang.ref.WeakReference<TvHomeScene>> sScenes = new ArrayList<>();
@@ -74,6 +85,10 @@ public final class TvHomeScene extends Drawable {
     private TvHomeMagica.Drawer mMagica;
     private int mAlpha = 255;
     private boolean mPosted;
+    /** The slow part as one picture kept on the graphics chip (a RenderNode, Android 10 and later). */
+    @Nullable private Object mSlow;
+    @Nullable private Built mSlowOf;
+    private float mSlowAt = -1;
     /** Whether this scene has shown the theme's picture, and when the scene began to come in over it. */
     private boolean mShowedTheme;
     private long mFadeFrom;
@@ -373,31 +388,26 @@ public final class TvHomeScene extends Drawable {
             }
         }
         boolean moving = running();
-        float t = moving ? (now - sEpoch) / 1000f : 0f;
+        // Held, the scene stands where it was and goes on from there; without motion it stands at its start.
+        float t = mAnimated && LaternaData.motion() ? clock(now) : 0f;
+        float slow = (float) (Math.floor(t * 1000 / SLOW_MS) * SLOW_MS / 1000);
         int alpha = mAlpha * fade / 255;
         int save = alpha < 255 ? canvas.saveLayerAlpha(bounds.left, bounds.top, bounds.right, bounds.bottom, alpha)
                 : canvas.save();
         canvas.translate(bounds.left, bounds.top);
         canvas.scale(bounds.width() / (float) b.width, bounds.height() / (float) b.height);
         // The pictures fill the whole screen in its own pixels; the moving parts are drawn in design units.
+        if (b.show != null && mMagica == null) {
+            mMagica = new TvHomeMagica.Drawer();
+        }
+        if (!(android.os.Build.VERSION.SDK_INT >= 29 && canvas.isHardwareAccelerated() && slowLayer(canvas, b, slow))) {
+            drawSlow(canvas, b, slow);
+        }
+        canvas.translate(b.ox, b.oy);
+        canvas.scale(b.s, b.s);
         if (b.show != null) {
-            canvas.translate(b.ox, b.oy);
-            canvas.scale(b.s, b.s);
-            if (mMagica == null) {
-                mMagica = new TvHomeMagica.Drawer();
-            }
-            mMagica.draw(canvas, b, t);
+            mMagica.drawQuick(canvas, b, t);
         } else {
-            mDst.set(0, 0, b.width, b.height);
-            canvas.drawBitmap(b.base, null, mDst, mBitmapPaint);
-            canvas.translate(b.ox, b.oy);
-            canvas.scale(b.s, b.s);
-            if (b.night) {
-                stars(canvas, b, t);
-            }
-            clouds(canvas, b, t);
-            mDst.set(-b.ox / b.s, -b.oy / b.s, (b.width - b.ox) / b.s, (b.height - b.oy) / b.s);
-            canvas.drawBitmap(b.town, null, mDst, mBitmapPaint);
             if (b.swifts) {
                 swifts(canvas, b, t);
             }
@@ -420,8 +430,100 @@ public final class TvHomeScene extends Drawable {
         }
     };
 
+    /**
+     * The slow part, in the pictures' pixels: the sky, its stars and clouds, and the town; or the hall, its beams and
+     * the rows in front of them.
+     */
+    private void drawSlow(Canvas canvas, Built b, float t) {
+        int save = canvas.save();
+        if (b.show != null) {
+            canvas.translate(b.ox, b.oy);
+            canvas.scale(b.s, b.s);
+            mMagica.drawSlow(canvas, b, t);
+        } else {
+            mDst.set(0, 0, b.width, b.height);
+            canvas.drawBitmap(b.base, null, mDst, mBitmapPaint);
+            canvas.translate(b.ox, b.oy);
+            canvas.scale(b.s, b.s);
+            if (b.night) {
+                stars(canvas, b, t);
+            }
+            clouds(canvas, b, t);
+            mDst.set(-b.ox / b.s, -b.oy / b.s, (b.width - b.ox) / b.s, (b.height - b.oy) / b.s);
+            canvas.drawBitmap(b.town, null, mDst, mBitmapPaint);
+        }
+        canvas.restoreToCount(save);
+    }
+
+    /**
+     * Draws the slow part as one picture the graphics chip keeps, drawn anew only when its moment changed. Every other
+     * frame, and every frame of a screen's own animation over the scene, is then one picture and the quick parts.
+     */
+    @androidx.annotation.RequiresApi(29)
+    private boolean slowLayer(Canvas canvas, Built b, float t) {
+        android.graphics.RenderNode node = (android.graphics.RenderNode) mSlow;
+        if (node == null) {
+            node = new android.graphics.RenderNode("laterna-scene");
+            node.setUseCompositingLayer(true, null);
+            mSlow = node;
+        }
+        if (node.getWidth() != b.width || node.getHeight() != b.height) {
+            node.setPosition(0, 0, b.width, b.height);
+            mSlowOf = null;
+        }
+        if (mSlowOf != b || mSlowAt != t || !node.hasDisplayList()) {
+            Canvas slow = node.beginRecording(b.width, b.height);
+            try {
+                drawSlow(slow, b, t);
+            } finally {
+                node.endRecording();
+            }
+            mSlowOf = b;
+            mSlowAt = t;
+        }
+        canvas.drawRenderNode(node);
+        return true;
+    }
+
     private boolean running() {
-        return mAnimated && LaternaData.motion() && isVisible() && getCallback() != null;
+        return mAnimated && LaternaData.motion() && sHeldAt == 0 && isVisible() && getCallback() != null;
+    }
+
+    /** The scene's own time in seconds: it does not run on while the scene holds still. */
+    private static float clock(long now) {
+        return ((sHeldAt != 0 ? sHeldAt : now) - sEpoch - sHeldFor) / 1000f;
+    }
+
+    /**
+     * Holds the scene still for a moment: while the remote is used and the screens animate, they have the frames to
+     * themselves. The scene goes on from where it stood once nothing happened for a short while. Cheap, any thread.
+     */
+    public static void hold() {
+        if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {
+            sMain.post(TvHomeScene::hold);
+            return;
+        }
+        if (sHeldAt == 0) {
+            sHeldAt = SystemClock.uptimeMillis();
+        }
+        sMain.removeCallbacks(sResume);
+        sMain.postDelayed(sResume, HOLD_MS);
+    }
+
+    private static void resume() {
+        if (sHeldAt == 0) {
+            return;
+        }
+        sHeldFor += SystemClock.uptimeMillis() - sHeldAt;
+        sHeldAt = 0;
+        for (int i = sScenes.size() - 1; i >= 0; i--) {
+            TvHomeScene scene = sScenes.get(i).get();
+            if (scene == null) {
+                sScenes.remove(i);
+            } else {
+                scene.invalidateSelf();
+            }
+        }
     }
 
     @Override

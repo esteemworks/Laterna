@@ -622,7 +622,7 @@ final class TvHomeMagica {
 
     // ----- each frame -----
 
-    /** Draws what moves, over nothing: the canvas is in design units. Paints and paths are kept between frames. */
+    /** Draws the scene in two parts, the slow and the quick, in design units. Paints and paths are kept. */
     static final class Drawer {
         private final Paint mBitmap = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
         private final Paint mScreen = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
@@ -641,19 +641,38 @@ final class TvHomeMagica {
             mDisc.addCircle(DISC_X, DISC_Y, DISC_R, Path.Direction.CW);
         }
 
-        void draw(Canvas canvas, TvHomeScene.Built b, float t) {
+        /** The flicker of the lamp at a moment: the light dips by up to three in a hundred. */
+        private static float flick(float t) {
+            return 1 - 0.03f * (float) (Math.sin(t * 2.3) + Math.sin(t * 3.7 + 1)) / 2;
+        }
+
+        /** Which slide stands at a moment, and how far the next has come in over it (0 to 1, eased). */
+        private static int slideAt(float t) {
+            return (int) Math.floor(t / (SLIDE_HOLD + SLIDE_FADE)) % SLIDES;
+        }
+
+        private static float fadeAt(float t) {
+            float f = t % (SLIDE_HOLD + SLIDE_FADE);
+            float w = f > SLIDE_HOLD ? (f - SLIDE_HOLD) / SLIDE_FADE : 0;
+            return w * w * (3 - 2 * w);
+        }
+
+        /** How much of the light goes through the upper lens: slides on even turns are in it, odd in the lower. */
+        private static float upperAt(float t) {
+            float w = fadeAt(t);
+            return slideAt(t) % 2 == 0 ? 1 - w : w;
+        }
+
+        /**
+         * The slow part, in design units: the hall, the two beams of the biunial with the round of light they throw,
+         * and the lantern, its lanternist and the rows nearer than it, which stand in front of the beams.
+         */
+        void drawSlow(Canvas canvas, TvHomeScene.Built b, float t) {
             Show m = b.show;
             mDst.set(-b.ox / b.s, -b.oy / b.s, (b.width - b.ox) / b.s, (b.height - b.oy) / b.s);
             canvas.drawBitmap(m.hall, null, mDst, mBitmap);
-            float per = SLIDE_HOLD + SLIDE_FADE;
-            int k = (int) Math.floor(t / per) % SLIDES;
-            float f = t % per;
-            float w = f > SLIDE_HOLD ? (f - SLIDE_HOLD) / SLIDE_FADE : 0;
-            w = w * w * (3 - 2 * w);
-            int next = (k + 1) % SLIDES;
-            // the biunial: slides on even turns are in the upper lens, odd in the lower; the dissolver hands one to the other
-            float upper = k % 2 == 0 ? 1 - w : w;
-            float flick = 1 - 0.03f * (float) (Math.sin(t * 2.3) + Math.sin(t * 3.7 + 1)) / 2;
+            float upper = upperAt(t);
+            float flick = flick(t);
             float power = m.oled ? 0.4f : 1f;
             float[] powers = {upper * flick * power, (1 - upper) * flick * power};
             for (int i = 0; i < 2; i++) {
@@ -662,15 +681,29 @@ final class TvHomeMagica {
                     canvas.drawBitmap(m.beams[i], null, m.beamAt[i], mScreen);
                 }
             }
-            // the picture on the sheet: a soft round of light and the painted slide in it
             m.glow.setAlpha(Math.round(255 * flick));
             canvas.drawRect(DISC_X - 200, DISC_Y - 200, DISC_X + 200, DISC_Y + 200, m.glow);
+            canvas.drawBitmap(m.front, null, m.frontAt, mBitmap);
+        }
+
+        /**
+         * What moves quickly, over the slow part: the painted slide on the sheet, dust drifting up the beams above the
+         * rows, smoke from the chimney of the lamp house. The sheet and the dust are above the front rows, the smoke
+         * in front of them, so all of it can be drawn last.
+         */
+        void drawQuick(Canvas canvas, TvHomeScene.Built b, float t) {
+            Show m = b.show;
+            int k = slideAt(t);
+            float w = fadeAt(t);
+            float upper = upperAt(t);
+            float flick = flick(t);
             slide(canvas, m.pal, k, t, flick);
             if (w > 0) {
-                slide(canvas, m.pal, next, t, w * flick);
+                slide(canvas, m.pal, (k + 1) % SLIDES, t, w * flick);
             }
-            // dust drifting up the beams
             if (!m.oled) {
+                int save = canvas.save();
+                canvas.clipRect(-10000, -10000, 10000, FRONT_TOP);
                 mFill.setShader(null);
                 for (float[] mote : m.motes) {
                     float u = (mote[0] + t * mote[2] * 0.25f) % 1f;
@@ -682,22 +715,18 @@ final class TvHomeMagica {
                     mFill.setColor(argb(m.lamp, Math.max(0, Math.min(1, a))));
                     canvas.drawCircle(x - dy / len * off, y + dx / len * off, mote[3], mFill);
                 }
-            }
-            // the lantern, its lanternist and the rows nearer than it stand in front of the beam
-            canvas.drawBitmap(m.front, null, m.frontAt, mBitmap);
-            // smoke from the chimney of the lamp house
-            if (!m.oled) {
+                canvas.restoreToCount(save);
                 for (int i = 0; i < 3; i++) {
                     float u = ((t / 9) + i / 3f) % 1f;
                     float cx = m.chim[0] + (float) Math.sin(u * 5 + i) * 5 + u * 8, cy = m.chim[1] - 3 - u * 60;
                     float rx = 3 + u * 9 + 3, ry = 2.5f + u * 5 + 3;
                     int color = argb(mix(m.wall, m.lamp, 0.6), 0.2 * Math.sin(u * Math.PI));
                     mFill.setShader(new RadialGradient(0, 0, 1, color, color & 0x00FFFFFF, Shader.TileMode.CLAMP));
-                    int save = canvas.save();
+                    int smoke = canvas.save();
                     canvas.translate(cx, cy);
                     canvas.scale(rx, ry);
                     canvas.drawCircle(0, 0, 1, mFill);
-                    canvas.restoreToCount(save);
+                    canvas.restoreToCount(smoke);
                 }
                 mFill.setShader(null);
             }

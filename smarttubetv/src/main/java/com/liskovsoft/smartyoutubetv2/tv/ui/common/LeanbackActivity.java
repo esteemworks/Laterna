@@ -50,6 +50,7 @@ public abstract class LeanbackActivity extends MotherActivity {
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         Log.d(TAG, event);
+        com.liskovsoft.smartyoutubetv2.tv.util.TvHomeScene.hold(); // TV Home: the scene rests while keys are pressed
 
         KeyEvent newEvent = mGlobalKeyTranslator.translate(event);
         if (com.liskovsoft.smartyoutubetv2.tv.util.TvHomeMenu.back(this, newEvent)) return true; // TV Home
