@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Search in the outline language of the section icons (stroke 2.2, round ends), as in the design. -->
+<!-- Search in the outline language of the section icons (stroke 2.2, round ends), as in the design. The ring sits
+     one unit low, so its middle meets the middle of the bell and the time beside it. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-    <path android:pathData="M10.5 17.5a7 7 0 1 0 0-14a7 7 0 0 0 0 14zM15.6 15.6L20.5 20.5" android:fillColor="#00000000"
+    <path android:pathData="M10.5 18.5a7 7 0 1 0 0-14a7 7 0 0 0 0 14zM15.6 16.6L20.5 21.5" android:fillColor="#00000000"
         android:strokeColor="#FFFFFFFF" android:strokeWidth="2.2" android:strokeLineCap="round" android:strokeLineJoin="round" />
 </vector>

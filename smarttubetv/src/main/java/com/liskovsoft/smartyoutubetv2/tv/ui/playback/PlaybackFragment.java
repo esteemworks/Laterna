@@ -725,7 +725,8 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
                 //}
             }
         };
-        mRowPresenter.enableChildRoundedCorners(getMainUIData().isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS) && !com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook.isOn(getContext())); // TV Home: the card rounds itself
+        mRowPresenter.enableChildRoundedCorners(getMainUIData().isUiTweakEnabled(MainUIData.UI_TWEAK_ROUNDED_CORNERS));
+        com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook.styleRows(mRowPresenter, getContext()); // TV Home: the suggestions as the shelves, no zoom, no shadow box
 
         mCardPresenter = new VideoCardPresenter();
         mShortsPresenter = new ShortsCardPresenter();

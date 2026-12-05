@@ -10,8 +10,9 @@
         <item name="android:progressBarStyleLarge">@style/TvHome.Spinner</item>
         <item name="cardProgressStyle">@style/ProgressBarHorizontal.TvHome</item>
         <item name="shelfBackground">@color/tvhome_shelf</item>
-        <item name="cardDefaultBackground">@color/tvhome_card</item>
-        <item name="cardSelectedBackground">@color/tvhome_card_focus</item>
+        <!-- The suggestions under the player as the shelves: text free under the picture, the ring is the focus. -->
+        <item name="cardDefaultBackground">@color/tvhome_clear</item>
+        <item name="cardSelectedBackground">@color/tvhome_clear</item>
         <item name="android:colorAccent" tools:targetApi="21">@color/tvhome_accent</item>
     </style>
     <!-- Rounded plates instead of a grey circle on focus. The tint hides Leanback's circle, which is the button's src. -->

@@ -952,20 +952,6 @@ public final class TvHomeLook {
         }
     }
 
-    /**
-     * A SponsorBlock segment on the bar: its category's hue stays (green sponsor, blue outro and so on), a third of
-     * white mixed in, so the pure screen colors sit with the glass instead of shouting.
-     */
-    public static int segment(@Nullable Context context, int color) {
-        if (context == null || !isOn(context) || android.graphics.Color.alpha(color) == 0) {
-            return color;
-        }
-        int r = android.graphics.Color.red(color);
-        int g = android.graphics.Color.green(color);
-        int b = android.graphics.Color.blue(color);
-        return android.graphics.Color.argb(230, r + (255 - r) / 3, g + (255 - g) / 3, b + (255 - b) / 3);
-    }
-
     /** A loading circle in Laterna's ring (tvhome_spinner) instead of the grey holo one, 64 across. */
     public static void spinner(@Nullable android.widget.ProgressBar bar) {
         if (bar == null || !isOn(bar.getContext())) {
@@ -1815,9 +1801,10 @@ public final class TvHomeLook {
             return;
         }
         clock.setShadowLayer(0, 0, 0, 0);
-        // Lighter than a heading, so the bar weighs no more than the rail beside it.
-        clock.setTypeface(TvHomeGlass.text(context, 700, 36));
-        clock.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 36));
+        // At the symbols' scale: digits about as tall as the outline icons of the bar and the rail, so the bar
+        // weighs no more than the rail beside it.
+        clock.setTypeface(TvHomeGlass.text(context, 650, 30));
+        clock.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 30));
         clock.setLetterSpacing(-0.03f);
         clock.setFontFeatureSettings("tnum");
         clock.setIncludeFontPadding(false);
