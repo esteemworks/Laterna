@@ -614,10 +614,12 @@ public final class TvHomeLook {
         int end = row.getPaddingEnd();
         int bottom = row.getPaddingBottom();
         Context c = row.getContext();
-        float radius = TvHomeGlass.px(c, 44);
-        row.setBackground(TvHomeGlass.glass(row, radius, 0xC416161C, true, null, dp(c, 20), 0, dp(c, 20), dp(c, 14)));
-        // 36 of glass above the title, as in the design: Leanback's baseline margins above it go (playerTitle).
-        row.setPaddingRelative(start, top + TvHomeGlass.pxi(c, 36), end, bottom + dp(c, 14));
+        // No panel of glass over the picture: a veil darkens it from above the title down, title and bar stand on
+        // it, the buttons sit in two pills of glass (design: Laterna player, direction B, the floating dock).
+        row.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[] {0x00090710, 0x8C090710, 0xD1090710, 0xEB090710}));
+        int side = TvHomeGlass.pxi(c, 96);
+        row.setPaddingRelative(side, top + TvHomeGlass.pxi(c, 150), side, bottom);
         // The knob and its glow reach past the bar's own bounds, at the ends and above and below.
         View seek = row.findViewById(R.id.playback_progress);
         if (seek != null && seek.getParent() instanceof ViewGroup) {
@@ -698,34 +700,36 @@ public final class TvHomeLook {
         transport.removeView(seek);
         LinearLayout bar = new LinearLayout(c);
         bar.setId(R.id.tvhome_player_bar);
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setOrientation(LinearLayout.VERTICAL);
         bar.setClipChildren(false);
         bar.setClipToPadding(false);
+        bar.addView(seek, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, seekParams.height));
+        LinearLayout times = new LinearLayout(c);
+        times.setOrientation(LinearLayout.HORIZONTAL);
+        times.setGravity(Gravity.CENTER_VERTICAL);
         if (current instanceof TextView && current.getParent() instanceof ViewGroup) {
             ((ViewGroup) current.getParent()).removeView(current);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.setMarginEnd(TvHomeGlass.pxi(c, 26));
-            bar.addView(current, lp);
+            times.addView(current, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             ((TextView) current).setTextColor(ContextCompat.getColor(c, R.color.tvhome_text));
         }
-        bar.addView(seek, new LinearLayout.LayoutParams(0, seekParams.height, 1f));
-        if (total != null && total.getParent() instanceof ViewGroup) {
-            ((ViewGroup) total.getParent()).removeView(total);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.setMarginStart(TvHomeGlass.pxi(c, 26));
-            bar.addView(total, lp);
-        }
-        // "Ends at 22:41" or "Remaining: 12:34" after the length, soft, when the setting asks for it; SmartTube
+        times.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1f));
+        // "Ends at 22:41" or "Remaining: 12:34" before the length, soft, when the setting asks for it; SmartTube
         // still fills it and hides it when off.
         if (ending instanceof TextView && ending.getParent() instanceof ViewGroup) {
             ((ViewGroup) ending.getParent()).removeView(ending);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.setMarginStart(TvHomeGlass.pxi(c, 22));
-            bar.addView(ending, lp);
+            lp.setMarginEnd(TvHomeGlass.pxi(c, 32));
+            times.addView(ending, lp);
         }
+        if (total != null && total.getParent() instanceof ViewGroup) {
+            ((ViewGroup) total.getParent()).removeView(total);
+            times.addView(total, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        LinearLayout.LayoutParams timesParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        timesParams.topMargin = TvHomeGlass.pxi(c, 4);
+        bar.addView(times, timesParams);
         LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        barParams.topMargin = TvHomeGlass.pxi(c, 30);
+        barParams.topMargin = TvHomeGlass.pxi(c, 36);
         transport.addView(bar, at, barParams);
 
         // All buttons in one row under the bar.
@@ -735,13 +739,26 @@ public final class TvHomeLook {
         buttons.setId(R.id.tvhome_player_buttons);
         buttons.setClipChildren(false);
         buttons.setClipToPadding(false);
-        buttons.addView(primary, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        buttons.addView(secondary, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        int pill = TvHomeGlass.pxi(c, 7);
+        for (View dock : new View[] {primary, secondary}) {
+            dock.setPaddingRelative(pill, pill, pill, pill);
+            dock.setBackground(TvHomeGlass.glass(dock, TvHomeGlass.px(c, 52), 0xBD16161C, false, null, 0, 0, 0, 0));
+            buttons.addView(dock, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
         LinearLayout.LayoutParams buttonsParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        buttonsParams.topMargin = TvHomeGlass.pxi(c, 16);
-        // The plates sit 7 inside their cells (room for the focus ring): the row starts 7 early, plates flush with the title.
-        buttonsParams.setMarginStart(-TvHomeGlass.pxi(c, 7));
+        buttonsParams.topMargin = TvHomeGlass.pxi(c, 24);
+        // The plates sit 7 inside their cells and the cells 7 inside the pill: the pills start 14 early, the plates
+        // flush with the title.
+        buttonsParams.setMarginStart(-2 * pill);
+        buttonsParams.setMarginEnd(-2 * pill);
         transport.addView(buttons, transport.indexOfChild(bar) + 1, buttonsParams);
+        preDraw(row, () -> {
+            View play = firstButton(primary);
+            if (play != null && play.getTag(R.id.tvhome_play_plate) == null) {
+                play.setTag(R.id.tvhome_play_plate, Boolean.TRUE);
+                plates(play, 0x24FFFFFF);
+            }
+        });
         // The holders SmartTube had for the two rows stay where they are, empty but for views SmartTube still looks
         // up by id (the "/"); without room they take no space.
 
@@ -770,7 +787,8 @@ public final class TvHomeLook {
                     ((ViewGroup) v.getParent()).removeView(v);
                     facts.addView(v, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                 }
-                ((LinearLayout.LayoutParams) quality.getLayoutParams()).topMargin = TvHomeGlass.pxi(c, 6);
+                ((LinearLayout.LayoutParams) quality.getLayoutParams()).topMargin = TvHomeGlass.pxi(c, 10);
+                ((LinearLayout.LayoutParams) quality.getLayoutParams()).setMarginEnd(TvHomeGlass.pxi(c, 32));
                 LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                 fp.gravity = Gravity.TOP;
                 fp.setMarginStart(TvHomeGlass.pxi(c, 28));
@@ -783,9 +801,15 @@ public final class TvHomeLook {
                 });
             }
             if (date instanceof TextView) {
-                ((TextView) date).setTypeface(TvHomeGlass.text(c, 700, 28));
-                ((TextView) date).setTextColor(ContextCompat.getColor(c, R.color.tvhome_text));
-                ((TextView) date).setIncludeFontPadding(false);
+                TextView clock = (TextView) date;
+                clock.setTypeface(TvHomeGlass.text(c, 800, 36));
+                clock.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(c, 36));
+                clock.setTextColor(ContextCompat.getColor(c, R.color.tvhome_text));
+                clock.setIncludeFontPadding(false);
+                clock.setGravity(Gravity.CENTER);
+                clock.setMinHeight(TvHomeGlass.pxi(c, 80));
+                clock.setPaddingRelative(TvHomeGlass.pxi(c, 32), 0, TvHomeGlass.pxi(c, 32), 0);
+                clock.setBackground(TvHomeGlass.glass(clock, TvHomeGlass.px(c, 40), 0xBD16161C, false, null, 0, 0, 0, 0));
             }
             if (quality instanceof TextView) {
                 ((TextView) quality).setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(c, 24));
@@ -872,8 +896,8 @@ public final class TvHomeLook {
             if (title.getMaxLines() != 1) {
                 title.setMaxLines(1);
                 title.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                title.setTypeface(TvHomeGlass.text(c, 800, 44));
-                title.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(c, 44));
+                title.setTypeface(TvHomeGlass.text(c, 800, 64));
+                title.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(c, 64));
                 title.setLetterSpacing(-0.02f);
                 title.setLineSpacing(0, 1f);
                 title.setIncludeFontPadding(false);
@@ -941,8 +965,14 @@ public final class TvHomeLook {
         android.text.SpannableStringBuilder out = new android.text.SpannableStringBuilder();
         int size = TvHomeGlass.pxi(c, 30);
         int i = 0;
+        boolean marked = false;
         while (i < plain.length()) {
             if (plain.startsWith(" • ", i)) {
+                if (!marked && out.length() > 0) {
+                    marked = true;
+                    out.setSpan(new android.text.style.ForegroundColorSpan(accentLight(c)), 0, out.length(),
+                            android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                }
                 out.append("  ");
                 i += 3;
             } else if (plain.charAt(i) == '•') {
@@ -1024,23 +1054,44 @@ public final class TvHomeLook {
         button.setLayoutParams(lp);
         int inset = TvHomeGlass.pxi(c, 7);
         float plateRadius = TvHomeGlass.px(c, 24);
-        GradientDrawable rest = new GradientDrawable();
-        rest.setCornerRadius(plateRadius);
-        rest.setColor(0x1FFFFFFF);
-        // Focus is a light plate with its ring, as everywhere in Laterna; the accent stays for what is on (repeat on,
-        // the section shown), so an active button keeps its color under the focus.
-        GradientDrawable lit = new GradientDrawable();
-        lit.setCornerRadius(plateRadius);
-        lit.setColor(0x4DFFFFFF);
-        GradientDrawable ring = new GradientDrawable();
-        ring.setCornerRadius(plateRadius + inset);
-        ring.setColor(0x00000000);
-        ring.setStroke(TvHomeGlass.pxi(c, 3), 0xFFFFFFFF);
+        plates(button, 0x00FFFFFF);
+    }
+
+    /**
+     * A player button's plates: [rest] at rest (none but for play and pause), with the focus the plate of light with
+     * its edge, as everywhere in Laterna; the accent stays for what is on (repeat on), so an active button keeps its
+     * color under the focus.
+     */
+    private static void plates(View button, int rest) {
+        Context c = button.getContext();
+        int inset = TvHomeGlass.pxi(c, 7);
+        float plateRadius = TvHomeGlass.px(c, 24);
+        GradientDrawable calm = new GradientDrawable();
+        calm.setCornerRadius(plateRadius);
+        calm.setColor(rest);
         android.graphics.drawable.StateListDrawable states = new android.graphics.drawable.StateListDrawable();
-        states.addState(new int[] {android.R.attr.state_focused}, new android.graphics.drawable.LayerDrawable(
-                new android.graphics.drawable.Drawable[] {ring, new android.graphics.drawable.InsetDrawable(lit, inset)}));
-        states.addState(new int[] {}, new android.graphics.drawable.InsetDrawable(rest, inset));
+        states.addState(new int[] {android.R.attr.state_focused}, new android.graphics.drawable.InsetDrawable(
+                new TvHomeGlass.FocusPlate(c, plateRadius).strong(), inset));
+        states.addState(new int[] {}, new android.graphics.drawable.InsetDrawable(calm, inset));
         button.setBackground(states);
+    }
+
+    /** The first player button in a dock, depth first, or null before the buttons are there. */
+    @Nullable
+    private static View firstButton(View dock) {
+        if (dock.getId() == R.id.button) {
+            return dock;
+        }
+        if (dock instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) dock;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = firstButton(group.getChildAt(i));
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
     }
 
     /**
@@ -1051,23 +1102,13 @@ public final class TvHomeLook {
         if (anchor == null || !isOn(anchor.getContext())) {
             return y;
         }
-        for (View v = anchor; v != null; v = v.getParent() instanceof View ? (View) v.getParent() : null) {
-            if (v.getId() == R.id.transport_row) {
-                // The glass is the first frame up from the buttons that draws something, around title and buttons.
-                while (v.getBackground() == null && v.getParent() instanceof View) {
-                    v = (View) v.getParent();
-                }
-                int[] at = new int[2];
-                v.getLocationOnScreen(at);
-                return Math.max(y, at[1] - appTop + v.getHeight() + TvHomeGlass.pxi(anchor.getContext(), 12));
-            }
-        }
+        // The buttons float in their pills near the screen's edge, no panel to clear: Leanback's place stands.
         return y;
     }
 
     /**
-     * The player's row of buttons: the main ones and the others side by side, a thin line between them. Should they
-     * not fit (many buttons chosen in SmartTube), the others go under the main ones, as before.
+     * The player's row of buttons: the main ones in their pill at the start, the others in theirs at the end. Should
+     * they not fit (many buttons chosen in SmartTube), the others go under the main ones, as before.
      */
     static final class ButtonRow extends LinearLayout {
         private final int mLine;
@@ -1099,23 +1140,12 @@ public final class TvHomeLook {
             }
             if (getChildCount() > 1) {
                 LayoutParams lp = (LayoutParams) getChildAt(1).getLayoutParams();
-                lp.setMarginStart(fits ? mLine : 0);
+                int room = MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED ? need
+                        : MeasureSpec.getSize(widthMeasureSpec) - getPaddingLeft() - getPaddingRight();
+                lp.setMarginStart(fits ? Math.max(mLine, room - need + mLine) : 0);
+                lp.topMargin = fits ? 0 : TvHomeGlass.pxi(getContext(), 16);
             }
             super.onMeasure(widthMeasureSpec, heightMeasureSpec);
-        }
-
-        @Override
-        protected void onDraw(android.graphics.Canvas canvas) {
-            super.onDraw(canvas);
-            if (getOrientation() != HORIZONTAL || getChildCount() < 2 || getChildAt(1).getVisibility() == GONE
-                    || getChildAt(0).getWidth() == 0 || getChildAt(1).getWidth() == 0) {
-                return;
-            }
-            float x = getChildAt(0).getRight() + mLine / 2f;
-            float h = TvHomeGlass.px(getContext(), 44);
-            float w = TvHomeGlass.px(getContext(), 2);
-            float y = getHeight() / 2f;
-            canvas.drawRect(x - w / 2, y - h / 2, x + w / 2, y + h / 2, mPaint);
         }
     }
 
