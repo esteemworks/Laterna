@@ -299,7 +299,7 @@ public class SidebarService implements ProfileChangeListener {
         transferOldPinnedItems();
 
         if (mPinnedItems.isEmpty()) {
-            initPinnedItems();
+            if (!LaternaSections.first(mContext, this)) initPinnedItems(); // TV Home: Laterna's calmer first menu
         }
 
         // Backward compatibility
