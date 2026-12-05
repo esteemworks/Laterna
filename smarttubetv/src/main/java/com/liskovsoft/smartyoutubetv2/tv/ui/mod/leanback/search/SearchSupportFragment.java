@@ -872,6 +872,7 @@ public class SearchSupportFragment extends Fragment {
     }
 
     void updateSearchBarVisibility() {
+        if (com.liskovsoft.smartyoutubetv2.tv.util.TvHomeSearch.keepsBar(this)) { mSearchBar.setVisibility(View.VISIBLE); return; } // TV Home: the field stays in the page
         int position = mRowsSupportFragment != null ? mRowsSupportFragment.getSelectedPosition() : -1;
         try {
             mSearchBar.setVisibility(position <=0 || mResultAdapter == null

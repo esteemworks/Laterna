@@ -103,6 +103,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         mProgressBarManager.setRootView((ViewGroup) root);
 
         mTvHomeRail = TvHomeRail.attach((ViewGroup) root);
+        com.liskovsoft.smartyoutubetv2.tv.util.TvHomeSearch.host((ViewGroup) root, this); // TV Home: the search as a page
         if (mTvHomeRail != null) {
             setBrowseTransitionListener(new BrowseTransitionListener() {
                 @Override
@@ -126,6 +127,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
             mTvHomeRail.update(mSectionRowAdapter, getSelectedPosition(), isShowingHeaders(), getTitleView());
             TvHomeMenu.shown(getHeadersSupportFragment(), getSelectedPosition());
             TvHomeMenu.settle(getHeadersSupportFragment(), isShowingHeaders());
+            com.liskovsoft.smartyoutubetv2.tv.util.TvHomeSearch.update(this);
         }
     }
 
@@ -156,6 +158,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
     private void setupEventListeners() {
         getHeadersSupportFragment().setOnHeaderClickedListener(
                 (viewHolder, row) -> {
+                    com.liskovsoft.smartyoutubetv2.tv.util.TvHomeSearch.leave(this); // TV Home: a section leaves the search
                     long headerId = row.getHeaderItem().getId();
                     int newPosition = indexOf(headerId);
 
@@ -182,7 +185,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
                 }
         );
 
-        setOnSearchClickedListener(view -> TvHomeLook.searchGrow(view, () -> SearchPresenter.instance(getContext()).startSearch(null)));
+        setOnSearchClickedListener(view -> { if (!com.liskovsoft.smartyoutubetv2.tv.util.TvHomeSearch.open(this)) SearchPresenter.instance(getContext()).startSearch(null); }); // TV Home: the search as a page
     }
 
     private void setupFragmentFactory() {

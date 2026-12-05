@@ -102,6 +102,7 @@ public class SearchTagsFragment extends SearchTagsFragmentBase {
     @Override
     public void onResume() {
         super.onResume();
+        mSearchPresenter.setView(this); // TV Home: the search in the page takes the presenter back after a search screen
 
         if (!mIsFragmentCreated) {
             mSearchPresenter.onViewResumed();
@@ -431,6 +432,7 @@ public class SearchTagsFragment extends SearchTagsFragmentBase {
 
     @Override
     public void finishReally() {
+        if (com.liskovsoft.smartyoutubetv2.tv.util.TvHomeSearch.finish(this)) return; // TV Home: the search in the page closes alone
         LeanbackActivity activity = (LeanbackActivity) getActivity();
 
         if (activity != null) {

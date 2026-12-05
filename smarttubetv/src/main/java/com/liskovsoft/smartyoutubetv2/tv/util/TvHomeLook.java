@@ -1069,8 +1069,9 @@ public final class TvHomeLook {
     }
 
     /**
-     * Search field as a pill of glass with white, bold text; its buttons in glass like the ones on the home screen.
-     * SearchBar keeps its text colors in final fields and sets them again on every focus change, so they are replaced.
+     * The search field as the bars: glass 100 high with the corner of 32, the search symbol at its start, white bold
+     * text, the microphone (red) and the filter as tiles of the bar inside it at its end. SearchBar keeps its text
+     * colors in final fields and sets them again on every focus change, so they are replaced.
      */
     public static void styleSearchBar(SearchBar bar) {
         if (bar == null || !isOn(bar.getContext())) {
@@ -1080,10 +1081,10 @@ public final class TvHomeLook {
         int text = ContextCompat.getColor(context, R.color.tvhome_text);
         int soft = ContextCompat.getColor(context, R.color.tvhome_text_soft);
         View field = bar.findViewById(R.id.lb_search_bar_items);
-        TvHomeGlass.FocusPlate plate = new TvHomeGlass.FocusPlate(context, 999);
+        TvHomeGlass.FocusPlate plate = new TvHomeGlass.FocusPlate(context, TvHomeGlass.px(context, TvHomeSearch.FIELD_CORNER));
         plate.setAlpha(0);
         if (field != null) {
-            float radius = TvHomeGlass.px(context, 999);
+            float radius = TvHomeGlass.px(context, TvHomeSearch.FIELD_CORNER);
             field.setBackground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] {
                     TvHomeGlass.glass(field, radius, TvHomeGlass.GLASS_TINT, true, TvHomeGlass.SoftShadow.panel(context, TvHomeGlass.px(context, 56)), 0, 0, 0, 0),
                     plate}));
@@ -1113,53 +1114,125 @@ public final class TvHomeLook {
                 });
             }
         }
-        // Round buttons as on the launcher's bar: clear discs with an outline symbol, the lit plate on focus.
-        // The microphone is the one red disc, as in the design.
-        int[][] orbs = {
-                {R.id.lb_search_bar_speech_orb, accent(context), 0},
-                {R.id.search_settings_orb, 0x00000000, R.drawable.tvhome_ic_tune},
-                {R.id.lb_search_bar_search_orb, 0x00000000, R.drawable.tvhome_ic_search}};
-        for (int[] o : orbs) {
-            View orb = bar.findViewById(o[0]);
-            if (orb instanceof SearchOrbView) {
-                glassOrb((SearchOrbView) orb, o[1]);
-                if (o[2] != 0) {
-                    ((SearchOrbView) orb).setOrbIcon(ContextCompat.getDrawable(context, o[2]));
-                }
-            }
+        // The filter a tile as in the bar at the top right, the microphone a grey disc as the account's picture in the
+        // rail (red is for where one is, not for a button). Searching is the keyboard's own key: no button of its own.
+        View mic = bar.findViewById(R.id.lb_search_bar_speech_orb);
+        if (mic instanceof SearchOrbView) {
+            glassOrb((SearchOrbView) mic, 0x2EFFFFFF, MIC_DISC, 13, ROUND);
+        }
+        View filter = bar.findViewById(R.id.search_settings_orb);
+        if (filter instanceof SearchOrbView) {
+            glassOrb((SearchOrbView) filter, 0x00000000, BAR_TILE, 20, TILE_CORNER);
+            ((SearchOrbView) filter).setOrbIcon(ContextCompat.getDrawable(context, R.drawable.tvhome_ic_tune));
+        }
+        View go = bar.findViewById(R.id.lb_search_bar_search_orb);
+        if (go != null) {
+            go.setVisibility(View.GONE);
         }
         searchBarLayout(bar, field);
+        // On the search screen of its own the field lies over the scene above the glass, from the glass's edge to the
+        // right edge's margin, 40 from the top.
+        if (bar.getLayoutParams() instanceof FrameLayout.LayoutParams) {
+            FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) bar.getLayoutParams();
+            params.width = ViewGroup.LayoutParams.MATCH_PARENT;
+            params.leftMargin = dp(context, 20);
+            params.rightMargin = context.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_end);
+            params.topMargin = TvHomeGlass.pxi(context, 40);
+            bar.setLayoutParams(params);
+        }
+        bar.setPadding(0, 0, 0, 0);
     }
 
     /**
-     * The bar as in the design (Search): the field starts at the glass's edge and runs up to the buttons at the
-     * right, the red microphone sits inside it at its end.
+     * The search as a page of the main screen (TvHomeSearch): the field in the page's glass, 56 in from its sides and
+     * 36 below its top; the suggestions and results below it on the same glass, cut below the field when they scroll.
+     */
+    public static void searchInPage(View root) {
+        Context c = root.getContext();
+        View bar = root.findViewById(R.id.lb_search_bar);
+        if (bar != null && bar.getLayoutParams() instanceof FrameLayout.LayoutParams) {
+            FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) bar.getLayoutParams();
+            params.width = ViewGroup.LayoutParams.MATCH_PARENT;
+            params.leftMargin = c.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_start) + TvHomeGlass.pxi(c, TvHomeSearch.FIELD_IN);
+            params.rightMargin = c.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_end) + TvHomeGlass.pxi(c, TvHomeSearch.FIELD_IN);
+            params.topMargin = c.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_top) + TvHomeGlass.pxi(c, TvHomeSearch.FIELD_TOP);
+            bar.setLayoutParams(params);
+        }
+        View results = root.findViewById(R.id.lb_results_frame);
+        if (results != null) {
+            // The page's glass lies under the whole search (TvHomeSearch): none of its own.
+            results.setBackground(null);
+            if (VERSION.SDK_INT >= 23) {
+                results.setForeground(null);
+            }
+            results.setTag(R.id.tvhome_shelf_veil, null);
+            results.setTag(R.id.tvhome_search_host, Boolean.TRUE);
+            results.setTag(R.id.tvhome_glass_top, TvHomeSearch.cutBelowField(c));
+        }
+    }
+
+    /**
+     * The bar as in the design (Search): the field spans the bar, 100 high; the search symbol 36 in at its start, the
+     * text after it; the filter 14 in from its end and the red microphone 16 before it, both inside it.
      */
     private static void searchBarLayout(SearchBar bar, @Nullable View field) {
         Context c = bar.getContext();
         View mic = bar.findViewById(R.id.lb_search_bar_speech_orb);
-        if (field == null || mic == null
+        View filter = bar.findViewById(R.id.search_settings_orb);
+        if (field == null || mic == null || filter == null
                 || !(field.getLayoutParams() instanceof android.widget.RelativeLayout.LayoutParams)
-                || !(mic.getLayoutParams() instanceof android.widget.RelativeLayout.LayoutParams)) {
+                || !(mic.getLayoutParams() instanceof android.widget.RelativeLayout.LayoutParams)
+                || !(filter.getLayoutParams() instanceof android.widget.RelativeLayout.LayoutParams)) {
             return;
         }
         android.widget.RelativeLayout.LayoutParams fp = (android.widget.RelativeLayout.LayoutParams) field.getLayoutParams();
         fp.removeRule(android.widget.RelativeLayout.END_OF);
+        fp.removeRule(android.widget.RelativeLayout.START_OF);
         fp.addRule(android.widget.RelativeLayout.ALIGN_PARENT_START);
-        fp.addRule(android.widget.RelativeLayout.START_OF, R.id.search_settings_orb);
+        fp.addRule(android.widget.RelativeLayout.ALIGN_PARENT_END);
         fp.width = ViewGroup.LayoutParams.MATCH_PARENT;
-        fp.setMarginStart(dp(c, 20));
-        fp.setMarginEnd(dp(c, 16));
+        fp.height = TvHomeGlass.pxi(c, TvHomeSearch.FIELD_HEIGHT);
+        fp.setMargins(0, 0, 0, 0);
+        fp.setMarginStart(0);
+        fp.setMarginEnd(0);
         field.setLayoutParams(fp);
 
+        int tile = TvHomeGlass.pxi(c, BAR_TILE);
+        int pad = TvHomeGlass.pxi(c, BAR_PAD);
+        int gap = TvHomeGlass.pxi(c, BAR_GAP);
+        android.widget.RelativeLayout.LayoutParams lp = (android.widget.RelativeLayout.LayoutParams) filter.getLayoutParams();
+        lp.removeRule(android.widget.RelativeLayout.START_OF);
+        lp.removeRule(android.widget.RelativeLayout.ALIGN_PARENT_END);
+        lp.addRule(android.widget.RelativeLayout.ALIGN_END, R.id.lb_search_bar_items);
+        lp.setMarginStart(0);
+        lp.setMarginEnd(pad);
+        filter.setLayoutParams(lp);
         android.widget.RelativeLayout.LayoutParams mp = (android.widget.RelativeLayout.LayoutParams) mic.getLayoutParams();
         mp.addRule(android.widget.RelativeLayout.ALIGN_END, R.id.lb_search_bar_items);
         mp.setMarginStart(0);
-        mp.setMarginEnd(TvHomeGlass.pxi(c, 12));
+        mp.setMarginEnd(pad + tile + gap + (tile - TvHomeGlass.pxi(c, MIC_DISC)) / 2); // centred in a tile's place
         mic.setLayoutParams(mp);
         mic.bringToFront(); // over the field's glass
-        // The text keeps clear of the microphone.
-        field.setPaddingRelative(field.getPaddingStart(), field.getPaddingTop(), TvHomeGlass.pxi(c, 112), field.getPaddingBottom());
+        filter.bringToFront();
+
+        // The symbol at the field's start, 36 in; the text 23 after it; clear of the two tiles at the end.
+        ImageView badge = bar.findViewById(R.id.lb_search_bar_badge);
+        if (badge != null && badge.getLayoutParams() instanceof android.widget.RelativeLayout.LayoutParams) {
+            android.widget.RelativeLayout.LayoutParams bp = (android.widget.RelativeLayout.LayoutParams) badge.getLayoutParams();
+            bp.width = TvHomeGlass.pxi(c, 36);
+            bp.height = TvHomeGlass.pxi(c, 36);
+            bp.setMarginStart(TvHomeGlass.pxi(c, 36));
+            badge.setLayoutParams(bp);
+            badge.setImageDrawable(ContextCompat.getDrawable(c, R.drawable.tvhome_ic_search));
+            badge.setVisibility(View.VISIBLE);
+        }
+        View editor = bar.findViewById(R.id.lb_search_text_editor);
+        if (editor != null && editor.getLayoutParams() instanceof android.widget.RelativeLayout.LayoutParams) {
+            android.widget.RelativeLayout.LayoutParams ep = (android.widget.RelativeLayout.LayoutParams) editor.getLayoutParams();
+            ep.setMarginStart(TvHomeGlass.pxi(c, 23));
+            editor.setLayoutParams(ep);
+        }
+        field.setPaddingRelative(0, 0, pad + 2 * tile + gap + TvHomeGlass.pxi(c, 24), 0);
     }
 
     /** The search results on a shelf of glass, below the suggestions. Paddings stay as Leanback set them. */
@@ -1193,13 +1266,27 @@ public final class TvHomeLook {
         if (!(list instanceof ViewGroup)) {
             return;
         }
-        float lead = dp(c, 20) + dp(c, GRID_MARGIN_DP) - c.getResources().getDimensionPixelSize(R.dimen.lb_browse_padding_start);
+        boolean inPage = results.getTag(R.id.tvhome_search_host) != null;
+        int start = inPage ? c.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_start) : dp(c, 20);
+        float lead = start + dp(c, GRID_MARGIN_DP) - c.getResources().getDimensionPixelSize(R.dimen.lb_browse_padding_start);
         if (list.getTranslationX() != lead) {
             list.setTranslationX(lead);
         }
+        int alignTop = TvHomeGlass.pxi(c, SEARCH_ROW_TOP);
+        if (inPage && list instanceof VerticalGridView && ((VerticalGridView) list).getWindowAlignmentOffset() != alignTop) {
+            // The focused row's top stands a step below the field, as the rows on Home stand below the glass's edge:
+            // the suggestions first, then each row of results in their place, what is above rolls away under the field.
+            ((VerticalGridView) list).setWindowAlignmentOffset(alignTop);
+        }
+        if (inPage && list instanceof VerticalGridView && ((VerticalGridView) list).getItemAlignmentViewId() != View.NO_ID) {
+            // A row aligns by its own top, not its cards': the focused row keeps its heading in sight.
+            ((VerticalGridView) list).setItemAlignmentViewId(View.NO_ID);
+        }
         ViewGroup rows = (ViewGroup) list;
-        float lift = -dp(c, 18); // the suggestions keep a gap above the glass's edge, as in the design
-        float drop = TvHomeGlass.px(c, 22);
+        // On the search screen the suggestions keep a gap above the glass's edge; in the page they stand 24 below the
+        // field, the results' heading 62 below them, as in the design.
+        float lift = inPage ? 0 : -dp(c, 18);
+        float drop = inPage ? TvHomeGlass.px(c, SEARCH_RESULTS_DOWN) : TvHomeGlass.px(c, 22);
         for (int i = 0; i < rows.getChildCount(); i++) {
             View row = rows.getChildAt(i);
             if (row.findViewById(R.id.text_tag_name) != null) {
@@ -1210,8 +1297,12 @@ public final class TvHomeLook {
                 row.setTranslationY(drop); // results: the heading as far from the glass's edge as on Home
             }
         }
-        fitToGlass(rows, results, dp(c, 20), true);
+        fitToGlass(rows, results, start, !inPage);
     }
+
+    /** How far the suggestions and the results move down in the page's search (TvHomeSearch), in design px. */
+    private static final int SEARCH_ROW_TOP = 414;
+    private static final int SEARCH_RESULTS_DOWN = 0;
 
     private static void hideEmptyHeaders(View view) {
         if (view.getVisibility() == View.GONE) {
@@ -1233,15 +1324,26 @@ public final class TvHomeLook {
         }
     }
 
-    /** A search suggestion as a pill of glass, focused on a light plate with a ring. False while the look is off. */
+    /** A search suggestion as a tile of glass, focused on a light plate with a ring. False while the look is off. */
     public static boolean chip(TagCardView chip, boolean selected) {
         if (!isOn(chip.getContext())) {
             return false;
         }
+        Context c = chip.getContext();
         chip.setBackgroundResource(R.drawable.tvhome_chip); // a selector: the focus follows the selected state
-        int h = dp(chip.getContext(), 8);
-        chip.setPadding(h, dp(chip.getContext(), 2), h, dp(chip.getContext(), 2));
-        chip.setTextColor(ContextCompat.getColor(chip.getContext(), R.color.tvhome_text));
+        // A tile 64 high with the rail's corner of 16, the words 30 bold, 26 in from its sides.
+        chip.setPadding(TvHomeGlass.pxi(c, 16), 0, TvHomeGlass.pxi(c, 16), 0);
+        chip.setMinimumHeight(TvHomeGlass.pxi(c, 64));
+        chip.setTextColor(ContextCompat.getColor(c, R.color.tvhome_text));
+        TextView words = chip.findViewById(R.id.text_tag_name);
+        if (words != null && words.getTag(R.id.tvhome_search_host) == null) {
+            words.setTag(R.id.tvhome_search_host, Boolean.TRUE);
+            words.setTypeface(TvHomeGlass.text(c, 700, 30));
+            words.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(c, 30));
+            words.setLetterSpacing(-0.01f);
+            words.setPadding(TvHomeGlass.pxi(c, 10), TvHomeGlass.pxi(c, 16), TvHomeGlass.pxi(c, 10), TvHomeGlass.pxi(c, 16));
+            words.setIncludeFontPadding(false);
+        }
         return true;
     }
 
@@ -1678,8 +1780,9 @@ public final class TvHomeLook {
             return;
         }
         clock.setShadowLayer(0, 0, 0, 0);
-        clock.setTypeface(TvHomeGlass.text(context, 800, 44));
-        clock.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 44));
+        // Lighter than a heading, so the bar weighs no more than the rail beside it.
+        clock.setTypeface(TvHomeGlass.text(context, 700, 36));
+        clock.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 36));
         clock.setLetterSpacing(-0.03f);
         clock.setFontFeatureSettings("tnum");
         clock.setIncludeFontPadding(false);
@@ -1903,11 +2006,41 @@ public final class TvHomeLook {
     private static final int BAR_RADIUS = 32;
     /** A tile in the bar takes the rail's corner of 16; a corner this big makes a disc. */
     private static final int TILE_CORNER = 16;
+    /** The microphone in the search field: a disc as big as the account's picture. */
+    private static final int MIC_DISC = 56;
     private static final int ROUND = 999;
 
     /** A point of the bar at the top right: a clear tile with the rail's corner, its symbol at 32. */
     private static void barOrb(SearchOrbView orb) {
         glassOrb(orb, 0x00000000, BAR_TILE, 20, TILE_CORNER);
+        if (orb.getId() == R.id.title_orb && TvHomeSearch.isOpen(orb)) {
+            barTileLit(orb, true);
+        }
+    }
+
+    /**
+     * A tile of the bar marked as where one is (the search while it is shown), as the rail marks its current section:
+     * a tile of 56 in the accent with its soft glow; the focus plate stays over it.
+     */
+    static void barTileLit(View orb, boolean lit) {
+        View disc = orb.findViewById(R.id.search_orb);
+        if (disc == null || !(disc.getBackground() instanceof android.graphics.drawable.LayerDrawable)) {
+            return;
+        }
+        android.graphics.drawable.LayerDrawable layers = (android.graphics.drawable.LayerDrawable) disc.getBackground();
+        if (layers.getNumberOfLayers() < 2) {
+            return;
+        }
+        android.graphics.drawable.Drawable under;
+        if (lit) {
+            under = TvHomeRail.railOn(orb.getContext());
+        } else {
+            android.graphics.drawable.GradientDrawable clear = new android.graphics.drawable.GradientDrawable();
+            clear.setColor(0x00000000);
+            under = clear;
+        }
+        disc.setBackground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] {under, layers.getDrawable(1)}));
+        disc.setOutlineProvider(null);
     }
 
     /** [sizePx] the disc, [padPx] the room around the symbol, [cornerPx] its corner, all in design px. */
@@ -1945,7 +2078,11 @@ public final class TvHomeLook {
             plain.setCornerRadius(TvHomeGlass.px(context, cornerPx));
         }
         plain.setColor(base);
-        TvHomeGlass.FocusPlate plate = new TvHomeGlass.FocusPlate(context, round ? 999 : TvHomeGlass.px(context, cornerPx)).strong();
+        // Round buttons over the scene keep the stronger plate; a tile takes the plate of the rail's rows.
+        TvHomeGlass.FocusPlate plate = new TvHomeGlass.FocusPlate(context, round ? 999 : TvHomeGlass.px(context, cornerPx));
+        if (round) {
+            plate.strong();
+        }
         // An orb that holds the focus already (the search at the start) shows its plate at once.
         plate.setAlpha(orb.hasFocus() ? 255 : 0);
         if (VERSION.SDK_INT >= 26) {
@@ -2065,7 +2202,11 @@ public final class TvHomeLook {
         if (section == null || name == null) {
             return;
         }
-        Context context = section.getContext();
+        section.setText(sectionText(section.getContext(), name));
+    }
+
+    /** The big title's text, made ahead where it changes during a motion (making its cut takes a moment). */
+    static CharSequence sectionText(Context context, CharSequence name) {
         String app = context.getApplicationInfo().loadLabel(context.getPackageManager()).toString();
         SpannableStringBuilder text = new SpannableStringBuilder(name).append(" ");
         text.setSpan(new RelativeSizeSpan(0.8f), text.length() - 1, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
@@ -2079,7 +2220,7 @@ public final class TvHomeLook {
         }
         text.setSpan(new ForegroundColorSpan(accentLight(context)), start,
                 text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        section.setText(text);
+        return text;
     }
 
     /** The open section list as a floating panel of glass with room around its entries, as in the design. */
@@ -2856,7 +2997,9 @@ public final class TvHomeLook {
         host.getLocationInWindow(sAt);
         int edge = TvHomeGlass.pxi(c, 2);
         int glassLeft = sAt[0] + startInset + edge;
-        int glassTop = sAt[1] + c.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_top) + edge;
+        Object cutAt = host.getTag(R.id.tvhome_glass_top); // the page's search: below its field
+        int glassTop = sAt[1] + (cutAt instanceof Integer ? (Integer) cutAt
+                : c.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_top)) + edge;
         int glassRight = sAt[0] + host.getWidth() - c.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_end) - edge;
         int keep = TvHomeGlass.pxi(c, 10); // the focus ring of the first card stays whole
         int fade = dp(c, GRID_MARGIN_DP);
@@ -2914,105 +3057,6 @@ public final class TvHomeLook {
     }
 
     /** A pill or bar of glass that floats over the scene (clock, rail): wide faint shadow, no inset. */
-    /**
-     * The search disc grows into the search bar before the search opens: to the left up to the glass's edge and
-     * a little higher, as wide as the field on the search screen, the symbol gliding to the field's start; the bell,
-     * the pill and the title make room. Then [open] runs; the top comes back once the search screen covers it.
-     */
-    public static void searchGrow(@Nullable View searchOrb, Runnable open) {
-        Context context = searchOrb != null ? searchOrb.getContext() : null;
-        View disc = searchOrb != null ? searchOrb.getRootView().findViewById(R.id.tvhome_search_disc) : null;
-        View topRight = disc != null ? disc.getRootView().findViewById(R.id.tvhome_top_right) : null;
-        if (context == null || disc == null || !isOn(context) || !TvHomeGlass.motion(context)
-                || topRight == null || !(topRight.getParent() instanceof FrameLayout)) {
-            open.run();
-            return;
-        }
-        if (disc.getTag(R.id.tvhome_search_growing) != null) {
-            return; // already growing: a second OK in a hurry opens the search once
-        }
-        disc.setTag(R.id.tvhome_search_growing, Boolean.TRUE);
-        FrameLayout host = (FrameLayout) topRight.getParent();
-        View root = host.getRootView();
-        int[] at = new int[2];
-        host.getLocationInWindow(at);
-        int[] from = new int[2];
-        disc.getLocationInWindow(from);
-        float startL = from[0] - at[0];
-        float startT = from[1] - at[1];
-        float startW = disc.getWidth();
-        float startH = disc.getHeight();
-        float endL = context.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_start) - at[0];
-        float endT = TvHomeGlass.px(context, 40) - at[1];
-        float endW = root.getWidth() - TvHomeGlass.px(context, 40) - at[0] - endL;
-        float endH = TvHomeGlass.px(context, 120);
-        FrameLayout bar = new FrameLayout(context);
-        bar.setClipChildren(false);
-        ImageView symbol = new ImageView(context);
-        symbol.setImageDrawable(ContextCompat.getDrawable(context, R.drawable.tvhome_ic_search));
-        int size = TvHomeGlass.pxi(context, 36);
-        FrameLayout.LayoutParams symbolParams = new FrameLayout.LayoutParams(size, size, Gravity.START | Gravity.CENTER_VERTICAL);
-        bar.addView(symbol, symbolParams);
-        FrameLayout.LayoutParams barParams = new FrameLayout.LayoutParams(Math.round(startW), Math.round(startH), Gravity.TOP | Gravity.START);
-        barParams.leftMargin = Math.round(startL);
-        barParams.topMargin = Math.round(startT);
-        host.addView(bar, barParams);
-        floatingGlass(bar, 44);
-        View pill = topRight;
-        View section = host.findViewById(R.id.tvhome_section_title);
-        disc.setAlpha(0f);
-        android.animation.ValueAnimator grow = android.animation.ValueAnimator.ofFloat(0f, 1f);
-        grow.setDuration(TvHomeGlass.ms(context, 300));
-        grow.setInterpolator(new android.view.animation.PathInterpolator(0.4f, 0f, 0.2f, 1f));
-        grow.addUpdateListener(a -> {
-            float f = (float) a.getAnimatedValue();
-            barParams.leftMargin = Math.round(startL + (endL - startL) * f);
-            barParams.topMargin = Math.round(startT + (endT - startT) * f);
-            barParams.width = Math.round(startW + (endW - startW) * f);
-            barParams.height = Math.round(startH + (endH - startH) * f);
-            symbolParams.leftMargin = Math.round((startW - size) / 2f + (TvHomeGlass.px(context, 44) - (startW - size) / 2f) * f);
-            bar.setLayoutParams(barParams);
-            if (pill != null) {
-                pill.setAlpha(1f - f);
-            }
-            if (section != null) {
-                section.setAlpha(1f - f);
-            }
-        });
-        grow.addListener(new android.animation.AnimatorListenerAdapter() {
-            @Override
-            public void onAnimationEnd(android.animation.Animator animation) {
-                if (host.isAttachedToWindow()) {
-                    open.run(); // not when the screen went away meanwhile
-                }
-                // Back as it was once the search screen lies over it.
-                host.postDelayed(() -> {
-                    host.removeView(bar);
-                    disc.setTag(R.id.tvhome_search_growing, null);
-                    disc.setAlpha(1f);
-                    if (pill != null) {
-                        pill.setAlpha(1f);
-                    }
-                    if (section != null) {
-                        section.setAlpha(1f);
-                    }
-                }, 700);
-            }
-        });
-        grow.start();
-    }
-
-    /** A screen that opens over another (the search after its bar has grown) fades in instead of cutting in. */
-    public static void fadeIn(android.app.Activity activity) {
-        if (!isOn(activity)) {
-            return;
-        }
-        // The window keeps the scene at full size (LeanbackActivity): a small still here showed blocky.
-        if (TvHomeGlass.motion(activity)) {
-            activity.overridePendingTransition(R.anim.tvhome_fade_in, R.anim.tvhome_hold);
-        }
-    }
-
     public static void floatingGlass(View view, float radiusPx) {
         Context c = view.getContext();
         float radius = TvHomeGlass.px(c, radiusPx);

@@ -158,6 +158,12 @@ public final class TvHomeMenu {
      * does it.
      */
     public static View focus(BrowseSupportFragment browse, View focused, int direction) {
+        if (browse instanceof com.liskovsoft.smartyoutubetv2.tv.ui.browse.BrowseFragment) {
+            View search = TvHomeSearch.focus((com.liskovsoft.smartyoutubetv2.tv.ui.browse.BrowseFragment) browse, focused, direction);
+            if (search != null) {
+                return search;
+            }
+        }
         View orb = sAccount.get();
         HeadersSupportFragment headers = browse.getHeadersSupportFragment();
         View root = headers != null ? headers.getView() : null;
@@ -214,7 +220,8 @@ public final class TvHomeMenu {
             return false;
         }
         com.liskovsoft.smartyoutubetv2.tv.ui.browse.BrowseFragment browse = (com.liskovsoft.smartyoutubetv2.tv.ui.browse.BrowseFragment) found;
-        sBackDown = backInList(browse) || backInPage(browse, activity.getCurrentFocus());
+        sBackDown = TvHomeSearch.back(browse, activity.getCurrentFocus()) || backInList(browse)
+                || backInPage(browse, activity.getCurrentFocus());
         return sBackDown;
     }
 
@@ -455,6 +462,16 @@ public final class TvHomeMenu {
             return;
         }
         list.setTag(R.id.tvhome_active, position);
+        markCurrent(list);
+    }
+
+    /** No section is shown: the search takes the page (TvHomeSearch), the rail marks none. */
+    static void none(@Nullable HeadersSupportFragment headers) {
+        VerticalGridView list = headers != null ? headers.getVerticalGridView() : null;
+        if (list == null) {
+            return;
+        }
+        list.setTag(R.id.tvhome_active, -1);
         markCurrent(list);
     }
 
