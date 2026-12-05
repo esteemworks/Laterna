@@ -3,4 +3,6 @@
     <!-- Laterna: the window behind every screen is the scene's night, not SmartTube's grey. A screen that opens
          (the search) shows it for a moment before its page draws, so it must not flash grey. -->
     <color name="shelf_background_dark">#FF17122B</color>
+    <!-- The night of the start: Android's own start screen and Laterna's start window, the sky above the scene's town. -->
+    <color name="laterna_splash_night">#FF1B1027</color>
 </resources>

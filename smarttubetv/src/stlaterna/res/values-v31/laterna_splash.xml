@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12 and later show a start screen of their own while the app's process starts: one color and the icon.
+         It takes Laterna's night and lantern, so it reads as the first moment of the start window, not as a plain
+         screen before it. -->
+    <style name="Laterna.Splash" parent="App.Theme.Leanback.Browse">
+        <item name="android:windowBackground">@drawable/laterna_splash</item>
+        <item name="android:windowSplashScreenBackground">@color/laterna_splash_night</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/laterna_splash_icon</item>
+    </style>
+</resources>

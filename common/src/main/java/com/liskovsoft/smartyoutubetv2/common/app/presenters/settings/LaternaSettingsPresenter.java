@@ -11,21 +11,16 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.UiOptionItem
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.base.BasePresenter;
 import com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData;
-import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 
 import java.util.ArrayList;
 import java.util.List;
 
-/** Laterna's page of the settings: the look's accent, glass and motion. The app starts anew when one changes. */
+/**
+ * Laterna's page of the settings: the look's accent, glass and motion. A change shows as soon as the screen behind
+ * the settings is back in front: it builds itself anew in the new look (TvHomeLook.restyle), no restart of the app.
+ */
 public class LaternaSettingsPresenter extends BasePresenter<Void> {
     private final LaternaData mData;
-    private boolean mChanged;
-    private final Runnable mOnFinish = () -> {
-        if (mChanged) {
-            mChanged = false;
-            Utils.restartTheApp(getContext());
-        }
-    };
 
     private LaternaSettingsPresenter(Context context) {
         super(context);
@@ -65,7 +60,7 @@ public class LaternaSettingsPresenter extends BasePresenter<Void> {
         appendGlass(settings);
         settings.appendCategory(OptionCategory.header(getContext().getString(R.string.laterna_motion)));
         appendMotion(settings);
-        settings.showDialog(getContext().getString(R.string.laterna_settings), mOnFinish);
+        settings.showDialog(getContext().getString(R.string.laterna_settings));
     }
 
     /** The accent as a row that shows its color and name and leads to the accent's own page. */
@@ -127,7 +122,6 @@ public class LaternaSettingsPresenter extends BasePresenter<Void> {
     private void choose(String id) {
         if (!LaternaData.isAccent(id)) {
             mData.setAccent(id);
-            mChanged = true;
         }
     }
 
@@ -140,7 +134,6 @@ public class LaternaSettingsPresenter extends BasePresenter<Void> {
             options.add(UiOptionItem.from(getContext().getString(names[i]), option -> {
                 if (!id.equals(LaternaData.glass())) {
                     mData.setGlass(id);
-                    mChanged = true;
                 }
             }, id.equals(LaternaData.glass())));
         }
@@ -151,7 +144,6 @@ public class LaternaSettingsPresenter extends BasePresenter<Void> {
         settings.appendSingleSwitch(UiOptionItem.from(getContext().getString(R.string.laterna_animations), option -> {
             if (option.isSelected() != LaternaData.motion()) {
                 mData.setMotion(option.isSelected());
-                mChanged = true;
             }
         }, LaternaData.motion()));
     }

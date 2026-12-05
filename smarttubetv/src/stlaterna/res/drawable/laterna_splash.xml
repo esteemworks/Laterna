@@ -1,18 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Laterna's start: its night and the lit lantern at once, instead of a dark empty window until the scene is drawn. -->
+<!-- Laterna's start: its night and the lit lantern at once, instead of a dark empty window until the scene is drawn.
+     One color and the lantern at 160dp, exactly as Android 12 and later show their own start screen before it
+     (values-v31/laterna_splash.xml), so the two meet without a jump. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
-        <shape android:shape="rectangle">
-            <gradient
-                android:angle="270"
-                android:startColor="#FF120D1F"
-                android:centerColor="#FF25142C"
-                android:endColor="#FF43182F" />
-        </shape>
+        <color android:color="@color/laterna_splash_night" />
     </item>
     <item
-        android:width="200dp"
-        android:height="200dp"
+        android:width="160dp"
+        android:height="160dp"
         android:gravity="center">
         <bitmap android:src="@drawable/laterna_splash_lantern" android:filter="true" />
     </item>

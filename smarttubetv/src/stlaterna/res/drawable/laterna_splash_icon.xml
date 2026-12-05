@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The lantern for Android's own start screen: its icon is 240dp, of which a circle of 160dp shows, so the lantern
+     takes those 160dp in the middle, as in the start window after it (drawable/laterna_splash). -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/laterna_splash_lantern"
+    android:inset="40dp" />

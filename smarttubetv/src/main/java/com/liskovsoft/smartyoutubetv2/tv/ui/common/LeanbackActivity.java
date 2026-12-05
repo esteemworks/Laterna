@@ -70,6 +70,7 @@ public abstract class LeanbackActivity extends MotherActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook.restyle(this)) return; // TV Home: a new accent or glass shows at once
 
         // PIP fix: While entering/exiting PIP mode only Pause/Resume is called
 

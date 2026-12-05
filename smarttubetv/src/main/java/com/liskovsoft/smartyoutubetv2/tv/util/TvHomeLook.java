@@ -558,12 +558,42 @@ public final class TvHomeLook {
             // Laterna's settings are read once at the start of every screen, before anything is drawn.
             TvHomeGlass.accent(accent(activity));
             TvHomeGlass.glass(com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.glass());
+            sLooks.put(activity, lookKey());
         }
         if (activity != null && isOn(activity) && activity.getWindow() != null) {
             // The window holds the scene still; the background manager lays the moving one over it.
             TvHomeScene.prepare(activity);
             activity.getWindow().setBackgroundDrawable(new TvHomeScene(false));
         }
+    }
+
+    /** The look each open screen was built in, to see when Laterna's settings changed it since. */
+    private static final java.util.Map<android.app.Activity, String> sLooks = new java.util.WeakHashMap<>();
+
+    private static String lookKey() {
+        return com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.accentColor() + "/"
+                + com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.glass() + "/"
+                + com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.motion();
+    }
+
+    /**
+     * A screen that comes back to the front after the accent, the glass or motion changed builds itself anew in the
+     * new look, at once and without a restart of the app. The player is left as it is, so a video does not stop: it
+     * takes the new look when it is opened next. True when the screen is being built anew.
+     */
+    public static boolean restyle(android.app.Activity activity) {
+        if (activity == null || !isOn(activity)
+                || activity instanceof com.liskovsoft.smartyoutubetv2.tv.ui.playback.PlaybackActivity) {
+            return false;
+        }
+        accent(activity);
+        String was = sLooks.get(activity);
+        if (was == null || was.equals(lookKey())) {
+            return false;
+        }
+        sLooks.remove(activity);
+        activity.recreate();
+        return true;
     }
 
     /** The background manager's default picture: Laterna's scene, moving while it is shown (TvHomeScene). */
