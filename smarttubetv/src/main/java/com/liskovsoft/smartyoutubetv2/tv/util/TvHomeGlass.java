@@ -13,6 +13,8 @@ import android.graphics.ColorFilter;
 import android.graphics.LinearGradient;
 import android.graphics.Matrix;
 import android.graphics.Paint;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.graphics.RectF;
@@ -347,6 +349,7 @@ public final class TvHomeGlass {
         private final RectF mBox = new RectF();
         private int mShown = 255;
         private int mTintColor;
+        @Nullable private ColorFilter mTintFilter;
 
         public Glass(View host, float radius, int tint, boolean sheen, @Nullable SoftShadow shadow) {
             mHost = host;
@@ -394,14 +397,27 @@ public final class TvHomeGlass {
             shader.setLocalMatrix(mFit);
             mPicture.setShader(shader);
             mPicture.setAlpha(mShown);
+            // The tint in the same pass as the picture, as a filter on it: on the opaque picture the same as a second
+            // round rect over it, but the shelf covers most of the screen and a whole pass costs the Chromecast's
+            // GPU about 2 ms in every frame the scene moves.
+            if (mTintFilter == null) {
+                mTintFilter = new PorterDuffColorFilter(mTintColor, PorterDuff.Mode.SRC_ATOP);
+            }
+            mPicture.setColorFilter(mTintFilter);
             canvas.drawRoundRect(mBox, mRadius, mRadius, mPicture);
-            drawTop(canvas);
+            drawTop(canvas, false);
         }
 
         private void drawTop(Canvas canvas) {
-            mTint.setColor(mTintColor);
-            mTint.setAlpha(Color.alpha(mTintColor) * mShown / 255);
-            canvas.drawRoundRect(mBox, mRadius, mRadius, mTint);
+            drawTop(canvas, true);
+        }
+
+        private void drawTop(Canvas canvas, boolean tint) {
+            if (tint) {
+                mTint.setColor(mTintColor);
+                mTint.setAlpha(Color.alpha(mTintColor) * mShown / 255);
+                canvas.drawRoundRect(mBox, mRadius, mRadius, mTint);
+            }
             if (mSheen) {
                 mLight.setAlpha(mShown);
                 canvas.drawRoundRect(mBox, mRadius, mRadius, mLight);
@@ -414,6 +430,7 @@ public final class TvHomeGlass {
 
         public void setTint(int tint) {
             mTintColor = tint;
+            mTintFilter = null;
             invalidateSelf();
         }
 
@@ -751,8 +768,7 @@ public final class TvHomeGlass {
 
         private final class Layer extends Drawable {
             private final boolean mUnder;
-            private final Paint mShade = new Paint(Paint.ANTI_ALIAS_FLAG);
-            private final Paint mSheen = new Paint();
+            private final Paint mSheen = new Paint(Paint.ANTI_ALIAS_FLAG);
             private final Paint mInnerEdge = new Paint(Paint.ANTI_ALIAS_FLAG);
             private final Paint mRing = new Paint(Paint.ANTI_ALIAS_FLAG);
             private final Paint mInner = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -761,22 +777,46 @@ public final class TvHomeGlass {
             Layer(boolean under) {
                 mUnder = under;
                 Context c = mHost.getContext();
-                mShade.setColor(Color.BLACK);
                 mInnerEdge.setStyle(Paint.Style.STROKE);
                 mInnerEdge.setStrokeWidth(px(c, 2));
                 mInnerEdge.setColor(alpha(Color.WHITE, 0.10f));
                 mRing.setStyle(Paint.Style.STROKE);
                 mRing.setStrokeWidth(px(c, 4));
+                // White all round, not the plates' edge of light: on a card its accent half sank into the tinted
+                // glass and the lantern light, and the focus has to read from across the room. The accent stays
+                // in the glow under the tile.
+                mRing.setColor(alpha(Color.WHITE, 0.92f));
                 mInner.setStyle(Paint.Style.STROKE);
                 mInner.setStrokeWidth(px(c, 2));
                 mInner.setColor(FOCUS_INNER);
             }
 
+            private float mSheenShade = -1f;
+
             @Override
             protected void onBoundsChange(@NonNull Rect b) {
-                mSheen.setShader(new LinearGradient(0, b.top, 0, b.top + b.height() * 0.4f, alpha(Color.WHITE, 0.08f), 0x00FFFFFF,
-                        Shader.TileMode.CLAMP));
-                mRing.setShader(glassEdge(b.left, b.top, b.right, b.bottom));
+                mSheenShade = -1f;
+            }
+
+            /**
+             * The breath of light from above and the shade of a tile without the focus in one gradient, so every
+             * card costs one pass over it instead of two: per stop, the one color that over the picture gives the
+             * same as the shade first and the light over it.
+             */
+            private void sheen(Rect b, float shade) {
+                if (shade == mSheenShade) {
+                    return;
+                }
+                mSheenShade = shade;
+                float[] at = {0f, 0.1f, 0.2f, 0.3f, 0.4f, 1f};
+                int[] colors = new int[at.length];
+                for (int i = 0; i < at.length; i++) {
+                    float light = 0.08f * Math.max(0f, 1f - at[i] / 0.4f);
+                    float a = 1f - (1f - shade) * (1f - light);
+                    int grey = a > 0f ? Math.round(255 * light / a) : 0;
+                    colors[i] = Color.argb(Math.round(255 * a), grey, grey, grey);
+                }
+                mSheen.setShader(new LinearGradient(0, b.top, 0, b.bottom, colors, at, Shader.TileMode.CLAMP));
             }
 
             @Override
@@ -792,20 +832,17 @@ public final class TvHomeGlass {
                     return;
                 }
                 mBox.set(b);
+                sheen(b, Math.round((1f - Math.min(1f, Math.max(0f, mLit))) * TILE_SHADE) / 255f);
                 canvas.drawRoundRect(mBox, r, r, mSheen);
-                if (mLit < 1f) {
-                    mShade.setAlpha((int) ((1f - mLit) * TILE_SHADE));
-                    canvas.drawRoundRect(mBox, r, r, mShade);
-                }
                 float half = mInnerEdge.getStrokeWidth() / 2;
                 mBox.inset(half, half);
                 canvas.drawRoundRect(mBox, r - half, r - half, mInnerEdge);
                 if (mLit <= 0f) {
                     return;
                 }
-                float gap = px(c, 3);
+                float gap = px(c, 5);
                 float out = gap + mRing.getStrokeWidth() / 2;
-                mRing.setAlpha((int) (mLit * 255));
+                mRing.setAlpha((int) (mLit * 235));
                 mBox.set(b.left - out, b.top - out, b.right + out, b.bottom + out);
                 canvas.drawRoundRect(mBox, r + out, r + out, mRing);
                 float near = gap - mInner.getStrokeWidth() / 2;

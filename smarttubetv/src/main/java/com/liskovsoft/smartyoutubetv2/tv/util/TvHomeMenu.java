@@ -568,7 +568,10 @@ public final class TvHomeMenu {
         // The launcher's bar: 280 ms on its curve.
         anim.setDuration(Math.round(TvHomeGlass.ms(c, 280) * Math.abs(to - from)));
         anim.setInterpolator(CURVE);
-        anim.addUpdateListener(a -> apply(root, (Float) a.getAnimatedValue(), open));
+        anim.addUpdateListener(a -> {
+            TvHomeScene.hold(); // the scene stands still while the glass moves, every frame for the menu
+            apply(root, (Float) a.getAnimatedValue(), open);
+        });
         anim.addListener(new android.animation.AnimatorListenerAdapter() {
             @Override
             public void onAnimationEnd(android.animation.Animator animation) {

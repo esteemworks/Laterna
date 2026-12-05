@@ -2876,6 +2876,37 @@ public final class TvHomeLook {
             button.setMinWidth(TvHomeGlass.pxi(context, 240));
             button.setMinimumWidth(TvHomeGlass.pxi(context, 240));
             button.setPadding(TvHomeGlass.pxi(context, 40), 0, TvHomeGlass.pxi(context, 40), 0);
+            button.postDelayed(() -> startFocus(button, 12), 250);
+        }
+    }
+
+    /**
+     * A page that is only its message (signed out) opens with the focus on its button, the one thing to do there,
+     * not in the bar at the top. Only while the focus is in the bar or nowhere and no key was pressed a moment ago:
+     * SmartTube shows the page again every half minute and must not take the focus from someone moving about.
+     */
+    private static void startFocus(TextView button, int tries) {
+        if (button.hasFocus() || !button.isAttachedToWindow() && tries < 12) {
+            return;
+        }
+        if (!button.isShown() || !button.isLaidOut() || TvHomeScene.held()) {
+            // Not on the screen yet (the page is put in place a moment later), or someone is moving about.
+            if (tries > 0) {
+                button.postDelayed(() -> startFocus(button, tries - 1), 250);
+            }
+            return;
+        }
+        View root = button.getRootView();
+        View focus = root.findFocus();
+        boolean inTitle = false;
+        for (View v = focus; v != null; v = v.getParent() instanceof View ? (View) v.getParent() : null) {
+            if (v instanceof androidx.leanback.widget.TitleViewAdapter.Provider) {
+                inTitle = true;
+                break;
+            }
+        }
+        if (focus == null || inTitle) {
+            button.requestFocus();
         }
     }
 

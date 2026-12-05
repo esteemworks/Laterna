@@ -17,6 +17,7 @@ import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.os.SystemClock;
+import android.view.View;
 import android.util.DisplayMetrics;
 import android.view.Choreographer;
 import androidx.annotation.NonNull;
@@ -70,6 +71,8 @@ public final class TvHomeScene extends Drawable {
     /** Since when the scene holds still (0 while it moves), and how long it held before (main thread only). */
     private static long sHeldAt;
     private static long sHeldFor;
+    /** Whether the screens over the scenes are kept as pictures (main thread only). */
+    private static boolean sStill;
     private static final Runnable sResume = TvHomeScene::resume;
     private static final android.os.Handler sMain = new android.os.Handler(android.os.Looper.getMainLooper());
     /** The scenes and screens to tell when a build is done (main thread only). */
@@ -424,6 +427,9 @@ public final class TvHomeScene extends Drawable {
         @Override
         public void doFrame(long frameTimeNanos) {
             mPosted = false;
+            if (running() && !sStill) {
+                still(true); // the first time the scene moves: no key has come yet
+            }
             if (running() || (mShowedTheme && isVisible())) {
                 invalidateSelf();
             }
@@ -505,9 +511,15 @@ public final class TvHomeScene extends Drawable {
         }
         if (sHeldAt == 0) {
             sHeldAt = SystemClock.uptimeMillis();
+            still(false);
         }
         sMain.removeCallbacks(sResume);
         sMain.postDelayed(sResume, HOLD_MS);
+    }
+
+    /** True for a moment after a key or an animation of a screen (TvHomeScene.hold). Main thread. */
+    public static boolean held() {
+        return sHeldAt != 0;
     }
 
     private static void resume() {
@@ -522,6 +534,32 @@ public final class TvHomeScene extends Drawable {
                 sScenes.remove(i);
             } else {
                 scene.invalidateSelf();
+            }
+        }
+        still(true);
+    }
+
+    /**
+     * While the scene moves, nothing else on the screen does: the screen over it is kept as one picture (a hardware
+     * layer on the window's content), and each frame of the scene draws the scene and that picture, not every shelf,
+     * card and shadow again. On the Chromecast that is the difference between about 27 ms and a few ms a frame. The
+     * picture goes with the first key, before the screen changes, so moving through it costs no more than before.
+     */
+    private static void still(boolean on) {
+        sStill = on;
+        for (int i = sScenes.size() - 1; i >= 0; i--) {
+            TvHomeScene scene = sScenes.get(i).get();
+            Object host = scene != null && scene.mAnimated ? scene.getCallback() : null;
+            while (host instanceof Drawable) {
+                host = ((Drawable) host).getCallback(); // Leanback's BackgroundManager holds the scene in its layers
+            }
+            if (!(host instanceof View)) {
+                continue;
+            }
+            View content = ((View) host).findViewById(android.R.id.content);
+            int want = on && LaternaData.motion() && scene.isVisible() ? View.LAYER_TYPE_HARDWARE : View.LAYER_TYPE_NONE;
+            if (content != null && content.getLayerType() != want) {
+                content.setLayerType(want, null);
             }
         }
     }
