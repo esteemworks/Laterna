@@ -12,4 +12,16 @@
     <string name="laterna_about_notices_text">Laterna has no server of its own, sends no usage data and shows no ads of its own. It talks to YouTube to show what you watch, to SponsorBlock and Return YouTube Dislike for each video, and to GitHub for SmartTube\'s settings file and for Laterna\'s updates. DeArrow, backups to Google Drive and DNS over HTTPS only when you turn them on. Everything Laterna stores stays on this TV.\n\nMade with AI: Laterna\'s changes were written with Claude by Anthropic under the author\'s direction and tested on a real TV. The app itself contains no AI.\n\nThird-party licenses: SmartTube under the MIT license and the libraries it uses, mostly under Apache 2.0, BSD and MIT; J2V8 under the Eclipse Public License 1.0; a regex library taken from OpenJDK under GPL 2 with the Classpath Exception; the font Bricolage Grotesque under the SIL Open Font License 1.1.\n\nThe full privacy policy and the list of licenses: github.com/esteemworks/Laterna</string>
     <string name="laterna_about_laterna_sources">Laterna source code</string>
     <string name="laterna_sources_url" translatable="false">https://github.com/esteemworks/Laterna</string>
+    <!-- The family's apps (EsteemWorks.Kit, STANDARD.md, section 10): the manager installs and updates them. -->
+    <string name="laterna_family_group">More from EsteemWorks</string>
+    <string name="laterna_family_open">EsteemWorks apps</string>
+    <string name="laterna_family_get">Get EsteemWorks</string>
+    <string name="laterna_family_install">Install</string>
+    <string name="laterna_family_loading">Loading EsteemWorks</string>
+    <string name="laterna_family_failed">EsteemWorks could not be loaded. Try again later.</string>
+    <string name="laterna_family_mismatch">The download did not match its release. Nothing was installed.</string>
+    <string name="laterna_family_allow">Allow Laterna to install apps, then try again.</string>
+    <string name="laterna_family_refused">Not installed: %s</string>
+    <string name="laterna_update_open">Open EsteemWorks</string>
+    <string name="laterna_update_unreachable">Laterna\'s releases could not be reached. Try again later.</string>
 </resources>

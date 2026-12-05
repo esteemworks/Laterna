@@ -1,11 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Laterna: the start window shows the app's night and lantern at once (values/laterna_splash.xml). -->
+<!-- Laterna: the start window shows the app's night and lantern at once (values/laterna_splash.xml). The family's
+     app manager opens Laterna's About page with io.github.esteemworks.action.APP (EsteemWorks.Kit, STANDARD.md,
+     section 10) and is the one other app Laterna looks for. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
+    <queries>
+        <package android:name="io.github.esteemworks.apps" />
+    </queries>
     <application>
         <activity
             android:name="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity"
             android:theme="@style/Laterna.Splash"
-            tools:node="merge" />
+            tools:node="merge">
+            <intent-filter>
+                <action android:name="io.github.esteemworks.action.APP" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <receiver
+            android:name="com.liskovsoft.smartyoutubetv2.common.utils.LaternaFamily$InstallResult"
+            android:exported="false" />
     </application>
 </manifest>

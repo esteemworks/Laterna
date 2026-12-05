@@ -164,6 +164,10 @@ public final class TvHomeMenu {
                 return search;
             }
         }
+        View empty = emptyAction(browse, focused, direction);
+        if (empty != null) {
+            return empty;
+        }
         View orb = sAccount.get();
         HeadersSupportFragment headers = browse.getHeadersSupportFragment();
         View root = headers != null ? headers.getView() : null;
@@ -183,6 +187,22 @@ public final class TvHomeMenu {
             }
         }
         return null;
+    }
+
+    /**
+     * Down from the bar at the top onto a page that shows only its message (signed out, nothing found): to the
+     * message's button. Leanback looks for rows there and finds none, so the focus stayed in the bar.
+     */
+    @Nullable
+    private static View emptyAction(BrowseSupportFragment browse, View focused, int direction) {
+        View title = browse.getTitleView();
+        View root = browse.getView();
+        if (direction != View.FOCUS_DOWN || title == null || root == null || !isInside(focused, title)) {
+            return null;
+        }
+        View message = root.findViewById(R.id.error_frame);
+        View button = message != null && message.isShown() ? message.findViewById(R.id.button) : null;
+        return button != null && button.isShown() && button.isFocusable() ? button : null;
     }
 
     private static boolean isInside(View view, View ancestor) {

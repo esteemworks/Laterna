@@ -192,6 +192,7 @@ public class SplashPresenter extends BasePresenter<SplashView> {
     }
 
     private void initIntentChain() {
+        mIntentChain.add(intent -> com.liskovsoft.smartyoutubetv2.common.utils.LaternaFamily.openAbout(getContext(), intent)); // TV Home: the family's apps open the About page
         mIntentChain.add(intent -> {
             String accountName = IntentExtractor.extractAccountName(intent);
 

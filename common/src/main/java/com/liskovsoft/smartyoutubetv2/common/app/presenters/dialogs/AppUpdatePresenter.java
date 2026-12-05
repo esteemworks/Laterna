@@ -79,8 +79,8 @@ public class AppUpdatePresenter extends BasePresenter<Void> implements AppUpdate
             if (AppUpdateCheckerListener.LATEST_VERSION.equals(error.getMessage())) {
                 MessageHelpers.showMessage(getContext(), R.string.update_not_found);
             } else {
-                MessageHelpers.showMessage(getContext(), String.format("%s: %s", getContext().getString(R.string.update_error),
-                        error.getCause() != null ? error.getCause().getMessage() : error.getMessage()));
+                MessageHelpers.showMessage(getContext(), com.liskovsoft.smartyoutubetv2.common.utils.LaternaFamily.updateError(getContext(), String.format("%s: %s", getContext().getString(R.string.update_error), // TV Home: Laterna's words
+                        error.getCause() != null ? error.getCause().getMessage() : error.getMessage())));
             }
         }
 
@@ -94,9 +94,9 @@ public class AppUpdatePresenter extends BasePresenter<Void> implements AppUpdate
         }
 
         mSettingsPresenter.appendSingleButton(
-                UiOptionItem.from(getContext().getString(R.string.install_update), optionItem -> {
+                UiOptionItem.from(com.liskovsoft.smartyoutubetv2.common.utils.LaternaFamily.updateLabel(getContext(), getContext().getString(R.string.install_update)), optionItem -> { // TV Home: with the manager
                     GeneralData.instance(getContext()).setChangelog(changelog);
-                    mUpdateChecker.installUpdate();
+                    com.liskovsoft.smartyoutubetv2.common.utils.LaternaFamily.update(getContext(), mUpdateChecker::installUpdate); // TV Home: the manager installs, if there
                 }, false));
         mSettingsPresenter.appendStringsCategory(getContext().getString(R.string.update_changelog), createChangelogOptions(changelog));
         //mSettingsPresenter.appendSingleSwitch(UiOptionItem.from(getContext().getString(R.string.show_again), optionItem -> {
@@ -117,7 +117,7 @@ public class AppUpdatePresenter extends BasePresenter<Void> implements AppUpdate
             @Override
             public void onAction() {
                 GeneralData.instance(getContext()).setChangelog(changelog);
-                mUpdateChecker.installUpdate();
+                com.liskovsoft.smartyoutubetv2.common.utils.LaternaFamily.update(getContext(), mUpdateChecker::installUpdate); // TV Home: the manager installs, if there
             }
 
             @Override
@@ -129,7 +129,7 @@ public class AppUpdatePresenter extends BasePresenter<Void> implements AppUpdate
 
             @Override
             public String getActionText() {
-                return getContext().getString(R.string.install_update);
+                return com.liskovsoft.smartyoutubetv2.common.utils.LaternaFamily.updateLabel(getContext(), getContext().getString(R.string.install_update)); // TV Home: with the manager
             }
         });
     }

@@ -7,7 +7,9 @@ import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.sharedutils.helpers.MessageHelpers;
 import com.liskovsoft.sharedutils.locale.LocaleUtility;
 import com.liskovsoft.smartyoutubetv2.common.R;
+import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.OptionCategory;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.OptionItem;
+import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.RowLook;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.UiOptionItem;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.ATVBridgePresenter;
@@ -15,6 +17,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.AmazonBridge
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.AppUpdatePresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.base.BasePresenter;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
+import com.liskovsoft.smartyoutubetv2.common.utils.LaternaFamily;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 
 import java.util.ArrayList;
@@ -105,7 +108,25 @@ public class AboutSettingsPresenter extends BasePresenter<Void> {
             settingsPresenter.appendStringsCategory(getContext().getString(R.string.laterna_about_donate), donateOptions);
         }
 
+        appendFamily(settingsPresenter);
+
         settingsPresenter.showDialog(getContext().getString(R.string.settings_about));
+    }
+
+    /**
+     * The family's row (EsteemWorks.Kit, STANDARD.md, section 10): with the app manager it opens the manager on
+     * Laterna's page; without, "Get EsteemWorks" installs it from its newest release.
+     */
+    private void appendFamily(AppDialogPresenter settingsPresenter) {
+        settingsPresenter.appendCategory(OptionCategory.header(getContext().getString(R.string.laterna_family_group)));
+        if (LaternaFamily.managerInstalled(getContext())) {
+            settingsPresenter.appendSingleButton(UiOptionItem.from(getContext().getString(R.string.laterna_family_open), null,
+                    option -> LaternaFamily.openManager(getContext()), false, new RowLook(R.drawable.laterna_family, null)));
+        } else {
+            settingsPresenter.appendSingleButton(UiOptionItem.from(getContext().getString(R.string.laterna_family_get), null,
+                    option -> LaternaFamily.getManager(getContext()), false,
+                    new RowLook(R.drawable.laterna_family, getContext().getString(R.string.laterna_family_install))));
+        }
     }
 
     private void appendAutoUpdateSwitch(AppDialogPresenter settingsPresenter) {

@@ -1,6 +1,8 @@
 # Laterna's releases: a tag v<SmartTube version>.<n> (such as v32.87.1) builds the signed APKs, checks the signature and
-# publishes them with the notes from CHANGELOG.md and the update manifest laterna.json. Started by hand, it builds the
-# same APKs as a test and keeps them as run artifacts, without a release.
+# publishes them with the notes from CHANGELOG.md, the update manifest laterna.json (SmartTube's own update check) and
+# esteemworks-app.json (EsteemWorks.Kit, STANDARD.md, section 11), which puts Laterna into the family's catalog once the
+# repository is public. Started by hand, it builds the same files as a test and keeps them as run artifacts, without a
+# release.
 name: Laterna release
 
 on:
@@ -18,6 +20,8 @@ concurrency:
 env:
   # SHA-256 of Laterna's signing certificate (CN=EsteemWorks Laterna). A build signed with any other key fails.
   CERT_SHA256: 026542a5379e7d654f076c8a44433ff80484947aeeb0a8581ee2b5bf82d154bc
+  # The tags of section 11 this build was tried on. The repository's topics should carry the same.
+  TAGS: android-tv google-tv
 
 jobs:
   release:
@@ -99,6 +103,8 @@ jobs:
           done
           (cd out && sha256sum *.apk > SHA256SUMS.txt)
           cat out/SHA256SUMS.txt
+          # The catalog's banner, 320 x 180, from the TV banner; a release without it only shows no picture.
+          convert smarttubetv/src/stlaterna/res/mipmap-nodpi/app_banner.png -resize '320x180!' out/Laterna-banner.png             || echo "::warning::No banner for the catalog"
 
       - name: Notes and update manifest
         run: |
@@ -126,6 +132,52 @@ jobs:
           EOF
           cat out/laterna.json
 
+      - name: Catalog file
+        run: |
+          python3 - "${{ steps.version.outputs.name }}" "${{ steps.version.outputs.code }}" <<'EOF'
+          import datetime, hashlib, json, os, sys
+          name, code = sys.argv[1], int(sys.argv[2])
+          files = []
+          # One APK per processor: SmartTube carries native code. The universal APK stays for a download by hand.
+          for abi in ("armeabi-v7a", "arm64-v8a"):
+              apk = f"Laterna-{name}-{abi}.apk"
+              files.append({"abi": abi, "asset": apk, "sha256": hashlib.sha256(open(f"out/{apk}", "rb").read()).hexdigest()})
+          android = {
+              "package": "io.github.esteemworks.laterna",
+              "versionCode": code,
+              "minSdk": 28,
+              "certificateSha256": os.environ["CERT_SHA256"],
+              "replaces": [],
+              "files": files,
+          }
+          if os.path.exists("out/Laterna-banner.png"):
+              android["banner"] = "Laterna-banner.png"
+          manifest = {
+              "schema": 1,
+              "id": "laterna",
+              "name": {"en": "Laterna", "de": "Laterna"},
+              "summary": {"en": "YouTube for the TV in the family's look", "de": "YouTube für den Fernseher im Look der Familie"},
+              "version": name,
+              "released": datetime.date.today().isoformat(),
+              "prerelease": "-" in name,
+              "notes": {"en": open("out/NOTES.md", encoding="utf-8").read().strip()},
+              "repository": os.environ["GITHUB_REPOSITORY"],
+              "builds": [{"os": "android", "tags": os.environ["TAGS"].split(), "android": android}],
+          }
+          json.dump(manifest, open("out/esteemworks-app.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+          EOF
+          cat out/esteemworks-app.json
+
+      - name: Compare topics and tags
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          topics=$(gh api "repos/$GITHUB_REPOSITORY/topics" --jq '.names[]' | sort | tr '
+' ' ') || topics=""
+          for tag in $TAGS; do
+            if ! grep -qw -- "$tag" <<< "$topics"; then echo "::warning::The repository's topics lack the tag $tag"; fi
+          done
+
       - name: Keep as artifacts (test run)
         if: github.ref_type != 'tag'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -141,4 +193,4 @@ jobs:
         run: |
           name="${{ steps.version.outputs.name }}"
           gh release create "v$name" --title "Laterna $name" --notes-file out/NOTES.md \
-            out/Laterna-*.apk out/SHA256SUMS.txt out/laterna.json
+            out/Laterna-*.apk out/SHA256SUMS.txt out/laterna.json out/esteemworks-app.json             $(ls out/Laterna-banner.png 2>/dev/null)
