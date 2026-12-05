@@ -342,6 +342,23 @@ public final class TvHomeMenu {
         list.setClipChildren(false);
         list.setWindowAlignment(VerticalGridView.WINDOW_ALIGN_BOTH_EDGE);
         list.addItemDecoration(new Groups(c));
+        // Where one is in the open menu, and entries half hidden at its ends fading into the glass (TvHomeTrack).
+        TvHomeTrack.attach(list, new TvHomeTrack.Window() {
+            @Override
+            public int top(RecyclerView view) {
+                return view.getPaddingTop();
+            }
+
+            @Override
+            public int bottom(RecyclerView view) {
+                return view.getHeight() - view.getPaddingBottom();
+            }
+
+            @Override
+            public boolean track(RecyclerView view) {
+                return view.getWidth() > px(view.getContext(), (CLOSED + OPEN) / 2);
+            }
+        }, px(c, 16), 0, true);
         list.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             fit(list);
             // Rows that scroll up end below the account instead of sliding under it; sideways the marks and plates

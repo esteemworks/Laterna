@@ -96,6 +96,8 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         mCrashRestorer.persistVideo(outState, mBrowsePresenter.getCurrentVideo());
     }
 
+    @Override public void showTitle(boolean show) { if (!com.liskovsoft.smartyoutubetv2.tv.util.TvHomeHeader.show(this, show)) super.showTitle(show); } // TV Home: the head shrinks instead of going
+
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         View root = super.onCreateView(inflater, container, savedInstanceState);

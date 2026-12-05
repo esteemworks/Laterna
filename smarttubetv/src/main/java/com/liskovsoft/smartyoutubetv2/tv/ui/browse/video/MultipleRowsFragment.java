@@ -43,6 +43,7 @@ import java.util.List;
 import java.util.Map;
 
 public abstract class MultipleRowsFragment extends RowsSupportFragment implements VideoSection {
+    @Override public void setAlignment(int windowAlignOffsetTop) { super.setAlignment(windowAlignOffsetTop); TvHomeLook.rowsAlignment(getVerticalGridView()); } // TV Home: the last row sits at the bottom
     private static final String TAG = MultipleRowsFragment.class.getSimpleName();
     private UriBackgroundManager mBackgroundManager;
     private ArrayObjectAdapter mRowsAdapter;

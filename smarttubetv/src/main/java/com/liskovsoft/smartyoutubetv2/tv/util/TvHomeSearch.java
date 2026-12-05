@@ -132,6 +132,7 @@ public final class TvHomeSearch {
         }
         Context context = root.getContext();
         host.setTag(R.id.tvhome_search_host, Boolean.TRUE);
+        TvHomeHeader.full(browse); // the search has the full head, also over a page scrolled down
         lit(root, true);
         TvHomeMenu.none(browse.getHeadersSupportFragment());
         host.setVisibility(View.VISIBLE);
@@ -379,6 +380,7 @@ public final class TvHomeSearch {
             }
             lit(root, false);
             TvHomeMenu.shown(browse.getHeadersSupportFragment(), browse.getSelectedPosition());
+            TvHomeHeader.restore(browse);
             if (search != null) {
                 remove(browse, search);
             }

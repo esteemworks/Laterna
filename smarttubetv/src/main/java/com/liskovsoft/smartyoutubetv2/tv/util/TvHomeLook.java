@@ -116,6 +116,7 @@ public final class TvHomeLook {
             if (rows instanceof ViewGroup) {
                 glassChildren((ViewGroup) rows, rows, start, false);
             }
+            paneTrack(rows);
             // Leanback keeps a margin of its own inside every row (lb_browse_padding_start, 56dp) before the heading
             // and the first card. As in the design, both stand 28dp in from the glass's edge: the list starts that much
             // further left, under the glass's edge, where the rows fade out (glassChildren).
@@ -310,6 +311,28 @@ public final class TvHomeLook {
         return out.toString();
     }
 
+    /** The track at the inner right edge of the glass behind rows and grids (TvHomeTrack), between its top and the screen's foot. */
+    private static void paneTrack(View list) {
+        if (!(list instanceof androidx.recyclerview.widget.RecyclerView) || list.getTag(R.id.tvhome_pane_track) != null) {
+            return;
+        }
+        list.setTag(R.id.tvhome_pane_track, Boolean.TRUE);
+        Context c = list.getContext();
+        int top = c.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_top);
+        int end = c.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_end);
+        TvHomeTrack.attach((androidx.recyclerview.widget.RecyclerView) list, new TvHomeTrack.Window() {
+            @Override
+            public int top(androidx.recyclerview.widget.RecyclerView view) {
+                return top;
+            }
+
+            @Override
+            public int bottom(androidx.recyclerview.widget.RecyclerView view) {
+                return view.getHeight();
+            }
+        }, end + TvHomeGlass.pxi(c, 22), TvHomeGlass.pxi(c, 44), false); // no fade here: it doubled the slow frames on the TCL
+    }
+
     /** Inner margin of a grid on its shelf, at the sides and above the first line of cards. */
     private static final int GRID_MARGIN_DP = 28;
 
@@ -332,8 +355,9 @@ public final class TvHomeLook {
         if (grid instanceof ViewGroup) {
             glassChildren((ViewGroup) grid, grid, start, false);
         }
+        paneTrack(grid);
         int margin = dp(c, GRID_MARGIN_DP);
-        grid.setPaddingRelative(start + margin, top + margin, end + margin, grid.getPaddingBottom());
+        grid.setPaddingRelative(start + margin, top + margin, end + margin, margin); // the last line ends whole above the edge
         if (grid instanceof VerticalGridView) {
             // The focused row's top keeps to the margin under the glass's edge, as the rows on Home do: the first row
             // no longer rolls up under the edge, and further down the grid moves a row at a time.
@@ -342,7 +366,8 @@ public final class TvHomeLook {
             list.setItemAlignmentOffsetPercent(0f);
             list.setWindowAlignmentOffset(top + margin);
             list.setWindowAlignmentOffsetPercent(VerticalGridView.WINDOW_ALIGN_OFFSET_PERCENT_DISABLED);
-            list.setWindowAlignment(VerticalGridView.WINDOW_ALIGN_NO_EDGE);
+            // At the end the last line sits at the bottom, the one before stays above it; the glass runs to the edge.
+            list.setWindowAlignment(VerticalGridView.WINDOW_ALIGN_HIGH_EDGE);
         }
         if (grid instanceof ViewGroup) {
             ((ViewGroup) grid).setClipToPadding(false);
@@ -2202,6 +2227,12 @@ public final class TvHomeLook {
         if (section == null || name == null) {
             return;
         }
+        if (TvHomeHeader.isSmall(section)) {
+            // The head is small (TvHomeHeader): the name alone now, the whole title once it is full again.
+            section.setTag(R.id.tvhome_header_small, sectionText(section.getContext(), name));
+            section.setText(name.toString());
+            return;
+        }
         section.setText(sectionText(section.getContext(), name));
     }
 
@@ -2274,6 +2305,26 @@ public final class TvHomeLook {
         }
         if (TvHomeMenu.isCurrent(view)) {
             view.setAlpha(1f);
+        }
+    }
+
+    /**
+     * The rows of a page: the focused row stands at Leanback's line below the glass's edge, but at the end of the page
+     * the list rolls only so far that the last row stands whole at the bottom, the row before it still above it,
+     * instead of rolling it up to the line over empty glass (design "Listenende" A, 04.12.2026).
+     */
+    public static void rowsAlignment(@Nullable VerticalGridView list) {
+        if (list == null || !isOn(list.getContext())) {
+            return;
+        }
+        if (list.getWindowAlignment() != VerticalGridView.WINDOW_ALIGN_HIGH_EDGE) {
+            list.setWindowAlignment(VerticalGridView.WINDOW_ALIGN_HIGH_EDGE);
+        }
+        // Below the last row the inner margin of the glass's sides, so its cards' last line stands whole.
+        int bottom = dp(list.getContext(), GRID_MARGIN_DP);
+        if (list.getPaddingBottom() != bottom) {
+            list.setPadding(list.getPaddingLeft(), list.getPaddingTop(), list.getPaddingRight(), bottom);
+            list.setClipToPadding(false);
         }
     }
 
