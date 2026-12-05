@@ -103,8 +103,8 @@ jobs:
           done
           (cd out && sha256sum *.apk > SHA256SUMS.txt)
           cat out/SHA256SUMS.txt
-          # The catalog's banner, 320 x 180, from the TV banner; a release without it only shows no picture.
-          convert smarttubetv/src/stlaterna/res/mipmap-nodpi/app_banner.png -resize '320x180!' out/Laterna-banner.png             || echo "::warning::No banner for the catalog"
+          # The catalog's banner, 320 x 180, made from the TV banner and kept in the repository.
+          cp smarttubetv/src/stlaterna/art/laterna-banner-320x180.png out/Laterna-banner.png
 
       - name: Notes and update manifest
         run: |
