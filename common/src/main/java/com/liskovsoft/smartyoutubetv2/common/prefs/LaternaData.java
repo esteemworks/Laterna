@@ -8,7 +8,7 @@ import androidx.annotation.Nullable;
 import com.liskovsoft.smartyoutubetv2.common.R;
 
 /**
- * Laterna's own settings: the accent, the glass and the motion. Read where the look is drawn (TvHomeLook,
+ * Laterna's own settings: the background, the accent, the glass and the motion. Read where the look is drawn (TvHomeLook,
  * TvHomeGlass, TvHomeScene), set on Laterna's page of the settings (LaternaSettingsPresenter).
  * <p>
  * The accent is one of Laterna's colors, or the one of Andito (TV Home before), the launcher of the same family, while
@@ -21,6 +21,17 @@ public final class LaternaData {
     public static final String GLASS_FROSTED = "frosted";
     public static final String GLASS_SOFT = "soft";
     public static final String GLASS_CLEAR = "clear";
+
+    /**
+     * The backgrounds (TvHomeScene): the lantern festoons seen from a terrace over the town, and a magic lantern show
+     * in a hall; each also as an OLED cut, the same scene in black where only its core keeps the accent.
+     */
+    public static final String BACKGROUND_LANTERNS = "lanterns";
+    public static final String BACKGROUND_LANTERNS_OLED = "lanterns_oled";
+    public static final String BACKGROUND_MAGICA = "magica";
+    public static final String BACKGROUND_MAGICA_OLED = "magica_oled";
+    public static final String[] BACKGROUND_IDS = {BACKGROUND_LANTERNS, BACKGROUND_LANTERNS_OLED, BACKGROUND_MAGICA,
+            BACKGROUND_MAGICA_OLED};
 
     /** The accent that follows the launcher. */
     public static final String ACCENT_LAUNCHER = "launcher";
@@ -70,6 +81,7 @@ public final class LaternaData {
     private static String sChosen;
     private static boolean sMotion = true;
     private static String sGlass = GLASS_FROSTED;
+    private static String sBackground = BACKGROUND_LANTERNS;
     /** The launcher's color as last read, kept; null until it was read once. */
     @Nullable
     private static int[] sLauncherTones;
@@ -82,6 +94,7 @@ public final class LaternaData {
         sChosen = mPrefs.getString("accent", null);
         sMotion = mPrefs.getBoolean("motion", true);
         sGlass = mPrefs.getString("glass", GLASS_FROSTED);
+        sBackground = mPrefs.getString("background", BACKGROUND_LANTERNS);
         String tones = mPrefs.getString("launcherTones", null);
         sLauncherTones = parseTones(tones);
         sLauncherName = mPrefs.getString("launcherName", "");
@@ -170,6 +183,21 @@ public final class LaternaData {
 
     public static boolean motion() {
         return sMotion;
+    }
+
+    /** The background in effect: one of {@link #BACKGROUND_IDS}, the lanterns for one not known. */
+    public static String background() {
+        for (String id : BACKGROUND_IDS) {
+            if (id.equals(sBackground)) {
+                return id;
+            }
+        }
+        return BACKGROUND_LANTERNS;
+    }
+
+    public void setBackground(String background) {
+        sBackground = background;
+        mPrefs.edit().putString("background", background).apply();
     }
 
     public static String glass() {

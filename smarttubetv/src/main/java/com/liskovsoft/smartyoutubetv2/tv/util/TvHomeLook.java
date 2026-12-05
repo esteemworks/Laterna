@@ -571,15 +571,16 @@ public final class TvHomeLook {
     private static final java.util.Map<android.app.Activity, String> sLooks = new java.util.WeakHashMap<>();
 
     private static String lookKey() {
-        return com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.accentColor() + "/"
+        return com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.background() + "/"
+                + com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.accentColor() + "/"
                 + com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.glass() + "/"
                 + com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.motion();
     }
 
     /**
-     * A screen that comes back to the front after the accent, the glass or motion changed builds itself anew in the
-     * new look, at once and without a restart of the app. The player is left as it is, so a video does not stop: it
-     * takes the new look when it is opened next. True when the screen is being built anew.
+     * A screen that comes back to the front after the background, the accent, the glass or motion changed builds
+     * itself anew in the new look, at once and without a restart of the app. The player is left as it is, so a video
+     * does not stop: it takes the new look when it is opened next. True when the screen is being built anew.
      */
     public static boolean restyle(android.app.Activity activity) {
         if (activity == null || !isOn(activity)

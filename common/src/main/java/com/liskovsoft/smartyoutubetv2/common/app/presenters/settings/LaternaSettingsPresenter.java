@@ -16,8 +16,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Laterna's page of the settings: the look's accent, glass and motion. A change shows as soon as the screen behind
- * the settings is back in front: it builds itself anew in the new look (TvHomeLook.restyle), no restart of the app.
+ * Laterna's page of the settings: the look's background, accent, glass and motion. A change shows as soon as the screen
+ * behind the settings is back in front: it builds itself anew in the new look (TvHomeLook.restyle), no restart of the app.
  */
 public class LaternaSettingsPresenter extends BasePresenter<Void> {
     private final LaternaData mData;
@@ -52,10 +52,11 @@ public class LaternaSettingsPresenter extends BasePresenter<Void> {
         settings.showDialog(getContext().getString(R.string.header_settings));
     }
 
-    /** Laterna's page: the look (accent and glass), then motion as a switch. */
+    /** Laterna's page: the look (background, accent and glass), then motion as a switch. */
     public void show() {
         AppDialogPresenter settings = AppDialogPresenter.instance(getContext());
         settings.appendCategory(OptionCategory.header(getContext().getString(R.string.laterna_group_look)));
+        appendBackground(settings);
         appendAccent(settings);
         appendGlass(settings);
         settings.appendCategory(OptionCategory.header(getContext().getString(R.string.laterna_motion)));
@@ -123,6 +124,22 @@ public class LaternaSettingsPresenter extends BasePresenter<Void> {
         if (!LaternaData.isAccent(id)) {
             mData.setAccent(id);
         }
+    }
+
+    /** The background: the lanterns or the magic lantern, each also as its OLED cut. */
+    private void appendBackground(AppDialogPresenter settings) {
+        List<OptionItem> options = new ArrayList<>();
+        int[] names = {R.string.laterna_background_lanterns, R.string.laterna_background_lanterns_oled,
+                R.string.laterna_background_magica, R.string.laterna_background_magica_oled};
+        for (int i = 0; i < LaternaData.BACKGROUND_IDS.length; i++) {
+            String id = LaternaData.BACKGROUND_IDS[i];
+            options.add(UiOptionItem.from(getContext().getString(names[i]), option -> {
+                if (!id.equals(LaternaData.background())) {
+                    mData.setBackground(id);
+                }
+            }, id.equals(LaternaData.background())));
+        }
+        settings.appendRadioCategory(getContext().getString(R.string.laterna_background), options);
     }
 
     private void appendGlass(AppDialogPresenter settings) {

@@ -6,6 +6,11 @@
     <string name="laterna_animations">Animations</string>
     <string name="laterna_group_smarttube" translatable="false">SmartTube</string>
     <string name="laterna_accent">Accent</string>
+    <string name="laterna_background">Background</string>
+    <string name="laterna_background_lanterns">Lanterns</string>
+    <string name="laterna_background_lanterns_oled">Lanterns, OLED</string>
+    <string name="laterna_background_magica">Magic lantern</string>
+    <string name="laterna_background_magica_oled">Magic lantern, OLED</string>
     <string name="laterna_glass">Glass</string>
     <string name="laterna_glass_frosted">Frosted</string>
     <string name="laterna_glass_soft">Soft</string>

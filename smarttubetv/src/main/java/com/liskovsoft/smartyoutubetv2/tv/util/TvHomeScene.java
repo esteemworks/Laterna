@@ -28,15 +28,17 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * Laterna's one background, Lantern Festoon from the design (Laterna Background, Festoon): a hill town at dusk, its
- * rows of houses stepping down the slope, a bell tower and a domed church at the top, cypresses, and festoons of paper
- * lanterns hung across the view in three depths. Every tone comes from the chosen accent, pulled towards the hour as
- * TV Home does (Look.kt); by night the same town under stars.
+ * Laterna's backgrounds, chosen in its settings (LaternaData.background()). The first is the lantern festoons: we
+ * stand on a terrace at dusk, festoons of paper lanterns hang from its posts and from the pergola over our heads, and
+ * beyond the balustrade lies a hill town, a bell tower and a domed church at the top, its wall below. Every tone comes
+ * from the chosen accent, pulled towards the hour as TV Home does (Look.kt); by night the same town under stars. The
+ * second is the magic lantern show (TvHomeMagica). Each also comes as an OLED cut: the same scene in steps of black,
+ * fine edges in the accent, only its heart in colour.
  * <p>
- * The still parts are drawn once into two pictures (the sky, then hills and town with their shadows and the grain of
- * the paper); what moves is drawn each frame over them: the stars twinkle, the clouds drift, three swifts circle the
- * tower beating their wings at the shoulder, and the near lanterns swing on their cords while their light breathes.
- * Units are the design's: 1920 by 1080.
+ * The still parts are drawn once into two pictures (the sky, then hills, town and terrace with their shadows and the
+ * grain of the paper); what moves is drawn each frame over them: the stars twinkle, the clouds drift, three swifts
+ * circle the tower beating their wings at the shoulder, and the near lanterns swing on their cords while their light
+ * breathes. The OLED cut keeps only the lanterns and a few faint stars moving. Units are the design's: 1920 by 1080.
  */
 public final class TvHomeScene extends Drawable {
     private static final int DESIGN_W = 1920;
@@ -52,6 +54,7 @@ public final class TvHomeScene extends Drawable {
     private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path mWing = new Path();
     private final RectF mDst = new RectF();
+    private TvHomeMagica.Drawer mMagica;
     private int mAlpha = 255;
     private boolean mPosted;
 
@@ -60,7 +63,10 @@ public final class TvHomeScene extends Drawable {
         mAnimated = animated;
     }
 
-    /** Builds the pictures for this screen, the accent and the hour, once; again only when one of them changed. */
+    /**
+     * Builds the pictures for this screen, the background, the accent and the hour, once; again only when one of
+     * them changed.
+     */
     public static synchronized void prepare(Context context) {
         DisplayMetrics metrics = context.getResources().getDisplayMetrics();
         int w = Math.max(metrics.widthPixels, metrics.heightPixels);
@@ -68,7 +74,7 @@ public final class TvHomeScene extends Drawable {
         String key = key(w, h);
         if (sBuilt == null || !sBuilt.key.equals(key)) {
             Built old = sBuilt;
-            sBuilt = build(key, w, h, TvHomeGlass.night(), LaternaData.accent());
+            sBuilt = build(key, w, h, TvHomeGlass.night(), LaternaData.accent(), LaternaData.background());
             if (old != null) {
                 old.recycle();
             }
@@ -81,7 +87,8 @@ public final class TvHomeScene extends Drawable {
     }
 
     private static String key(int w, int h) {
-        return w + "x" + h + ":" + LaternaData.accentKey() + ":" + (TvHomeGlass.night() ? "night" : "evening");
+        return w + "x" + h + ":" + LaternaData.background() + ":" + LaternaData.accentKey() + ":"
+                + (TvHomeGlass.night() ? "night" : "evening");
     }
 
     /** The scene still, at the given width, for the blurred copy behind the glass. */
@@ -113,18 +120,29 @@ public final class TvHomeScene extends Drawable {
         canvas.translate(bounds.left, bounds.top);
         canvas.scale(bounds.width() / (float) b.width, bounds.height() / (float) b.height);
         // The pictures fill the whole screen in its own pixels; the moving parts are drawn in design units.
-        mDst.set(0, 0, b.width, b.height);
-        canvas.drawBitmap(b.base, null, mDst, mBitmapPaint);
-        canvas.translate(b.ox, b.oy);
-        canvas.scale(b.s, b.s);
-        if (b.night) {
-            stars(canvas, b, t);
+        if (b.show != null) {
+            canvas.translate(b.ox, b.oy);
+            canvas.scale(b.s, b.s);
+            if (mMagica == null) {
+                mMagica = new TvHomeMagica.Drawer();
+            }
+            mMagica.draw(canvas, b, t);
+        } else {
+            mDst.set(0, 0, b.width, b.height);
+            canvas.drawBitmap(b.base, null, mDst, mBitmapPaint);
+            canvas.translate(b.ox, b.oy);
+            canvas.scale(b.s, b.s);
+            if (b.night) {
+                stars(canvas, b, t);
+            }
+            clouds(canvas, b, t);
+            mDst.set(-b.ox / b.s, -b.oy / b.s, (b.width - b.ox) / b.s, (b.height - b.oy) / b.s);
+            canvas.drawBitmap(b.town, null, mDst, mBitmapPaint);
+            if (b.swifts) {
+                swifts(canvas, b, t);
+            }
+            lanterns(canvas, b, t);
         }
-        clouds(canvas, b, t);
-        mDst.set(-b.ox / b.s, -b.oy / b.s, (b.width - b.ox) / b.s, (b.height - b.oy) / b.s);
-        canvas.drawBitmap(b.town, null, mDst, mBitmapPaint);
-        swifts(canvas, b, t);
-        lanterns(canvas, b, t);
         canvas.restoreToCount(save);
         if (moving && !mPosted) {
             mPosted = true;
@@ -166,7 +184,7 @@ public final class TvHomeScene extends Drawable {
             int k = i % 3;
             float breath = 0.65f + 0.35f * (float) Math.cos(2 * Math.PI * (t + delays[k]) / periods[k]);
             mPaint.setColor(Color.WHITE);
-            mPaint.setAlpha(Math.round(255 * breath));
+            mPaint.setAlpha(Math.round(255 * breath * b.starAlpha));
             canvas.drawCircle(s[0], s[1], s[2], mPaint);
         }
     }
@@ -311,8 +329,10 @@ public final class TvHomeScene extends Drawable {
     static final class Built {
         String key;
         int width, height, baseColor, swiftInk;
-        float s, ox, oy;
-        boolean night;
+        float s, ox, oy, starAlpha = 1;
+        boolean night, swifts;
+        /** The magic lantern show, when that is the background; then the fields below for the lanterns stay empty. */
+        TvHomeMagica.Show show;
         Bitmap base, town;
         Bitmap[] clouds;
         RectF[] cloudAt;
@@ -335,21 +355,21 @@ public final class TvHomeScene extends Drawable {
     }
 
     /** The design's mix: the share of the first color, rounded as there. */
-    private static int[] mix(int[] a, int[] b, double s) {
+    static int[] mix(int[] a, int[] b, double s) {
         return new int[] {(int) Math.round(a[0] * s + b[0] * (1 - s)), (int) Math.round(a[1] * s + b[1] * (1 - s)),
                 (int) Math.round(a[2] * s + b[2] * (1 - s))};
     }
 
-    private static int argb(int[] c) {
+    static int argb(int[] c) {
         return 0xFF000000 | (c[0] << 16) | (c[1] << 8) | c[2];
     }
 
-    private static int argb(int[] c, double alpha) {
+    static int argb(int[] c, double alpha) {
         return ((int) Math.round(alpha * 255) << 24) | (c[0] << 16) | (c[1] << 8) | c[2];
     }
 
     /** The launcher's way to sink a tone into the dusk: darker, fuller, the warm hues pulled towards red (Look.kt). */
-    private static int[] deepen(int[] c, double amount) {
+    static int[] deepen(int[] c, double amount) {
         double r = c[0] / 255.0, g = c[1] / 255.0, b = c[2] / 255.0;
         double max = Math.max(r, Math.max(g, b)), min = Math.min(r, Math.min(g, b)), d = max - min;
         double h = 0;
@@ -382,7 +402,7 @@ public final class TvHomeScene extends Drawable {
     }
 
     /** The design's random numbers (Park and Miller), so the town stands exactly as drawn there. */
-    private static final class Rng {
+    static final class Rng {
         private long mSeed;
 
         Rng(long seed) {
@@ -395,11 +415,11 @@ public final class TvHomeScene extends Drawable {
         }
     }
 
-    private static final int[] WHITE = {255, 255, 255};
-    private static final int[] BLACK = {0, 0, 0};
+    static final int[] WHITE = {255, 255, 255};
+    static final int[] BLACK = {0, 0, 0};
 
     /** All the tones of the scene, from the accent and the hour (the design's look() and renderVals()). */
-    private static final class Look {
+    static final class Look {
         boolean night;
         double shadow;
         int[] base, w1, w2, w3, w4, g1, g2, flame, air, hor, deep, ink, glow, cord, cap, swift;
@@ -435,7 +455,51 @@ public final class TvHomeScene extends Drawable {
             cord = mix(ink, air, 0.6);
             cap = mix(ink, w3, 0.6);
             swift = mix(ink, air, 0.7);
+            haloC = flame;
         }
+
+        /** The OLED cut: the same look with black in a few steps, the accent itself for the lanterns and fine edges. */
+        boolean oled;
+        int[] edge, lite, haloC;
+        int[][] acc;
+
+        static Look oled(String accent, boolean night) {
+            Look o = new Look(accent, night);
+            int[] t = tones(accent);
+            o.oled = true;
+            o.acc = new int[][] {rgb(t[0]), rgb(t[1]), rgb(t[2])};
+            o.edge = o.acc[1];
+            o.lite = o.acc[0];
+            o.g1 = o.acc[1];
+            o.g2 = mix(o.acc[2], o.acc[1], 0.5);
+            o.w3 = mix(o.acc[2], BLACK, 0.4);
+            o.flame = mix(WHITE, o.acc[0], 0.4);
+            o.haloC = mix(o.acc[0], o.acc[1], 0.4);
+            o.cord = new int[] {34, 34, 38};
+            o.cap = new int[] {26, 26, 30};
+            o.shadow = 0;
+            return o;
+        }
+    }
+
+    /** A step of black for the OLED cut, a hint cool. */
+    static int[] k(int v) {
+        return new int[] {v, v, v + 2};
+    }
+
+    /** A shape in black with its top edge in the accent: filled once in the edge colour lifted a little, then itself. */
+    static void rim(Canvas canvas, Path path, int[] body, int[] edge, double alpha, float lift) {
+        int save = canvas.save();
+        canvas.translate(0, -lift);
+        fill(canvas, path, argb(edge, alpha));
+        canvas.restoreToCount(save);
+        fill(canvas, path, argb(body));
+    }
+
+    static void fill(Canvas canvas, Path path, Shader shader) {
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setShader(shader);
+        canvas.drawPath(path, paint);
     }
 
     /** A row of houses: walls in three tones, the shaded side, roofs and their lit faces, windows dark and lit. */
@@ -446,7 +510,7 @@ public final class TvHomeScene extends Drawable {
         double k;
     }
 
-    private static void rect(Path p, double a, double b, double c, double d) {
+    static void rect(Path p, double a, double b, double c, double d) {
         p.moveTo((float) a, (float) b);
         p.lineTo((float) c, (float) b);
         p.lineTo((float) c, (float) d);
@@ -465,7 +529,7 @@ public final class TvHomeScene extends Drawable {
 
     /** The design's town(): houses side by side from x0 to x1, each with its roof and its grid of windows. */
     private static Row town(long seed, double x0, double x1, double top, double jitter, double wMin, double wMax,
-                            double scale, double[] skip, double depth) {
+                            double scale, double[] skip, double depth, double litShare) {
         Rng rnd = new Rng(seed);
         Row row = new Row();
         double x = x0;
@@ -516,7 +580,7 @@ public final class TvHomeScene extends Drawable {
                     for (int c = 0; c < cols; c++) {
                         double r = rnd.next(), wx = ox + c * gx;
                         // Windows that blink in the design stay lit here: behind the glass one would not see them.
-                        arch(r < 0.29 ? row.lit : row.dark, wx, yy, ww, wh);
+                        arch(r < litShare ? row.lit : row.dark, wx, yy, ww, wh);
                     }
                 }
             }
@@ -525,8 +589,7 @@ public final class TvHomeScene extends Drawable {
         return row;
     }
 
-    private static Built build(String key, int width, int height, boolean night, String accent) {
-        Look L = new Look(accent, night);
+    private static Built build(String key, int width, int height, boolean night, String accent, String background) {
         Built b = new Built();
         b.key = key;
         b.width = width;
@@ -535,108 +598,132 @@ public final class TvHomeScene extends Drawable {
         b.s = Math.max(width / (float) DESIGN_W, height / (float) DESIGN_H);
         b.ox = (width - DESIGN_W * b.s) / 2;
         b.oy = (height - DESIGN_H * b.s) / 2;
-        b.baseColor = argb(L.base);
+        boolean oled = LaternaData.BACKGROUND_LANTERNS_OLED.equals(background) || LaternaData.BACKGROUND_MAGICA_OLED.equals(background);
+        if (LaternaData.BACKGROUND_MAGICA.equals(background) || LaternaData.BACKGROUND_MAGICA_OLED.equals(background)) {
+            TvHomeMagica.build(b, accent, night, oled);
+            return b;
+        }
+        Look L = oled ? Look.oled(accent, night) : new Look(accent, night);
+        b.baseColor = oled ? 0xFF000000 : argb(L.base);
         b.swiftInk = argb(L.swift);
+        b.swifts = !oled;
+        b.starAlpha = oled ? 0.4f : 1f;
         Random grain = new Random(9);
 
-        // The sky: from the deep base through the air to the horizon, and the town's glow rising behind it.
+        // The sky: from the deep base through the air to the horizon, and the town's glow rising behind it. In the
+        // OLED cut black, with a breath of the accent where the town lies.
         b.base = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
         Canvas sky = design(b.base, b);
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        paint.setShader(new LinearGradient(0, 0, 0, 420, new int[] {argb(L.base), argb(L.air), argb(L.hor)},
-                new float[] {0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
-        sky.drawRect(-200, -200, 2120, 1280, paint);
-        paint.setShader(new RadialGradient(1010, 420, 900, new int[] {argb(L.glow, 0.5), argb(L.glow, 0.12), argb(L.glow, 0)},
-                new float[] {0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
-        sky.drawRect(-200, -200, 2120, 1280, paint);
+        if (oled) {
+            sky.drawColor(Color.BLACK);
+            paint.setShader(new RadialGradient(1010, 420, 900, new int[] {argb(L.acc[2], 0.16), argb(L.acc[2], 0.04), argb(L.acc[2], 0)},
+                    new float[] {0f, 0.6f, 1f}, Shader.TileMode.CLAMP));
+            sky.drawRect(-200, -200, 2120, 1280, paint);
+        } else {
+            paint.setShader(new LinearGradient(0, 0, 0, 420, new int[] {argb(L.base), argb(L.air), argb(L.hor)},
+                    new float[] {0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
+            sky.drawRect(-200, -200, 2120, 1280, paint);
+            paint.setShader(new RadialGradient(1010, 420, 900, new int[] {argb(L.glow, 0.5), argb(L.glow, 0.12), argb(L.glow, 0)},
+                    new float[] {0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
+            sky.drawRect(-200, -200, 2120, 1280, paint);
+            grain(b.base, grain);
+        }
         paint.setShader(null);
-        grain(b.base, grain);
 
-        // Stars, by night only.
+        // Stars, by night only; in the OLED cut every third, faint.
         Rng starRnd = new Rng(13);
-        b.stars = new float[night ? 120 : 0][];
+        List<float[]> stars = new ArrayList<>();
         for (int i = 0; i < 120; i++) {
             float x = Math.round(starRnd.next() * 1920), y = Math.round(starRnd.next() * 230);
             float r = (float) (Math.round((0.8 + starRnd.next() * 1.4) * 10) / 10.0);
             starRnd.next();
-            if (night) {
-                b.stars[i] = new float[] {x, y, r};
+            if (night && stars.size() < (oled ? 36 : 120) && (!oled || i % 3 == 0)) {
+                stars.add(new float[] {x, y, r});
             }
         }
+        b.stars = stars.toArray(new float[0][]);
 
         // Clouds: terraces of pills over one flat underside, each on its own small picture so it can drift.
-        b.clouds = new Bitmap[2];
-        b.cloudAt = new RectF[2];
-        cloud(b, L, 0, 1180, 216, new double[][] {{0, 520, 22}, {80, 300, 42}, {170, 150, 60}}, 0.28);
-        cloud(b, L, 1, -120, 186, new double[][] {{0, 380, 20}, {60, 200, 38}}, 0.26);
+        b.clouds = new Bitmap[oled ? 0 : 2];
+        b.cloudAt = new RectF[b.clouds.length];
+        if (!oled) {
+            cloud(b, L, 0, 1180, 150, new double[][] {{0, 520, 22}, {80, 300, 42}, {170, 150, 60}}, 0.28);
+            cloud(b, L, 1, -120, 128, new double[][] {{0, 380, 20}, {60, 200, 38}}, 0.26);
+        }
 
-        // Hills, the town, the far festoon and the cords of the near ones: drawn once, back to front.
+        // Hills, the far row with the tower and the church, one row under it, the town wall: drawn once, back to front.
         b.town = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
         Canvas town = design(b.town, b);
-        // The rows of houses in front are the slow part: they are drawn on layers of their own while the back is
-        // drawn, then laid over it in their order. Same picture, about half the wait on the TCL's four cores.
-        double[][] lower = {{47, 372, 30, 0.9, 0.2}, {53, 470, 36, 1.0, 0.4}, {59, 590, 40, 1.12, 0.6}, {61, 730, 44, 1.24, 0.8},
-                {67, 890, 48, 1.36, 1.0}};
-        int[][] groups = {{0, 1, 2}, {3, 4}};
-        Bitmap[] layers = new Bitmap[groups.length];
-        Thread[] workers = new Thread[groups.length];
-        for (int g = 0; g < groups.length; g++) {
-            Bitmap layer = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-            int[] rows = groups[g];
-            layers[g] = layer;
-            workers[g] = new Thread(() -> {
-                Canvas canvas = design(layer, b);
-                for (int i : rows) {
-                    double[] r = lower[i];
-                    Row row = town((long) r[0], -60 - r[0], 1990, r[1], r[2], 100, 170, r[3], null, 150 * r[3]);
-                    row.k = r[4];
-                    drawRow(canvas, b, L, row, false);
-                }
-            }, "laterna-rows");
-            workers[g].start();
-        }
-        hill(town, b, L, 0, 5, 226, 26, 0.0034, 1.3, 30);
-        hill(town, b, L, 1, 7, 262, 22, 0.0047, 4.1, 40);
-
-        Row far = town(31, -40, 1980, 286, 26, 70, 130, 0.8, new double[] {560, 740}, 120);
+        Row far = town(31, -40, 1980, 286, 26, 70, 130, 0.8, new double[] {560, 740}, 120, oled ? 0.1 : 0.29);
         landmarks(far);
-        far.k = 0;
-        drawRow(town, b, L, far, true);
-
-        Festoon back = festoon(L, new double[] {-40, 282}, new double[] {900, 410}, new double[] {1980, 276}, 1.4,
-                new double[] {0.04, 0.12, 0.2, 0.28, 0.36, 0.44, 0.52, 0.6, 0.68, 0.76, 0.84, 0.92}, 7, 1);
-        drawCord(town, L, back);
-        for (FestoonLantern l : back.lanterns) {
-            int save = town.save();
-            town.translate((float) l.x, (float) l.y);
-            Paint halo = haloPaint(L, l);
-            town.drawCircle(0, (float) l.cy, (float) (l.size * 3.4), halo);
-            drawLantern(town, L, l, false, 1f);
-            town.restoreToCount(save);
+        // a narrow house in the gap the church leaves at its left
+        rect(far.walls, 500, 294, 562, 1100);
+        rect(far.all, 500, 280, 562, 1100);
+        rect(far.shade, 548, 294, 562, 1100);
+        for (Path p : new Path[] {far.roofs, far.all}) {
+            p.moveTo(494, 294);
+            p.lineTo(531, 280);
+            p.lineTo(568, 294);
+            p.close();
+        }
+        far.roofLit.moveTo(494, 294);
+        far.roofLit.lineTo(531, 280);
+        far.roofLit.lineTo(531, 294);
+        far.roofLit.close();
+        arch(far.lit, 512, 312, 7, 14);
+        arch(far.dark, 530, 312, 7, 14);
+        Row row1 = town(47, -107, 1990, 372, 30, 100, 170, 0.9, null, 76, oled ? 0.06 : 0.2);
+        row1.k = 0.2;
+        Row row2 = town(53, -113, 1990, 446, 24, 100, 160, 1.0, new double[] {520, 1380}, 52, oled ? 0.05 : 0.18);
+        row2.k = 0.4;
+        if (oled) {
+            rim(town, hillPath(226, 26, 0.0034, 1.3), k(5), L.edge, 0.1, 2);
+            rim(town, hillPath(262, 22, 0.0047, 4.1), k(7), L.edge, 0.14, 2);
+            oledRow(town, L, far, k(11), 0.4, 0.6);
+            oledRow(town, L, row1, k(14), 0.26, 0.5);
+            oledRow(town, L, row2, k(17), 0.2, 0.45);
+            Path wall = along(-60, 1980, 20, 0);
+            wall.lineTo(1980, 800);
+            wall.lineTo(-60, 800);
+            wall.close();
+            rim(town, wall, k(9), L.edge, 0.18, 2);
+        } else {
+            hill(town, b, L, 0, 5, 226, 26, 0.0034, 1.3, 30, new double[] {262, 22, 0.0047, 4.1});
+            hill(town, b, L, 1, 7, 262, 22, 0.0047, 4.1, 40, new double[] {270});
+            drawRow(town, b, L, far, true, 0.55);
+            drawRow(town, b, L, row1, false, 0.42);
+            drawRow(town, b, L, row2, false, 0.42);
+            townWall(town, b, L, 800);
         }
 
-        Canvas flat = new Canvas(b.town);
-        for (int g = 0; g < workers.length; g++) {
-            boolean joined = false;
-            while (!joined) {
-                try {
-                    workers[g].join();
-                    joined = true;
-                } catch (InterruptedException e) {
-                    // Keep waiting: the layer is needed whole.
-                }
-            }
-            flat.drawBitmap(layers[g], 0, 0, null);
-            layers[g].recycle();
-        }
-
-        Festoon near1 = festoon(L, new double[] {420, 30}, new double[] {1500, 336}, new double[] {2000, 64}, 2,
-                new double[] {0.47, 0.55, 0.63, 0.71, 0.79, 0.87, 0.95}, 13, 2);
-        Festoon near2 = festoon(L, new double[] {-60, -10}, new double[] {800, 330}, new double[] {1560, -40}, 2.6,
+        // The terrace we stand on, the festoons on its posts and on the pergola over our heads.
+        Terrace S = new Terrace();
+        Festoon back = festoon(L, new double[] {POSTS[0], POST_TOP + 10}, new double[] {960, 440}, new double[] {POSTS[1], POST_TOP + 10},
+                1.4, new double[] {0.06, 0.14, 0.22, 0.3, 0.38, 0.46, 0.54, 0.62, 0.7, 0.78, 0.86, 0.94}, 9, 1);
+        Festoon near2 = festoon(L, new double[] {-60, BEAM}, new double[] {800, 340}, new double[] {1560, BEAM}, 2.6,
                 new double[] {0.37, 0.445, 0.52, 0.595, 0.67, 0.745}, 22, 3);
+        Festoon near1 = festoon(L, new double[] {420, BEAM}, new double[] {1470, 336}, new double[] {2000, BEAM}, 2.2,
+                new double[] {0.45, 0.53, 0.61, 0.69, 0.77, 0.85, 0.93}, 18, 2);
+        if (oled) {
+            terraceOled(town, L, S, back);
+        } else {
+            terraceBold(town, b, L, S, back);
+        }
         drawCord(town, L, near1);
         drawCord(town, L, near2);
-        grain(b.town, grain);
+        if (oled) {
+            fill(town, S.beam, argb(k(9)));
+            fill(town, S.beamUnder, argb(k(13)));
+            paint.setColor(argb(L.edge, 0.35));
+            town.drawRect(-40, BEAM - 1.5f, 2000, BEAM, paint);
+        } else {
+            shadow(town, b, S.beam, 0, 10, 12, L.shadow * 0.9);
+            fill(town, S.beam, argb(mix(L.cap, BLACK, 0.55)));
+            fill(town, S.beamUnder, new LinearGradient(0, BEAM - 14, 0, BEAM, argb(mix(L.cap, BLACK, 0.7)),
+                    argb(mix(mix(L.cap, L.flame, 0.6), BLACK, 0.8)), Shader.TileMode.CLAMP));
+            grain(b.town, grain);
+        }
 
         // The near lanterns: each on its own small picture with its cord, shadow, ribs and caps; it swings live.
         List<Lantern> lanterns = new ArrayList<>();
@@ -649,8 +736,349 @@ public final class TvHomeScene extends Drawable {
         return b;
     }
 
+    // ----- the terrace -----
+
+    // Perspective and scale: at the balustrade 1 m is 144 units (the railing, coping to floor, is 1 m). The eye stands
+    // 1.55 m above the floor, so the horizon and the vanishing point lie 1.55 m above the floor line there. Everything
+    // on the terrace is sized from that: tiles 0.55 m, pots 0.37 m, lanterns about 0.14 m across, near or far. The near
+    // festoons hang from the front beam of a pergola over our end of the terrace, 0.4 of the way to the balustrade and
+    // 3 m up: there 1 m is some 360 units, so lanterns of the same size as the back ones are 2.5 times larger.
+    private static final float VPX = 960, VPY = 520;
+    private static final float CAP_TOP = 600, CAP_BOT = 620, BAL_BOT = 724, FLOOR = 744, BAL_X0 = 292, BAL_X1 = 1628;
+    private static final float PILLAR_TOP = 582, POST_TOP = 290, BEAM = 46;
+    private static final float[][] PILLARS = {{232, 292}, {1628, 1688}}, PIERS = {{722, 758}, {1162, 1198}};
+    private static final float[] POSTS = {262, 1658};
+
+    /** A line towards the vanishing point through (250, y): its height at x. */
+    private static float onRay(float x, float yAt250) {
+        return VPY + (x - VPX) * (yAt250 - VPY) / (250 - VPX);
+    }
+
+    /** The shapes of the terrace, the same for both cuts. */
+    private static final class Terrace {
+        final Path balusters = new Path(), balLit = new Path(), coping = new Path(), plinth = new Path(), piers = new Path(),
+                pillars = new Path(), pillarCaps = new Path(), walls = new Path(), wallCaps = new Path(), floor = new Path(),
+                joints = new Path(), posts = new Path(), knobs = new Path(), beam = new Path(), beamUnder = new Path(),
+                pots = new Path(), potRims = new Path(), crowns = new Path(), crownLit = new Path(), garden = new Path(),
+                gardenLit = new Path();
+
+        Terrace() {
+            // the balustrade: two piers split it into three bays of balusters
+            float[][] bays = {{BAL_X0, PIERS[0][0]}, {PIERS[0][1], PIERS[1][0]}, {PIERS[1][1], BAL_X1}};
+            for (float[] bay : bays) {
+                int n = Math.round((bay[1] - bay[0]) / 38);
+                float step = (bay[1] - bay[0]) / n;
+                for (int i = 0; i < n; i++) {
+                    float cx = bay[0] + step * (i + 0.5f);
+                    baluster(balusters, cx);
+                    rect(balLit, cx - 12, CAP_BOT, cx - 7, BAL_BOT);
+                }
+            }
+            rect(coping, PILLARS[0][1] - 4, CAP_TOP, PILLARS[1][0] + 4, CAP_BOT);
+            rect(plinth, PILLARS[0][1] - 4, BAL_BOT, PILLARS[1][0] + 4, FLOOR);
+            for (float[] p : PIERS) {
+                rect(piers, p[0], CAP_BOT, p[1], BAL_BOT);
+            }
+            for (float[] p : PILLARS) {
+                rect(pillars, p[0], PILLAR_TOP + 10, p[1], FLOOR);
+                rect(pillarCaps, p[0] - 6, PILLAR_TOP, p[1] + 6, PILLAR_TOP + 12);
+            }
+            // the side walls run towards us: their inner faces, and their copings seen from above
+            for (int m = 0; m < 2; m++) {
+                poly(walls, m == 1, -80, onRay(-80, CAP_TOP), 250, CAP_TOP, 250, FLOOR, -80, onRay(-80, FLOOR));
+                poly(wallCaps, m == 1, -80, onRay(-80, CAP_TOP) - 34, 236, CAP_TOP - 10, 250, CAP_TOP, -80, onRay(-80, CAP_TOP));
+            }
+            // the floor between them, and the joints of its tiles: along towards the vanishing point, across at even
+            // steps of depth
+            floor.moveTo(250, FLOOR);
+            floor.lineTo(DESIGN_W - 250, FLOOR);
+            floor.lineTo(DESIGN_W + 80, onRay(-80, FLOOR));
+            floor.lineTo(DESIGN_W + 80, 1100);
+            floor.lineTo(-80, 1100);
+            floor.lineTo(-80, onRay(-80, FLOOR));
+            floor.close();
+            float spread = (1100 - VPY) / (FLOOR - VPY);
+            for (int i = 0; i <= 18; i++) {
+                float x = 250 + i * (DESIGN_W - 500) / 18f;
+                joints.moveTo(x, FLOOR);
+                joints.lineTo(VPX + (x - VPX) * spread, 1100);
+            }
+            for (int i = 1; i < 12; i++) {
+                float y = (float) (VPY + (FLOOR - VPY) / (1 - i * 0.07));
+                if (y > 1090) {
+                    break;
+                }
+                joints.moveTo(-80, y);
+                joints.lineTo(DESIGN_W + 80, y);
+            }
+            // the iron posts on the corner pillars that carry the back festoon
+            for (float x : POSTS) {
+                rect(posts, x - 4, POST_TOP, x + 4, PILLAR_TOP);
+                knobs.addCircle(x, POST_TOP, 8, Path.Direction.CW);
+            }
+            // the pergola's front beam, 0.2 m deep: its face, and below it the underside we look up at
+            rect(beam, -40, -40, DESIGN_W + 40, BEAM);
+            rect(beamUnder, -40, BEAM - 14, DESIGN_W + 40, BEAM);
+            // two pots with a slim cypress each, at the corners of the floor
+            for (float cx : new float[] {200, DESIGN_W - 200}) {
+                float y = 1010, ty = y - 470, by = y - 96, w = 54;
+                pots.moveTo(cx - 58, y - 92);
+                pots.lineTo(cx + 58, y - 92);
+                pots.lineTo(cx + 44, y + 30);
+                pots.lineTo(cx - 44, y + 30);
+                pots.close();
+                rect(potRims, cx - 66, y - 106, cx + 66, y - 88);
+                crowns.moveTo(cx, ty);
+                crowns.cubicTo(cx + w * 0.62f, ty + 90, cx + w * 0.7f, by - 90, cx, by);
+                crowns.cubicTo(cx - w * 0.7f, by - 90, cx - w * 0.62f, ty + 90, cx, ty);
+                crowns.close();
+                crownLit.moveTo(cx, ty);
+                crownLit.cubicTo(cx - w * 0.62f, ty + 90, cx - w * 0.7f, by - 90, cx, by);
+                crownLit.cubicTo(cx - w * 0.12f, by - 140, cx - w * 0.14f, ty + 120, cx, ty);
+                crownLit.close();
+            }
+            // the tops of a few cypresses in the garden below the terrace, rising above the balustrade
+            float[][] trees = {{404, 506, 46}, {450, 530, 40}, {1236, 516, 44}, {1278, 498, 50}, {1322, 534, 40}, {1530, 520, 46}};
+            for (float[] t : trees) {
+                float cx = t[0], ty = t[1], w = t[2], by = CAP_TOP + 40;
+                garden.moveTo(cx, ty);
+                garden.cubicTo(cx + w * 0.6f, ty + 34, cx + w * 0.66f, by - 30, cx + w * 0.5f, by);
+                garden.lineTo(cx - w * 0.5f, by);
+                garden.cubicTo(cx - w * 0.66f, by - 30, cx - w * 0.6f, ty + 34, cx, ty);
+                garden.close();
+                gardenLit.moveTo(cx, ty);
+                gardenLit.cubicTo(cx - w * 0.6f, ty + 34, cx - w * 0.66f, by - 30, cx - w * 0.5f, by);
+                gardenLit.lineTo(cx - w * 0.12f, by);
+                gardenLit.cubicTo(cx - w * 0.14f, by - 40, cx - w * 0.1f, ty + 40, cx, ty);
+                gardenLit.close();
+            }
+        }
+
+        /** A closed shape through the given points, mirrored about the middle of the view if asked. */
+        private static void poly(Path p, boolean mirror, float... xy) {
+            for (int i = 0; i < xy.length; i += 2) {
+                float x = mirror ? DESIGN_W - xy[i] : xy[i];
+                if (i == 0) {
+                    p.moveTo(x, xy[i + 1]);
+                } else {
+                    p.lineTo(x, xy[i + 1]);
+                }
+            }
+            p.close();
+        }
+
+        /** One baluster, a vase turned on the lathe. */
+        private static void baluster(Path p, float cx) {
+            float a = CAP_BOT, b = BAL_BOT;
+            p.moveTo(cx - 12, a);
+            p.lineTo(cx + 12, a);
+            p.lineTo(cx + 12, a + 8);
+            p.lineTo(cx + 5, a + 11);
+            p.quadTo(cx + 4, a + 30, cx + 9, a + 50);
+            p.quadTo(cx + 15, a + 74, cx + 6, a + 92);
+            p.lineTo(cx + 12, a + 94);
+            p.lineTo(cx + 12, b);
+            p.lineTo(cx - 12, b);
+            p.lineTo(cx - 12, a + 94);
+            p.lineTo(cx - 6, a + 92);
+            p.quadTo(cx - 15, a + 74, cx - 9, a + 50);
+            p.quadTo(cx - 4, a + 30, cx - 5, a + 11);
+            p.lineTo(cx - 12, a + 8);
+            p.close();
+        }
+    }
+
+    /** The terrace in the scene's colours: warm stone lit by the lanterns. */
+    private static void terraceBold(Canvas t, Built b, Look L, Terrace S, Festoon back) {
+        int[] stone = mix(mix(L.deep, L.air, 0.44), L.w2, 0.86), lit = mix(stone, L.flame, 0.5);
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        // what we see between the balusters: the valley in shade under the town
+        paint.setShader(new LinearGradient(0, CAP_TOP, 0, FLOOR, argb(mix(mix(L.deep, L.air, 0.5), L.w2, 0.9)),
+                argb(mix(L.deep, L.air, 0.7)), Shader.TileMode.CLAMP));
+        t.drawRect(-80, CAP_TOP, DESIGN_W + 80, FLOOR, paint);
+        shadow(t, b, S.garden, 6, -8, 8, L.shadow * 0.6);
+        fill(t, S.garden, argb(mix(mix(L.deep, BLACK, 0.5), L.air, 0.6)));
+        fill(t, S.gardenLit, argb(mix(mix(L.deep, L.air, 0.5), L.flame, 0.8), 0.6));
+        // the floor, its tiles faint, warm pools under the lanterns
+        fill(t, S.floor, new LinearGradient(0, FLOOR, 0, 1080, argb(mix(stone, BLACK, 0.5)), argb(mix(stone, BLACK, 0.72)),
+                Shader.TileMode.CLAMP));
+        int save = t.save();
+        t.clipPath(S.floor);
+        float[][] pools = {{960, 760, 620, 0.2f}, {520, 900, 420, 0.14f}, {1400, 900, 420, 0.14f}};
+        for (float[] p : pools) {
+            paint.setShader(new RadialGradient(p[0], p[1], p[2], argb(L.flame, p[3]), argb(L.flame, 0), Shader.TileMode.CLAMP));
+            t.drawRect(-80, FLOOR, DESIGN_W + 80, FLOOR + 420, paint);
+        }
+        paint.setShader(null);
+        stroke(t, S.joints, 0x29000000, 2);
+        t.restoreToCount(save);
+        // the balustrade: the plinth, the balusters with their lit flank, the piers, the coping lit from above
+        Path front = new Path();
+        front.addPath(S.balusters);
+        front.addPath(S.piers);
+        front.addPath(S.coping);
+        front.addPath(S.plinth);
+        shadow(t, b, front, 4, -10, 9, L.shadow * 0.75);
+        fill(t, S.balusters, new LinearGradient(0, CAP_BOT, 0, FLOOR, argb(stone), argb(mix(stone, BLACK, 0.72)), Shader.TileMode.CLAMP));
+        save = t.save();
+        t.clipPath(S.balusters);
+        fill(t, S.balLit, argb(lit, 0.55));
+        t.restoreToCount(save);
+        fill(t, S.piers, argb(mix(stone, BLACK, 0.9)));
+        fill(t, S.plinth, argb(mix(stone, BLACK, 0.66)));
+        fill(t, S.coping, argb(stone));
+        paint.setShader(new LinearGradient(0, CAP_TOP, 0, CAP_TOP + 8, argb(lit), argb(stone), Shader.TileMode.CLAMP));
+        t.drawRect(PILLARS[0][1] - 4, CAP_TOP, PILLARS[1][0] + 4, CAP_TOP + 8, paint);
+        paint.setShader(null);
+        paint.setColor(0x3D000000);
+        t.drawRect(PILLARS[0][1], CAP_BOT, PILLARS[1][0], CAP_BOT + 5, paint);
+        // the iron posts, and the festoon across between them
+        fill(t, S.posts, argb(L.cap));
+        fill(t, S.knobs, argb(L.cap));
+        paint.setColor(argb(L.flame, 0.35));
+        for (float x : POSTS) {
+            t.drawRect(x - 4, POST_TOP + 6, x - 2, PILLAR_TOP, paint);
+        }
+        drawBackFestoon(t, L, back);
+        // the corner pillars, then the side walls coming towards us
+        shadow(t, b, S.pillars, 6, -10, 10, L.shadow * 0.7);
+        fill(t, S.pillars, new LinearGradient(0, PILLAR_TOP, 0, FLOOR, argb(stone), argb(mix(stone, BLACK, 0.7)), Shader.TileMode.CLAMP));
+        for (float[] p : PILLARS) {
+            paint.setColor(0x33000000);
+            t.drawRect(p[1] - 16, PILLAR_TOP + 12, p[1], FLOOR, paint);
+            paint.setColor(argb(lit, 0.5));
+            t.drawRect(p[0], PILLAR_TOP + 12, p[0] + 6, FLOOR, paint);
+        }
+        fill(t, S.pillarCaps, argb(lit));
+        shadow(t, b, S.walls, 0, -10, 12, L.shadow * 0.8);
+        fill(t, S.walls, new LinearGradient(0, 560, 0, 1000, argb(mix(stone, BLACK, 0.5)), argb(mix(stone, BLACK, 0.3)), Shader.TileMode.CLAMP));
+        fill(t, S.wallCaps, argb(mix(stone, L.flame, 0.7)));
+        // the pots with their small trees
+        int[] leaf = mix(mix(L.deep, BLACK, 0.5), L.air, 0.55);
+        shadow(t, b, S.crowns, 8, -6, 8, L.shadow * 0.6);
+        fill(t, S.crowns, argb(leaf));
+        fill(t, S.crownLit, argb(mix(leaf, L.flame, 0.75), 0.5));
+        shadow(t, b, S.pots, 0, -8, 10, L.shadow * 0.7);
+        int[] clay = mix(mix(L.w3, L.flame, 0.8), BLACK, 0.55);
+        fill(t, S.pots, argb(clay));
+        fill(t, S.potRims, argb(mix(clay, L.flame, 0.7)));
+    }
+
+    /** The terrace in the OLED cut: steps of black, the top edges in the accent, a faint pool of its light on the floor. */
+    private static void terraceOled(Canvas t, Look O, Terrace S, Festoon back) {
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setColor(Color.BLACK);
+        t.drawRect(-80, CAP_TOP, DESIGN_W + 80, FLOOR, paint);
+        rim(t, S.garden, k(8), O.edge, 0.2, 2);
+        fill(t, S.floor, argb(k(3)));
+        int save = t.save();
+        t.clipPath(S.floor);
+        paint.setShader(new RadialGradient(960, 760, 620, argb(O.edge, 0.07), argb(O.edge, 0), Shader.TileMode.CLAMP));
+        t.drawRect(-80, FLOOR, DESIGN_W + 80, FLOOR + 420, paint);
+        paint.setShader(null);
+        stroke(t, S.joints, 0x06FFFFFF, 2);
+        t.restoreToCount(save);
+        fill(t, S.balusters, argb(k(12)));
+        fill(t, S.piers, argb(k(12)));
+        fill(t, S.plinth, argb(k(8)));
+        rim(t, S.coping, k(13), O.edge, 0.55, 2);
+        fill(t, S.posts, argb(k(24)));
+        fill(t, S.knobs, argb(k(24)));
+        drawBackFestoon(t, O, back);
+        rim(t, S.pillars, k(14), O.edge, 0.3, 2);
+        rim(t, S.pillarCaps, k(18), O.edge, 0.5, 2);
+        fill(t, S.walls, argb(k(6)));
+        rim(t, S.wallCaps, k(10), O.edge, 0.35, 2);
+        rim(t, S.crowns, k(7), O.edge, 0.22, 2);
+        rim(t, S.pots, k(9), O.edge, 0.2, 2);
+        rim(t, S.potRims, k(13), O.edge, 0.35, 2);
+    }
+
+    /** A row of houses in the OLED cut: a black silhouette, its roofs edged in the accent, a few windows lit. */
+    private static void oledRow(Canvas t, Look O, Row r, int[] body, double edgeAlpha, double windowAlpha) {
+        rim(t, r.all, body, O.edge, edgeAlpha, 2);
+        rim(t, r.trees, k(body[0] + 3), O.edge, edgeAlpha * 0.7, 2);
+        fill(t, r.lit, argb(O.lite, windowAlpha));
+    }
+
+    /** The back festoon between the posts: its cord, and each lantern with its light. */
+    private static void drawBackFestoon(Canvas canvas, Look L, Festoon back) {
+        drawCord(canvas, L, back);
+        for (FestoonLantern l : back.lanterns) {
+            int save = canvas.save();
+            canvas.translate((float) l.x, (float) l.y);
+            canvas.drawCircle(0, (float) l.cy, (float) (l.size * 3.4), haloPaint(L, l));
+            drawLantern(canvas, L, l, false, 1f);
+            canvas.restoreToCount(save);
+        }
+    }
+
+    private static void stroke(Canvas canvas, Path path, int color, float width) {
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(width);
+        paint.setColor(color);
+        canvas.drawPath(path, paint);
+    }
+
+    /** The top of the town wall below the houses. */
+    private static double wallTop(double x) {
+        return 506 + 9 * Math.sin(x * 0.0034 + 0.5) + 4 * Math.sin(x * 0.011 + 2);
+    }
+
+    /** A line along the top of the town wall, dy below it. */
+    private static Path along(float x0, float x1, float step, float dy) {
+        Path p = new Path();
+        p.moveTo(x0, (float) wallTop(x0) + dy);
+        for (float x = x0 + step; x <= x1; x += step) {
+            p.lineTo(x, (float) wallTop(x) + dy);
+        }
+        return p;
+    }
+
+    /** The town wall below the houses down behind the balustrade: stone lit warm by the town, three towers. */
+    private static void townWall(Canvas canvas, Built b, Look L, float bottom) {
+        int[] stone = mix(mix(mix(L.deep, L.air, 0.66), L.w2, 0.86), L.flame, 0.86);
+        Path d = along(-60, 1980, 20, 0);
+        d.lineTo(1980, bottom);
+        d.lineTo(-60, bottom);
+        d.close();
+        float[][] towers = {{176, 62}, {1188, 56}, {1752, 66}};
+        Path tw = new Path(), lit = new Path(), slit = new Path();
+        for (float[] tower : towers) {
+            float cx = tower[0], w = tower[1], y = (float) wallTop(cx) - 44;
+            rect(tw, cx - w / 2, y, cx + w / 2, bottom);
+            for (float mx = cx - w / 2; mx < cx + w / 2 - 6; mx += 16) {
+                rect(tw, mx, y - 9, mx + 9, y + 1);
+            }
+            rect(lit, cx - w / 2, y - 9, cx - w / 2 + 9, bottom);
+            rect(slit, cx - 3, y + 18, cx + 3, y + 34);
+        }
+        Path all = new Path();
+        all.addPath(d);
+        all.addPath(tw);
+        shadow(canvas, b, all, 6, -10, 10, L.shadow * 0.7);
+        fill(canvas, d, new LinearGradient(0, 500, 0, 600, argb(stone), argb(mix(stone, L.deep, 0.62)), Shader.TileMode.CLAMP));
+        fill(canvas, tw, new LinearGradient(0, 450, 0, 600, argb(mix(stone, L.flame, 0.8)), argb(mix(stone, L.deep, 0.7)),
+                Shader.TileMode.CLAMP));
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setColor(0x38000000);
+        for (float[] tower : towers) {
+            float cx = tower[0], w = tower[1], y = (float) wallTop(cx) - 53;
+            canvas.drawRect(cx + w / 2 - 14, y, cx + w / 2, y + 700, paint);
+        }
+        int save = canvas.save();
+        canvas.clipPath(tw);
+        fill(canvas, lit, argb(mix(stone, L.flame, 0.6), 0.5));
+        canvas.restoreToCount(save);
+        fill(canvas, slit, argb(mix(stone, BLACK, 0.45)));
+        stroke(canvas, along(-60, 1980, 20, 1.5f), argb(mix(stone, L.flame, 0.5), 0.8), 3);
+        stroke(canvas, along(-60, 1980, 20, 26), 0x12000000, 2);
+        stroke(canvas, along(-60, 1980, 20, 52), 0x12000000, 2);
+    }
+
     /** A canvas on a picture of the screen that draws in the design's units. */
-    private static Canvas design(Bitmap bitmap, Built b) {
+    static Canvas design(Bitmap bitmap, Built b) {
         Canvas canvas = new Canvas(bitmap);
         canvas.translate(b.ox, b.oy);
         canvas.scale(b.s, b.s);
@@ -661,7 +1089,7 @@ public final class TvHomeScene extends Drawable {
      * A soft shadow of paper under a shape, as the design's blur of 10: drawn at a quarter of the size, blurred
      * there, and laid back at full size, which looks the same and costs a sixteenth.
      */
-    private static void shadow(Canvas canvas, Built b, Path path, float dx, float dy, float sigma, double alpha) {
+    static void shadow(Canvas canvas, Built b, Path path, float dx, float dy, float sigma, double alpha) {
         RectF bounds = new RectF();
         path.computeBounds(bounds, true);
         float pad = sigma * 3;
@@ -687,18 +1115,17 @@ public final class TvHomeScene extends Drawable {
         small.recycle();
     }
 
-    private static void fill(Canvas canvas, Path path, int color) {
+    static void fill(Canvas canvas, Path path, int color) {
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         paint.setColor(color);
         canvas.drawPath(path, paint);
     }
 
-    private static void hill(Canvas canvas, Built b, Look L, int i, long seed, double base, double amp, double k,
-                             double ph, int lights) {
+    private static Path hillPath(double base, double amp, double k, double ph) {
         Path d = new Path();
         boolean first = true;
         for (int x = -60; x <= 1980; x += 20) {
-            float y = (float) (Math.round((base + amp * Math.sin(x * k + ph) + amp * 0.4 * Math.sin(x * k * 2.7 + ph * 2)) * 10) / 10.0);
+            float y = (float) (Math.round(ridge(x, base, amp, k, ph) * 10) / 10.0);
             if (first) {
                 d.moveTo(x, y);
                 first = false;
@@ -709,16 +1136,34 @@ public final class TvHomeScene extends Drawable {
         d.lineTo(1980, 1100);
         d.lineTo(-60, 1100);
         d.close();
+        return d;
+    }
+
+    private static double ridge(double x, double base, double amp, double k, double ph) {
+        return base + amp * Math.sin(x * k + ph) + amp * 0.4 * Math.sin(x * k * 2.7 + ph * 2);
+    }
+
+    /**
+     * A hill with farms lit just under its ridge, where the hill or the town in front does not hide them. The front is
+     * the next hill's ridge (base, amplitude, frequency, phase) or a flat line (its height alone).
+     */
+    private static void hill(Canvas canvas, Built b, Look L, int i, long seed, double base, double amp, double k,
+                             double ph, int lights, double[] front) {
+        Path d = hillPath(base, amp, k, ph);
         shadow(canvas, b, d, 0, -8, 10, L.shadow * 0.45);
         fill(canvas, d, argb(mix(mix(L.deep, L.air, 0.6 - i * 0.12), L.hor, 0.85)));
         Rng rnd = new Rng(seed);
         Paint light = new Paint();
         for (int n = 0; n < lights; n++) {
             double x = rnd.next() * 1920;
-            double y = base + amp + 10 + rnd.next() * 40;
+            double y = ridge(x, base, amp, k, ph) + 5 + rnd.next() * 12;
             double o = 0.4 + rnd.next() * 0.6;
-            light.setColor(argb(L.flame, o));
-            canvas.drawRect((float) x, (float) y, (float) x + 3, (float) y + 3, light);
+            double hide = front.length == 1 ? front[0] : ridge(x, front[0], front[1], front[2], front[3]);
+            if (y > hide - 4) {
+                continue;
+            }
+            light.setColor(argb(L.flame, o * 0.7));
+            canvas.drawRect((float) x, (float) y, (float) x + 2.5f, (float) y + 2.5f, light);
         }
     }
 
@@ -795,7 +1240,7 @@ public final class TvHomeScene extends Drawable {
         }
     }
 
-    private static void drawRow(Canvas canvas, Built b, Look L, Row r, boolean trees) {
+    private static void drawRow(Canvas canvas, Built b, Look L, Row r, boolean trees, double darkWindows) {
         double k = r.k;
         int[] wall = mix(mix(L.deep, L.air, 0.66 - k * 0.42), L.w2, 0.9);
         int[] roof = mix(mix(L.w3, L.w2, 0.5), mix(L.deep, L.air, 0.5), 0.55 - k * 0.2);
@@ -806,7 +1251,7 @@ public final class TvHomeScene extends Drawable {
         fill(canvas, r.shade, 0x3D000000);
         fill(canvas, r.roofs, argb(roof));
         fill(canvas, r.roofLit, argb(mix(roof, L.flame, 0.75)));
-        fill(canvas, r.dark, argb(mix(wall, BLACK, 0.55)));
+        fill(canvas, r.dark, argb(mix(wall, BLACK, darkWindows)));
         fill(canvas, r.lit, argb(L.flame));
         if (trees) {
             fill(canvas, r.trees, argb(mix(L.deep, BLACK, 0.55)));
@@ -867,7 +1312,7 @@ public final class TvHomeScene extends Drawable {
     private static Paint haloPaint(Look L, FestoonLantern l) {
         Paint halo = new Paint(Paint.ANTI_ALIAS_FLAG);
         float r = (float) (l.size * 3.4);
-        halo.setShader(new RadialGradient(0, (float) l.cy, r, new int[] {argb(L.flame, 0.55), argb(L.flame, 0.16), argb(L.flame, 0)},
+        halo.setShader(new RadialGradient(0, (float) l.cy, r, new int[] {argb(L.haloC, 0.55), argb(L.haloC, 0.16), argb(L.haloC, 0)},
                 new float[] {0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
         return halo;
     }
@@ -884,7 +1329,7 @@ public final class TvHomeScene extends Drawable {
         paint.setColor(argb(L.cord));
         canvas.drawLine(0, 0, 0, drop, paint);
         paint.setStyle(Paint.Style.FILL);
-        if (near) {
+        if (near && L.shadow > 0) {
             Paint shade = new Paint(Paint.ANTI_ALIAS_FLAG);
             shade.setColor(argb(BLACK, L.shadow * 0.6));
             shade.setMaskFilter(new BlurMaskFilter((4 - 0.5f) / 0.57735f, BlurMaskFilter.Blur.NORMAL));
@@ -1003,7 +1448,7 @@ public final class TvHomeScene extends Drawable {
      * never line up into a pattern, and the overlay from a table: a full screen takes a fraction of the time it took
      * with a random number and the arithmetic per point, which held the first screen back by seconds on the TCL.
      */
-    private static void grain(Bitmap bitmap, Random random) {
+    static void grain(Bitmap bitmap, Random random) {
         int w = bitmap.getWidth(), h = bitmap.getHeight();
         byte[] noise = new byte[NOISE_RUN];
         for (int i = 0; i < NOISE_RUN; i++) {
