@@ -34,6 +34,9 @@
     <item name="tvhome_player_buttons" type="id" />
     <item name="tvhome_orb_focus" type="id" />
     <item name="tvhome_morph" type="id" />
+    <item name="tvhome_menu_seen" type="id" />
+    <item name="tvhome_menu_clip" type="id" />
+    <item name="tvhome_no_target" type="id" />
     <item name="tvhome_morph_target" type="id" />
     <item name="tvhome_morph_anim" type="id" />
     <item name="tvhome_sheet_cards" type="id" />

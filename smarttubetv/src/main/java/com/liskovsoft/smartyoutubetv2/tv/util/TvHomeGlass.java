@@ -552,6 +552,8 @@ public final class TvHomeGlass {
         private final RectF mBox = new RectF();
         private int mFillTop = FOCUS_FILL;
         private int mFillBottom = FOCUS_FILL_END;
+        private int mCut;
+        private boolean mStale;
 
         public FocusPlate(Context context, float radius) {
             mRadius = radius;
@@ -567,10 +569,26 @@ public final class TvHomeGlass {
             return this;
         }
 
+        /**
+         * The plate drawn [end] px short of its bounds' end: a row laid out wider than it shows (TvHomeMenu, while
+         * the list opens and closes). Its light is made again only when it is drawn.
+         */
+        public void cut(int end) {
+            if (end != mCut) {
+                mCut = end;
+                mStale = true;
+                if (mShown != 0) {
+                    invalidateSelf();
+                }
+            }
+        }
+
         @Override
         protected void onBoundsChange(@NonNull Rect b) {
+            int right = Math.max(b.left, b.right - mCut);
             mFill.setShader(new LinearGradient(0, b.top, 0, b.bottom, mFillTop, mFillBottom, Shader.TileMode.CLAMP));
-            mEdge.setShader(glassEdge(b.left, b.top, b.right, b.bottom));
+            mEdge.setShader(glassEdge(b.left, b.top, right, b.bottom));
+            mStale = false;
         }
 
         @Override
@@ -579,10 +597,13 @@ public final class TvHomeGlass {
                 return;
             }
             Rect b = getBounds();
+            if (mStale) {
+                onBoundsChange(b);
+            }
             float half = mEdge.getStrokeWidth() / 2;
             mFill.setAlpha(mShown);
             mEdge.setAlpha(mShown);
-            mBox.set(b);
+            mBox.set(b.left, b.top, Math.max(b.left, b.right - mCut), b.bottom);
             canvas.drawRoundRect(mBox, mRadius, mRadius, mFill);
             mBox.inset(half, half);
             canvas.drawRoundRect(mBox, mRadius - half, mRadius - half, mEdge);
