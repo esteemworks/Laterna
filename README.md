@@ -1,20 +1,28 @@
+<p align="center">
+  <img src="smarttubetv/src/stlaterna/art/laterna-banner-1920.png" alt="Laterna: a lantern over a town at night" width="100%">
+</p>
+
 # Laterna for Android TV
 
-Laterna is a calm, glass-styled media client for Android TV and Google TV. It is built on
+SmartTube in a new look for Android TV and Google TV. Laterna is a fork of
 [SmartTube](https://github.com/yuliskov/SmartTube) by yuliskov, free software under the MIT license, and keeps all of
-its features: playback without ads, SponsorBlock, casting from the phone, account sign-in.
+its features: playback without ads, SponsorBlock, casting from the phone, account sign-in. It is not affiliated with
+SmartTube, Google or YouTube. Made with AI.
 
-Laterna is an EsteemWorks project. It is not affiliated with SmartTube, Google or YouTube.
+| Get it | How |
+| --- | --- |
+| EsteemWorks, the family's app manager | Install [EsteemWorks for Android TV](https://github.com/esteemworks/app-manager/releases/latest) once; it installs Laterna and keeps it up to date |
+| The APK | `arm64-v8a` for most TVs, `armeabi-v7a` for older 32-bit ones, from the [releases](../../releases/latest) |
 
 ## What Laterna adds
 
 | Area | Laterna |
 | --- | --- |
-| Look | The night scene of TV Home behind every screen, panels of frosted glass, soft shadows, one focus everywhere (a lit plate with a white ring) |
+| Look | The night scene of Andito behind every screen, panels of frosted glass, soft shadows, one focus everywhere (a lit plate with a white ring) |
 | Navigation | A rail at the top that grows into the menu, sections switch on OK, the account at the top of the list |
 | Search | The search disc grows into the search bar, the scene behind it stays sharp |
 | Player | A compact glass panel with one row of buttons, its own loading ring, the info line with thin symbols instead of emoji |
-| Settings | A section "Laterna" with accent color, background and motion; switches and rows as in TV Home |
+| Settings | A section "Laterna" with accent color, background and motion; switches and rows as in Andito |
 | Sign-in | The scene behind two glass sheets, the code large, the QR code on a white card |
 | Start | Home in well under a second, a start window with the lantern instead of a dark screen |
 | Accessibility | Light accents are deepened until white symbols keep 3:1 contrast |
@@ -23,14 +31,14 @@ Everything else is SmartTube as it is. Choosing another color scheme under Setti
 
 ## Install
 
-Laterna needs Android 9 or later. Releases with a signed APK will be published on this repository's
-[releases page](../../releases). Until then, build it yourself (below) and install it with ADB:
+Laterna needs Android 9 or later. The simplest way is EsteemWorks for Android TV (above). By hand, take the APK from
+the [releases](../../releases/latest) and install it from a USB stick, or with ADB:
 
 ```
 adb install -r SmartTube_laterna_<version>_arm64-v8a.apk
 ```
 
-Take `armeabi-v7a` for older 32-bit devices. Laterna installs next to SmartTube; both can stay on the device.
+Laterna installs next to SmartTube; both can stay on the device.
 
 Every release is signed with Laterna's own key. Its certificate's SHA-256 is
 
@@ -96,3 +104,10 @@ TV.
 MIT, as SmartTube. See [LICENSE](LICENSE). Bricolage Grotesque is under the SIL Open Font License 1.1
 (`smarttubetv/src/main/assets/licenses`).
 Every other library and its license is listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+<p align="center"><sub>An app of</sub><br>
+  <a href="https://esteemworks.github.io/"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://esteemworks.github.io/assets/img/esteemworks-wordmark-ember-dark.svg">
+    <img src="https://esteemworks.github.io/assets/img/esteemworks-wordmark-ember-light.svg" alt="EsteemWorks" height="28">
+  </picture></a>
+</p>
