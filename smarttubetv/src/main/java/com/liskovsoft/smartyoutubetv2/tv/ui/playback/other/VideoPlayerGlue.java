@@ -142,6 +142,7 @@ public class VideoPlayerGlue extends MaxControlsVideoPlayerGlue<PlayerAdapter> i
         // Will display as follows:
         // play/pause, previous, rewind, fast forward, next
         //   > /||      |<        <<        >>         >|
+        if (com.liskovsoft.smartyoutubetv2.tv.util.TvHomeButtons.isOn(getContext())) { if (mPlayerTweaksData.isPlayerButtonEnabled(PlayerTweaksData.PLAYER_BUTTON_PLAY_PAUSE)) super.onCreatePrimaryActions(adapter); if (mPlayerTweaksData.isPlayerButtonEnabled(PlayerTweaksData.PLAYER_BUTTON_PREVIOUS)) adapter.add(mSkipPreviousAction); if (mPlayerTweaksData.isPlayerButtonEnabled(PlayerTweaksData.PLAYER_BUTTON_NEXT)) adapter.add(mSkipNextAction); com.liskovsoft.smartyoutubetv2.tv.util.TvHomeButtons.primary(adapter, mActions, mPlayerTweaksData); return; } // TV Home: the main pill keeps play, back, next and the chat, the rest goes under More
         if (mPlayerTweaksData.isPlayerButtonEnabled(PlayerTweaksData.PLAYER_BUTTON_PLAY_PAUSE)) {
             super.onCreatePrimaryActions(adapter);
         }
@@ -199,6 +200,7 @@ public class VideoPlayerGlue extends MaxControlsVideoPlayerGlue<PlayerAdapter> i
     protected void onCreateSecondaryActions(ArrayObjectAdapter adapter) {
         // Does nothing
         super.onCreateSecondaryActions(adapter);
+        if (com.liskovsoft.smartyoutubetv2.tv.util.TvHomeButtons.isOn(getContext())) { com.liskovsoft.smartyoutubetv2.tv.util.TvHomeButtons.secondary(getContext(), adapter, mActions, mPlayerTweaksData); return; } // TV Home: like, dislike, channel, subtitles, quality, speed, More
 
         // MAX: 7 items. But with custom modification it supports more.
         // Origin: {@link androidx.leanback.widget.ControlBarPresenter#MAX_CONTROLS}
@@ -250,6 +252,7 @@ public class VideoPlayerGlue extends MaxControlsVideoPlayerGlue<PlayerAdapter> i
 
     @Override
     public void onActionClicked(Action action) {
+        if (com.liskovsoft.smartyoutubetv2.tv.util.TvHomeButtons.more(getContext(), action, mActions, mPlayerTweaksData, this::onActionClicked)) return; // TV Home: More lists the buttons the bar leaves out
         if (!dispatchAction(action)) {
             // Super class handles play/pause and delegates to abstract methods next()/previous().
             super.onActionClicked(action);

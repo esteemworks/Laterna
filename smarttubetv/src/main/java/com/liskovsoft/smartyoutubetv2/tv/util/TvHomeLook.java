@@ -958,6 +958,42 @@ public final class TvHomeLook {
         }
     }
 
+    /**
+     * The player's line of facts (review H5): the channel in the accent, then views and date, with commas. The likes
+     * stand on their buttons, the subscribers on the channel's page, so neither is here; live keeps its mark.
+     */
+    public static CharSequence playerFacts(Context c, @Nullable CharSequence line, boolean live) {
+        SpannableStringBuilder out = new SpannableStringBuilder();
+        if (line != null) {
+            for (String part : line.toString().split("\\s*\u2022\\s*")) {
+                String fact = part.trim();
+                if (fact.isEmpty()) {
+                    continue;
+                }
+                if (out.length() > 0) {
+                    out.append(", ");
+                    // "Published on ..." reads on after a comma as "published on ..."; "23M views" stays as it is.
+                    if (fact.length() > 1 && Character.isUpperCase(fact.charAt(0)) && Character.isLowerCase(fact.charAt(1))) {
+                        fact = Character.toLowerCase(fact.charAt(0)) + fact.substring(1);
+                    }
+                    out.append(fact);
+                } else {
+                    out.append(fact);
+                    out.setSpan(new ForegroundColorSpan(accentLight(c)), 0, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                }
+            }
+        }
+        if (live) {
+            if (out.length() > 0) {
+                out.append(", ");
+            }
+            int at = out.length();
+            out.append(c.getString(R.string.badge_live));
+            out.setSpan(new ForegroundColorSpan(markedText(c)), at, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        return out;
+    }
+
     private static final String THUMB_UP = "👍";
     private static final String THUMB_DOWN = "👎";
 
