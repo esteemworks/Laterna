@@ -172,8 +172,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          topics=$(gh api "repos/$GITHUB_REPOSITORY/topics" --jq '.names[]' | sort | tr '
-' ' ') || topics=""
+          topics=$(gh api "repos/$GITHUB_REPOSITORY/topics" --jq '.names[]' | sort | tr '\n' ' ') || topics=""
           for tag in $TAGS; do
             if ! grep -qw -- "$tag" <<< "$topics"; then echo "::warning::The repository's topics lack the tag $tag"; fi
           done
