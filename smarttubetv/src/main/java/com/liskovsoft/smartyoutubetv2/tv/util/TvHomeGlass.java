@@ -199,6 +199,15 @@ public final class TvHomeGlass {
     private static Bitmap sThemeBlurOf;
 
     /**
+     * Whether Laterna shows itself light: the glass, the words and the scene's day pictures. The setting (Settings,
+     * Laterna, Light and dark: like Andito, with the sun, light, dark) is not built yet; until then Laterna stays dark.
+     * The player over a video and the OLED cuts stay dark whatever this says.
+     */
+    public static boolean light() {
+        return false;
+    }
+
+    /**
      * Whether the scene shows the night, as the launcher's fixed dark mode picks it (Look.kt, Sun and the phase of a
      * fixed mode): evening light in the hours after sunrise and after sunset, the night by day and at night. The place
      * is the middle of Germany, as on the launcher.
