@@ -131,7 +131,7 @@ public class VideoCardPresenter extends LongClickPresenter {
         Context context = cardView.getContext();
 
         cardView.setTitleText(video.getTitle());
-        cardView.setContentText(TvHomeLook.cardMeta(context, video.isChapter && TvHomeLook.isOn(context) ? video.badge : video.getSecondTitle())); // TV Home: a chapter names its start under its title, in the accent
+        cardView.setContentText(TvHomeLook.cardMeta(cardView, video)); // TV Home: the channel with its picture; a chapter names its start under its title, in the accent
         // Count progress that very close to zero. E.g. when user closed video immediately.
         cardView.setProgress(video.percentWatched > 0 && video.percentWatched < 1 ? 1 : Math.round(video.percentWatched));
         cardView.setBadgeText(

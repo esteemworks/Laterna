@@ -327,6 +327,7 @@ public class AppDialogFragment extends LeanbackSettingsFragment implements AppDi
                 ViewUtil.enableTransparentDialog(getActivity(), view);
             } else {
                 com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook.preferencePanel(view);
+                com.liskovsoft.smartyoutubetv2.tv.util.TvHomeMenuHead.video(view, mTitle); // TV Home: a video's menu shows the video
                 if (mTvHomeAbout) {
                     com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook.aboutHead(view);
                 }

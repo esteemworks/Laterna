@@ -2696,11 +2696,110 @@ public final class TvHomeLook {
      * asked: the channel on a line of its own in the accent, below it the rest in the soft color, joined by commas as
      * in the design ("Alpine Lines, 3 days ago"), without the dots between.
      */
+    /** What parts the facts below a card's title: YouTube's dot, a middle dot, a bar, or a no-break space. */
+    static final String META_PARTS = "\\s*[\u2022\u00B7|\u00A0]\\s*";
+
+    /**
+     * The line below a card's title as {@link #cardMeta(Context, CharSequence)}, with the channel's picture before its
+     * name at the height of the name (design: Round 4, R4) when Laterna has met the channel. A picture that is still on
+     * its way comes into the card when it is there, if the card still shows the same video.
+     */
+    public static CharSequence cardMeta(com.liskovsoft.smartyoutubetv2.tv.ui.widgets.complexcardview.ComplexImageCardView card,
+                                        com.liskovsoft.smartyoutubetv2.common.app.models.data.Video video) {
+        Context context = card.getContext();
+        CharSequence second = video.isChapter && isOn(context) ? video.badge : video.getSecondTitle();
+        card.setTag(R.id.tvhome_card_video, video);
+        if (!isOn(context)) {
+            return second;
+        }
+        if (video.isChannel() && !video.isPlaylistAsChannel()) { // a playlist kept as a channel shows its own picture
+            TvHomeAvatars.remember(context, video.channelId, video.getTitle(), video.cardImageUrl);
+        }
+        String author = video.getAuthor();
+        String url = video.isChapter ? null : TvHomeAvatars.url(context, video.channelId, author);
+        int size = TvHomeGlass.pxi(context, 26);
+        android.widget.TextView content = card.findViewById(R.id.content_text);
+        android.view.ViewGroup.LayoutParams image = card.getMainImageView() != null ? card.getMainImageView().getLayoutParams() : null;
+        float width = image != null && image.width > 0 ? image.width - TvHomeGlass.px(context, 8) : 0f;
+        if (width <= 0 && card.getTag(R.id.tvhome_card_width) != video) {
+            // The picture gets its size only after the text (VideoCardPresenter): once it has it, the text again.
+            card.setTag(R.id.tvhome_card_width, video);
+            card.post(() -> {
+                if (card.getTag(R.id.tvhome_card_video) == video) {
+                    card.setContentText(cardMeta(card, video));
+                }
+            });
+        }
+        if (url != null) {
+            width -= size + TvHomeGlass.px(context, 10);
+        }
+        CharSequence text = cardMeta(context, second, width, content != null ? content.getPaint() : null);
+        if (video.isChapter || !(text instanceof SpannableStringBuilder) || author == null || author.trim().isEmpty()
+                || !sameStart(text.toString(), author.trim())) {
+            return text; // no channel named on this card (the channel's own page): nothing to put a picture before
+        }
+        android.graphics.Bitmap picture = TvHomeAvatars.picture(context, url, size, () -> {
+            if (card.getTag(R.id.tvhome_card_video) == video) {
+                card.setContentText(cardMeta(card, video));
+            }
+        });
+        if (picture == null) {
+            return text;
+        }
+        SpannableStringBuilder withPicture = new SpannableStringBuilder("\uFFFC").append(text);
+        withPicture.setSpan(new AvatarSpan(picture, TvHomeGlass.pxi(context, 10)), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return withPicture;
+    }
+
+    /** Whether a card's line begins with the channel's name, which may end there in an ellipsis. */
+    static boolean sameStart(String line, String name) {
+        String first = line.split("\n", 2)[0].toLowerCase(java.util.Locale.ROOT);
+        String lower = name.toLowerCase(java.util.Locale.ROOT);
+        if (first.endsWith("\u2026")) {
+            String kept = first.substring(0, first.length() - 1);
+            return !kept.isEmpty() && lower.startsWith(kept);
+        }
+        return first.equals(lower);
+    }
+
+    /** A channel's round picture in a line of text, centred on the line's letters, with a gap after it. */
+    static final class AvatarSpan extends android.text.style.ReplacementSpan {
+        private final android.graphics.Bitmap mPicture;
+        private final int mGap;
+        private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+
+        AvatarSpan(android.graphics.Bitmap picture, int gap) {
+            mPicture = picture;
+            mGap = gap;
+        }
+
+        @Override
+        public int getSize(@androidx.annotation.NonNull Paint paint, CharSequence text, int start, int end,
+                           @Nullable Paint.FontMetricsInt fm) {
+            return mPicture.getWidth() + mGap;
+        }
+
+        @Override
+        public void draw(@androidx.annotation.NonNull Canvas canvas, CharSequence text, int start, int end, float x, int top,
+                         int y, int bottom, @androidx.annotation.NonNull Paint paint) {
+            Paint.FontMetrics metrics = paint.getFontMetrics();
+            float middle = y + (metrics.ascent + metrics.descent) / 2f;
+            canvas.drawBitmap(mPicture, x, middle - mPicture.getHeight() / 2f, mPaint);
+        }
+    }
+
     public static CharSequence cardMeta(Context context, @Nullable CharSequence second) {
+        return cardMeta(context, second, 0f, null);
+    }
+
+    /** As above; a channel name wider than {@code width} in {@code paint} ends in an ellipsis on its own line. */
+    static CharSequence cardMeta(Context context, @Nullable CharSequence second, float width,
+                                 @Nullable android.text.TextPaint paint) {
         if (second == null || !isOn(context)) {
             return second;
         }
-        String[] parts = second.toString().split("\\s*[\u2022\u00B7|]\\s*");
+        // YouTube parts them with a dot, on Home lately with a no-break space between spaces.
+        String[] parts = second.toString().split(META_PARTS);
         java.util.List<String> kept = new java.util.ArrayList<>();
         for (String part : parts) {
             if (!part.trim().isEmpty()) {
@@ -2710,7 +2809,14 @@ public final class TvHomeLook {
         if (kept.isEmpty()) {
             return second;
         }
-        SpannableStringBuilder text = new SpannableStringBuilder(kept.get(0));
+        CharSequence channel = kept.get(0);
+        if (paint != null && width > 0) {
+            android.text.TextPaint cut = new android.text.TextPaint(paint);
+            cut.setTypeface(TvHomeGlass.text(context, 600, 22));
+            // A long name would break onto the facts' line and push them out of the card.
+            channel = android.text.TextUtils.ellipsize(channel, cut, width, android.text.TextUtils.TruncateAt.END);
+        }
+        SpannableStringBuilder text = new SpannableStringBuilder(channel);
         text.setSpan(new ForegroundColorSpan(accentLight(context)), 0, text.length(),
                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         if (VERSION.SDK_INT >= 28) {

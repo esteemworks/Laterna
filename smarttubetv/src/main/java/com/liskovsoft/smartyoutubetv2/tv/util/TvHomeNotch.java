@@ -79,6 +79,12 @@ public final class TvHomeNotch {
         if (notch == null) {
             return;
         }
+        // The player knows the channel's picture; cards and menus that meet the channel later show it too.
+        com.liskovsoft.smartyoutubetv2.common.app.models.data.Video playing =
+                com.liskovsoft.smartyoutubetv2.common.app.presenters.PlaybackPresenter.instance(view.getContext()).getVideo();
+        if (playing != null) {
+            TvHomeAvatars.remember(view.getContext(), playing.channelId, playing.getAuthor(), url);
+        }
         notch.mAvatarUrl = url;
         if (url == null) {
             notch.avatar(null);

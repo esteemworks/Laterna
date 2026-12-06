@@ -12,4 +12,11 @@
     <string name="player_corner_clock">Player: clock in the notch at the top</string>
     <!-- Up with the controls hidden opens them (since 32.87.8); skipping to the next chapter stays a choice. -->
     <string name="player_quick_skip_chapters">Next chapter with the Up key</string>
+    <!-- Menus name the action without slashes, and the rail is the rail (Round 4, R3). -->
+    <string name="dialog_add_to_playlist">Save to a playlist</string>
+    <string name="add_video_to_new_playlist">Save to a new playlist</string>
+    <string name="subscribe_unsubscribe_from_channel">Subscribe or unsubscribe</string>
+    <string name="pin_channel">Pin channel to the rail</string>
+    <string name="pin_playlist">Pin playlist to the rail</string>
+    <string name="unpin_from_sidebar">Remove from the rail</string>
 </resources>

@@ -4,4 +4,11 @@
     <string name="open_chat">Kommentare</string>
     <string name="player_corner_clock">Player: Uhr in der Notch oben</string>
     <string name="player_quick_skip_chapters">Nächstes Kapitel mit der Hoch-Taste</string>
+    <!-- Menus name the action without slashes, and the rail is the rail (Round 4, R3). -->
+    <string name="dialog_add_to_playlist">In einer Playlist speichern</string>
+    <string name="add_video_to_new_playlist">In einer neuen Playlist speichern</string>
+    <string name="subscribe_unsubscribe_from_channel">Abonnieren oder abbestellen</string>
+    <string name="pin_channel">Kanal an die Leiste heften</string>
+    <string name="pin_playlist">Playlist an die Leiste heften</string>
+    <string name="unpin_from_sidebar">Von der Leiste nehmen</string>
 </resources>

@@ -267,7 +267,7 @@ public final class TvHomeNotifications {
         if (second == null) {
             return null;
         }
-        String[] parts = second.toString().split("\\s*[\u2022\u00B7]\\s*");
+        String[] parts = second.toString().split(TvHomeLook.META_PARTS);
         StringBuilder words = new StringBuilder();
         for (String part : parts) {
             if (part.trim().isEmpty()) {

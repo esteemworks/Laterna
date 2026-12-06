@@ -2,6 +2,12 @@
 
 Laterna follows SmartTube's version numbers; each entry names the SmartTube version it is built on.
 
+## 32.87.9 (SmartTube 32.87)
+
+- Menus: every action in the menu of a video, a channel or the rail has its symbol before its name
+- Menu of a video: the head shows what it is about, the video's picture, its title, the channel with its picture, views and age
+- Cards: the channel's picture stands before its name once Laterna has met the channel, in the player or on a channel card. The channel and the facts below the title are on two lines again on Home, where YouTube had changed how it separates them
+
 ## 32.87.8 (SmartTube 32.87)
 
 - The bell has a real sheet: an update for Laterna comes first, then the notifications, the new ones apart from the earlier ones, each with its thumbnail, channel and time. OK plays, holding OK offers Play, Add to queue and Hide. Signed out, with nothing new, or when YouTube does not answer, the sheet says so and offers the one thing to do. The bell is lit while its sheet is open and has a point when something new waits

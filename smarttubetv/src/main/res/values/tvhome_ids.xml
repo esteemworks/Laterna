@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <item name="tvhome_section_title" type="id" />
+    <item name="tvhome_card_video" type="id" />
+    <item name="tvhome_card_width" type="id" />
+    <item name="tvhome_menu_head" type="id" />
     <item name="tvhome_rail" type="id" />
     <item name="tvhome_chapter" type="id" />
     <item name="tvhome_player_dock" type="id" />

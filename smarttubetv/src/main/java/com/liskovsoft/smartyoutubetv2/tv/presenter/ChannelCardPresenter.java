@@ -103,6 +103,7 @@ public class ChannelCardPresenter extends LongClickPresenter {
 
         TextView textView = viewHolder.view.findViewById(R.id.channel_title);
         textView.setText(video.getTitle());
+        if (!video.isPlaylistAsChannel()) com.liskovsoft.smartyoutubetv2.tv.util.TvHomeAvatars.remember(context, video.channelId, video.getTitle(), video.cardImageUrl); // TV Home: cards and menus show the channel's picture
 
         // We should setup props each time because object may be reused by the underlying RecyclerView
         textView.setBackgroundColor(video.hasNewContent ? mNewContentBackgroundColor : mDefaultBackgroundColor);
