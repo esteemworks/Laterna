@@ -269,11 +269,13 @@ public class LaternaSettingsPresenter extends BasePresenter<Void> {
         }
     }
 
-    /** The background: the lanterns or the magic lantern, each also as its OLED cut. */
+    /** The background: the lanterns or the magic lantern, each also in depth, and each of those as its OLED cut. */
     private void appendBackground(AppDialogPresenter settings) {
         List<OptionItem> options = new ArrayList<>();
         int[] names = {R.string.laterna_background_lanterns, R.string.laterna_background_lanterns_oled,
-                R.string.laterna_background_magica, R.string.laterna_background_magica_oled};
+                R.string.laterna_background_magica, R.string.laterna_background_magica_oled,
+                R.string.laterna_background_depth_lanterns, R.string.laterna_background_depth_lanterns_oled,
+                R.string.laterna_background_depth_magica, R.string.laterna_background_depth_magica_oled};
         for (int i = 0; i < LaternaData.BACKGROUND_IDS.length; i++) {
             String id = LaternaData.BACKGROUND_IDS[i];
             options.add(UiOptionItem.from(getContext().getString(names[i]), option -> {

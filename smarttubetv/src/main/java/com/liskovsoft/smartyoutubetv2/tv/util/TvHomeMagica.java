@@ -298,7 +298,7 @@ final class TvHomeMagica {
         }
     }
 
-    private static Pal palette(TvHomeScene.Look L, int[] lw) {
+    static Pal palette(TvHomeScene.Look L, int[] lw) {
         Pal P = new Pal();
         int[] skyTop = mix(deepen(L.g2, 0.45), lw, 0.6), skyLow = mix(L.g1, lw, 0.42), far = mix(mix(L.g2, L.w3, 0.5), lw, 0.5);
         int[] ground = mix(deepen(L.g2, 0.55), lw, 0.4), ink = mix(deepen(L.g2, 0.82), BLACK, 0.35), light = mix(WHITE, lw, 0.35);
@@ -473,7 +473,7 @@ final class TvHomeMagica {
     }
 
     /** One of the audience from behind: shoulders down out of the picture, a head, and what is on it. */
-    private static float[] person(Path p, double xd, double based, double sd, int kind) {
+    static float[] person(Path p, double xd, double based, double sd, int kind) {
         float x = (float) xd, base = (float) based, s = (float) sd;
         p.moveTo(x - 1.7f * s, base + 3 * s);
         p.cubicTo(x - 1.7f * s, base - 0.1f * s, x - 1.2f * s, base - 0.45f * s, x - 0.35f * s, base - 0.5f * s);
@@ -642,23 +642,23 @@ final class TvHomeMagica {
         }
 
         /** The flicker of the lamp at a moment: the light dips by up to three in a hundred. */
-        private static float flick(float t) {
+        static float flick(float t) {
             return 1 - 0.03f * (float) (Math.sin(t * 2.3) + Math.sin(t * 3.7 + 1)) / 2;
         }
 
         /** Which slide stands at a moment, and how far the next has come in over it (0 to 1, eased). */
-        private static int slideAt(float t) {
+        static int slideAt(float t) {
             return (int) Math.floor(t / (SLIDE_HOLD + SLIDE_FADE)) % SLIDES;
         }
 
-        private static float fadeAt(float t) {
+        static float fadeAt(float t) {
             float f = t % (SLIDE_HOLD + SLIDE_FADE);
             float w = f > SLIDE_HOLD ? (f - SLIDE_HOLD) / SLIDE_FADE : 0;
             return w * w * (3 - 2 * w);
         }
 
         /** How much of the light goes through the upper lens: slides on even turns are in it, odd in the lower. */
-        private static float upperAt(float t) {
+        static float upperAt(float t) {
             float w = fadeAt(t);
             return slideAt(t) % 2 == 0 ? 1 - w : w;
         }
@@ -733,7 +733,7 @@ final class TvHomeMagica {
         }
 
         /** One painted slide in the round of the picture, at the given strength, its edge softened into the dark. */
-        private void slide(Canvas canvas, Pal P, int k, float t, float alpha) {
+        void slide(Canvas canvas, Pal P, int k, float t, float alpha) {
             mRect.set(DISC_X - DISC_R, DISC_Y - DISC_R, DISC_X + DISC_R, DISC_Y + DISC_R);
             int save = canvas.saveLayerAlpha(mRect, Math.round(255 * Math.max(0, Math.min(1, alpha))));
             canvas.clipPath(mDisc);

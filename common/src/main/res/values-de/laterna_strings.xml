@@ -9,6 +9,10 @@
     <string name="laterna_background_lanterns_oled">Laternen, OLED</string>
     <string name="laterna_background_magica">Laterna magica</string>
     <string name="laterna_background_magica_oled">Laterna magica, OLED</string>
+    <string name="laterna_background_depth_lanterns">Laternen mit Tiefe</string>
+    <string name="laterna_background_depth_lanterns_oled">Laternen mit Tiefe, OLED</string>
+    <string name="laterna_background_depth_magica">Laterna magica mit Tiefe</string>
+    <string name="laterna_background_depth_magica_oled">Laterna magica mit Tiefe, OLED</string>
     <string name="laterna_glass">Glas</string>
     <string name="laterna_glass_frosted">Matt</string>
     <string name="laterna_glass_soft">Weich</string>

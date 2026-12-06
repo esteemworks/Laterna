@@ -37,7 +37,8 @@ import java.util.Random;
  * beyond the balustrade lies a hill town, a bell tower and a domed church at the top, its wall below. Every tone comes
  * from the chosen accent, pulled towards the hour as TV Home does (Look.kt); by night the same town under stars. The
  * second is the magic lantern show (TvHomeMagica). Each also comes as an OLED cut: the same scene in steps of black,
- * fine edges in the accent, only its heart in colour.
+ * fine edges in the accent, only its heart in colour. Both motifs also come in depth (TvHomeDepth), after the player's
+ * sample picture: a lake town and the hall built as layers from far to near, the far ones soft, mist between them.
  * <p>
  * The still parts are drawn once into two pictures (the sky, then hills, town and terrace with their shadows and the
  * grain of the paper); what moves is drawn each frame over them: the stars twinkle, the clouds drift, three swifts
@@ -86,6 +87,7 @@ public final class TvHomeScene extends Drawable {
     private final Path mWing = new Path();
     private final RectF mDst = new RectF();
     private TvHomeMagica.Drawer mMagica;
+    private TvHomeDepth.Drawer mDepth;
     private int mAlpha = 255;
     private boolean mPosted;
     /** The slow part as one picture kept on the graphics chip (a RenderNode, Android 10 and later). */
@@ -470,6 +472,9 @@ public final class TvHomeScene extends Drawable {
         if (b.show != null && mMagica == null) {
             mMagica = new TvHomeMagica.Drawer();
         }
+        if (b.depth != null && mDepth == null) {
+            mDepth = new TvHomeDepth.Drawer();
+        }
         if (!(android.os.Build.VERSION.SDK_INT >= 29 && canvas.isHardwareAccelerated() && slowLayer(canvas, b, slow))) {
             drawSlow(canvas, b, slow);
         }
@@ -478,6 +483,9 @@ public final class TvHomeScene extends Drawable {
         if (b.show != null) {
             mMagica.drawQuick(canvas, b, t);
         } else {
+            if (b.depth != null) {
+                mDepth.drawQuick(canvas, b, t);
+            }
             if (b.swifts) {
                 swifts(canvas, b, t);
             }
@@ -513,6 +521,10 @@ public final class TvHomeScene extends Drawable {
             canvas.translate(b.ox, b.oy);
             canvas.scale(b.s, b.s);
             mMagica.drawSlow(canvas, b, t);
+        } else if (b.depth != null) {
+            canvas.translate(b.ox, b.oy);
+            canvas.scale(b.s, b.s);
+            mDepth.drawSlow(canvas, b, t);
         } else {
             mDst.set(0, 0, b.width, b.height);
             canvas.drawBitmap(b.base, null, mDst, mBitmapPaint);
@@ -800,6 +812,8 @@ public final class TvHomeScene extends Drawable {
         boolean night, swifts;
         /** The magic lantern show, when that is the background; then the fields below for the lanterns stay empty. */
         TvHomeMagica.Show show;
+        /** One of the backgrounds in depth (TvHomeDepth); its near lanterns, if any, are in the field below. */
+        TvHomeDepth.Depth depth;
         Bitmap base, town;
         Bitmap[] clouds;
         RectF[] cloudAt;
@@ -1066,7 +1080,12 @@ public final class TvHomeScene extends Drawable {
         b.s = Math.max(width / (float) DESIGN_W, height / (float) DESIGN_H);
         b.ox = (width - DESIGN_W * b.s) / 2;
         b.oy = (height - DESIGN_H * b.s) / 2;
-        boolean oled = LaternaData.BACKGROUND_LANTERNS_OLED.equals(background) || LaternaData.BACKGROUND_MAGICA_OLED.equals(background);
+        boolean oled = LaternaData.BACKGROUND_LANTERNS_OLED.equals(background) || LaternaData.BACKGROUND_MAGICA_OLED.equals(background)
+                || LaternaData.BACKGROUND_DEPTH_LANTERNS_OLED.equals(background) || LaternaData.BACKGROUND_DEPTH_MAGICA_OLED.equals(background);
+        if (background.startsWith("depth_")) {
+            TvHomeDepth.build(b, accent, night, oled, background.startsWith("depth_magica"), layers);
+            return b;
+        }
         if (LaternaData.BACKGROUND_MAGICA.equals(background) || LaternaData.BACKGROUND_MAGICA_OLED.equals(background)) {
             TvHomeMagica.build(b, accent, night, oled, layers);
             return b;
@@ -1734,20 +1753,20 @@ public final class TvHomeScene extends Drawable {
         }
     }
 
-    private static final class FestoonLantern {
+    static final class FestoonLantern {
         double x, y, drop, rx, ry, cy, size;
         int index;
         int[] paper;
     }
 
-    private static final class Festoon {
+    static final class Festoon {
         double[] p0, p1, p2;
         double width;
         final List<FestoonLantern> lanterns = new ArrayList<>();
     }
 
     /** A festoon: a curve between two walls out of view, lanterns at chosen points along it (the design's festoon()). */
-    private static Festoon festoon(Look L, double[] p0, double[] p1, double[] p2, double width, double[] ts, double size, int seed) {
+    static Festoon festoon(Look L, double[] p0, double[] p1, double[] p2, double width, double[] ts, double size, int seed) {
         Festoon f = new Festoon();
         f.p0 = p0;
         f.p1 = p1;
@@ -1772,7 +1791,7 @@ public final class TvHomeScene extends Drawable {
         return f;
     }
 
-    private static void drawCord(Canvas canvas, Look L, Festoon f) {
+    static void drawCord(Canvas canvas, Look L, Festoon f) {
         Paint cord = new Paint(Paint.ANTI_ALIAS_FLAG);
         cord.setStyle(Paint.Style.STROKE);
         cord.setStrokeWidth((float) f.width);
@@ -1853,7 +1872,7 @@ public final class TvHomeScene extends Drawable {
     }
 
     /** A near lantern on its own picture at the screen's resolution, its point of hanging kept for the swing. */
-    private static Lantern lantern(Built b, Look L, FestoonLantern fl) {
+    static Lantern lantern(Built b, Look L, FestoonLantern fl) {
         Lantern l = new Lantern();
         l.x = (float) fl.x;
         l.y = (float) fl.y;

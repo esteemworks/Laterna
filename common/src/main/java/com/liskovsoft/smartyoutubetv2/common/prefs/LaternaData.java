@@ -24,14 +24,20 @@ public final class LaternaData {
 
     /**
      * The backgrounds (TvHomeScene): the lantern festoons seen from a terrace over the town, and a magic lantern show
-     * in a hall; each also as an OLED cut, the same scene in black where only its core keeps the accent.
+     * in a hall; each also as an OLED cut, the same scene in black where only its core keeps the accent. The same two
+     * motifs come once more in depth (TvHomeDepth): layers from far to near, the far ones soft, mist between them.
      */
     public static final String BACKGROUND_LANTERNS = "lanterns";
     public static final String BACKGROUND_LANTERNS_OLED = "lanterns_oled";
     public static final String BACKGROUND_MAGICA = "magica";
     public static final String BACKGROUND_MAGICA_OLED = "magica_oled";
+    public static final String BACKGROUND_DEPTH_LANTERNS = "depth_lanterns";
+    public static final String BACKGROUND_DEPTH_LANTERNS_OLED = "depth_lanterns_oled";
+    public static final String BACKGROUND_DEPTH_MAGICA = "depth_magica";
+    public static final String BACKGROUND_DEPTH_MAGICA_OLED = "depth_magica_oled";
     public static final String[] BACKGROUND_IDS = {BACKGROUND_LANTERNS, BACKGROUND_LANTERNS_OLED, BACKGROUND_MAGICA,
-            BACKGROUND_MAGICA_OLED};
+            BACKGROUND_MAGICA_OLED, BACKGROUND_DEPTH_LANTERNS, BACKGROUND_DEPTH_LANTERNS_OLED, BACKGROUND_DEPTH_MAGICA,
+            BACKGROUND_DEPTH_MAGICA_OLED};
 
     /** The accent that follows the launcher. */
     public static final String ACCENT_LAUNCHER = "launcher";
