@@ -18,7 +18,14 @@ the family's rules in EsteemWorks.Kit (`tv/STYLESHEET.md`) before any code. Done
 
 - **The player's More as a sheet.** The buttons that are not in the bar as a grid of tiles instead of a list, with the
   bar's choice editable right there.
-- **Chapters as a row.** The chapters of a video as cards above the suggestions, the current one lit.
+- **The chapter that plays, lit.** Since 32.87.7 the chapters are a row of cards; the one that plays should carry a
+  mark and its own progress (design: canvas "Laterna player redesign", B2).
+- **The notch's other moments.** SponsorBlock skips with the length skipped, up next in the last seconds, live viewers,
+  speed when it is not 1x (canvas N3), each switchable on the notch's page.
+- **The description as a sheet.** The video's description, its links and facts in the sheet of comments (canvas D5).
+- **Suggestions on a glass shelf.** The rows under the player on the family's shelf instead of Leanback's (canvas B3).
+- **Customizing and arranging.** One way to choose and order the items of the context menu, the player's buttons and
+  the rows, the family's logic from EsteemWorks.Kit issue 2.
 - **Search history in the glass.** Recent searches as chips under the field, removable one by one.
 - **The backup under Laterna's own name at Google too.** Google's consent screen still shows SmartTube's project,
   because Laterna signs in to Drive with SmartTube's client. Waits for a Google Cloud project of Laterna's own; the

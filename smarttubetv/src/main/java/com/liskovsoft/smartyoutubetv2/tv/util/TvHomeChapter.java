@@ -41,6 +41,7 @@ public final class TvHomeChapter {
                 if (view.getTag(R.id.tvhome_chapter) != this) {
                     return; // a newer watch owns this view
                 }
+                TvHomeNotch.tick(view, player);
                 update(player, view);
                 view.postDelayed(this, TICK_MS);
             }

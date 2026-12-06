@@ -539,6 +539,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         DateTimeView clock = getView().findViewById(R.id.global_time);
         clock.showDate(false);
         clock.setVisibility(getPlayerData().isGlobalClockEnabled() ? View.VISIBLE : View.GONE);
+        com.liskovsoft.smartyoutubetv2.tv.util.TvHomeNotch.attach(clock); // TV Home: the clock in a black tab at the top edge, centred
     }
 
     private void initializeGlobalEndingTime() {
@@ -1329,6 +1330,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
 
     @Override
     public void setChannelIcon(String iconUrl) {
+        com.liskovsoft.smartyoutubetv2.tv.util.TvHomeNotch.channel(getView(), iconUrl); // TV Home: the channel's picture in the notch
         if (mPlayerGlue != null) {
             mPlayerGlue.setChannelIcon(iconUrl);
         }

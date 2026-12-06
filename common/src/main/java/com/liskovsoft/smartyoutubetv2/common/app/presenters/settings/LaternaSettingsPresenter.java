@@ -11,6 +11,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.UiOptionItem
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.base.BasePresenter;
 import com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData;
+import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData;
 
 import java.util.ArrayList;
@@ -64,6 +65,7 @@ public class LaternaSettingsPresenter extends BasePresenter<Void> {
         appendMotion(settings);
         settings.appendCategory(OptionCategory.header(getContext().getString(R.string.laterna_group_player)));
         appendBar(settings);
+        appendNotch(settings);
         settings.showDialog(getContext().getString(R.string.laterna_settings));
     }
 
@@ -135,6 +137,74 @@ public class LaternaSettingsPresenter extends BasePresenter<Void> {
             }, LaternaData.inBar(flag)));
         }
         page.showDialog(getContext().getString(R.string.laterna_bar));
+    }
+
+    /** The names of what the notch can show, in the order of LaternaData.NOTCH_ITEMS. */
+    private static final int[] NOTCH_NAMES = {R.string.laterna_notch_off, R.string.laterna_notch_channel,
+            R.string.laterna_notch_ring, R.string.laterna_notch_left_time, R.string.laterna_notch_ends,
+            R.string.laterna_notch_likes, R.string.laterna_notch_chapter};
+
+    private String notchName(int item) {
+        for (int i = 0; i < LaternaData.NOTCH_ITEMS.length; i++) {
+            if (LaternaData.NOTCH_ITEMS[i] == item) {
+                return getContext().getString(NOTCH_NAMES[i]);
+            }
+        }
+        return getContext().getString(R.string.laterna_notch_off);
+    }
+
+    /** A row that says what the notch shows, leading to its page (design N5). */
+    private void appendNotch(AppDialogPresenter settings) {
+        settings.appendSingleButton(UiOptionItem.from(getContext().getString(R.string.laterna_notch), option -> showNotch(),
+                false, new RowLook(0, null) {
+                    @Override
+                    public CharSequence value() {
+                        return PlayerData.instance(getContext()).isGlobalClockEnabled()
+                                ? notchName(LaternaData.notchLeft()) + ", " + notchName(LaternaData.notchRight())
+                                : getContext().getString(R.string.laterna_notch_off);
+                    }
+                }));
+    }
+
+    /**
+     * The notch's page: whether it shows (SmartTube's clock over the video, which the notch replaces), what stands left
+     * and right of the time, the progress line, and the moments it names.
+     */
+    private void showNotch() {
+        AppDialogPresenter page = AppDialogPresenter.instance(getContext());
+        PlayerData player = PlayerData.instance(getContext());
+        page.appendSingleSwitch(UiOptionItem.from(getContext().getString(R.string.laterna_notch_show),
+                option -> player.setGlobalClockEnabled(option.isSelected()), player.isGlobalClockEnabled()));
+        page.appendRadioCategory(getContext().getString(R.string.laterna_notch_left), notchChoices(true));
+        page.appendRadioCategory(getContext().getString(R.string.laterna_notch_right), notchChoices(false));
+        page.appendSingleSwitch(UiOptionItem.from(getContext().getString(R.string.laterna_notch_line), option -> {
+            if (option.isSelected() != LaternaData.notchLine()) {
+                mData.setNotchLine(option.isSelected());
+            }
+        }, LaternaData.notchLine()));
+        page.appendCategory(OptionCategory.header(getContext().getString(R.string.laterna_notch_moments)));
+        page.appendSingleSwitch(UiOptionItem.from(getContext().getString(R.string.laterna_notch_chapters), option -> {
+            if (option.isSelected() != LaternaData.notchChapters()) {
+                mData.setNotchChapters(option.isSelected());
+            }
+        }, LaternaData.notchChapters()));
+        page.showDialog(getContext().getString(R.string.laterna_notch));
+    }
+
+    private List<OptionItem> notchChoices(boolean left) {
+        List<OptionItem> options = new ArrayList<>();
+        int chosen = left ? LaternaData.notchLeft() : LaternaData.notchRight();
+        for (int i = 0; i < LaternaData.NOTCH_ITEMS.length; i++) {
+            int item = LaternaData.NOTCH_ITEMS[i];
+            options.add(UiOptionItem.from(getContext().getString(NOTCH_NAMES[i]), option -> {
+                if (left) {
+                    mData.setNotchLeft(item);
+                } else {
+                    mData.setNotchRight(item);
+                }
+            }, item == chosen));
+        }
+        return options;
     }
 
     /** The accent as a row that shows its color and name and leads to the accent's own page. */

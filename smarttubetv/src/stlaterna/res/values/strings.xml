@@ -6,4 +6,8 @@
     <string translatable="false" name="search_label">Laterna</string>
     <string translatable="false" name="settings_description">Laterna videos</string>
     <string translatable="false" name="search_authority">io.github.esteemworks.laterna.search_provider</string>
+    <!-- The player button opens the comments, or the chat of a live stream: named by what it shows most. -->
+    <string name="open_chat">Comments</string>
+    <!-- The player's clock hangs from the top edge in the middle (TvHomeNotch), no longer in the corner. -->
+    <string name="player_corner_clock">Player: clock in the notch at the top</string>
 </resources>

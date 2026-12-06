@@ -65,6 +65,7 @@ public class ChatPreferenceDialogFragment extends LeanbackPreferenceDialogFragme
                     .circleCrop() // resize image
                     .into(imageView));
         messagesList.setAdapter(adapter);
+        com.liskovsoft.smartyoutubetv2.tv.util.TvHomeComments.sheet(view, messagesList); // TV Home: the live chat in the sheet of the dialogs
 
         if (mChatReceiver != null) {
             mChatReceiver.setCallback(chatItem -> adapter.addToStart(ChatItemMessage.from(chatItem), true));

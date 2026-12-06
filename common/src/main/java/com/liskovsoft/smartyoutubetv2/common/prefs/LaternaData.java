@@ -83,6 +83,10 @@ public final class LaternaData {
     private static int sBar = -1; // set from the preferences when the data is made
     private static String sGlass = GLASS_FROSTED;
     private static String sBackground = BACKGROUND_LANTERNS;
+    private static int sNotchLeft = 1; // NOTCH_CHANNEL, set from the preferences when the data is made
+    private static int sNotchRight = 3; // NOTCH_TIME_LEFT
+    private static boolean sNotchLine = true;
+    private static boolean sNotchChapters = true;
     /** The launcher's color as last read, kept; null until it was read once. */
     @Nullable
     private static int[] sLauncherTones;
@@ -97,6 +101,10 @@ public final class LaternaData {
         sBar = mPrefs.getInt("bar", BAR_DEFAULT);
         sGlass = mPrefs.getString("glass", GLASS_FROSTED);
         sBackground = mPrefs.getString("background", BACKGROUND_LANTERNS);
+        sNotchLeft = mPrefs.getInt("notchLeft", NOTCH_CHANNEL);
+        sNotchRight = mPrefs.getInt("notchRight", NOTCH_TIME_LEFT);
+        sNotchLine = mPrefs.getBoolean("notchLine", true);
+        sNotchChapters = mPrefs.getBoolean("notchChapters", true);
         String tones = mPrefs.getString("launcherTones", null);
         sLauncherTones = parseTones(tones);
         sLauncherName = mPrefs.getString("launcherName", "");
@@ -230,6 +238,59 @@ public final class LaternaData {
     public void setInBar(int button, boolean inBar) {
         sBar = inBar ? bar() | button : bar() & ~button;
         mPrefs.edit().putInt("bar", sBar).apply();
+    }
+
+    /**
+     * What the notch in the player shows beside the time, left and right of it (design N5): nothing, the channel's
+     * picture, a ring of how far the video is, the time left, when it ends, its likes or the chapter's number. By default
+     * the channel's picture and the time left, as the design shows it.
+     */
+    public static final int NOTCH_OFF = 0;
+    public static final int NOTCH_CHANNEL = 1;
+    public static final int NOTCH_RING = 2;
+    public static final int NOTCH_TIME_LEFT = 3;
+    public static final int NOTCH_ENDS = 4;
+    public static final int NOTCH_LIKES = 5;
+    public static final int NOTCH_CHAPTER = 6;
+    public static final int[] NOTCH_ITEMS = {NOTCH_OFF, NOTCH_CHANNEL, NOTCH_RING, NOTCH_TIME_LEFT, NOTCH_ENDS, NOTCH_LIKES,
+            NOTCH_CHAPTER};
+
+    public static int notchLeft() {
+        return sNotchLeft;
+    }
+
+    public static int notchRight() {
+        return sNotchRight;
+    }
+
+    /** The line along the notch's lower edge that shows how far the video is. */
+    public static boolean notchLine() {
+        return sNotchLine;
+    }
+
+    /** Whether the notch names a chapter that begins. */
+    public static boolean notchChapters() {
+        return sNotchChapters;
+    }
+
+    public void setNotchLeft(int item) {
+        sNotchLeft = item;
+        mPrefs.edit().putInt("notchLeft", item).apply();
+    }
+
+    public void setNotchRight(int item) {
+        sNotchRight = item;
+        mPrefs.edit().putInt("notchRight", item).apply();
+    }
+
+    public void setNotchLine(boolean line) {
+        sNotchLine = line;
+        mPrefs.edit().putBoolean("notchLine", line).apply();
+    }
+
+    public void setNotchChapters(boolean chapters) {
+        sNotchChapters = chapters;
+        mPrefs.edit().putBoolean("notchChapters", chapters).apply();
     }
 
     public void setMotion(boolean motion) {

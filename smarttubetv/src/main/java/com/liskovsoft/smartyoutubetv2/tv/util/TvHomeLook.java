@@ -11,8 +11,10 @@ import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.RelativeSizeSpan;
+import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.ViewTreeObserver;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
@@ -1133,6 +1135,25 @@ public final class TvHomeLook {
     }
 
     /** The player buttons' pitch, center to center, in px: 76 of plate and 14 apart (design: Player). 0 while off. */
+    /**
+     * Laterna's player buttons stand side by side in their bar. SmartTube's bar keeps the buttons' centres apart by a
+     * fixed pitch, so a button that grows to show its name covered the next one; side by side it moves them instead.
+     */
+    public static boolean flowControls(@Nullable ViewGroup bar) {
+        if (bar == null || !isOn(bar.getContext())) {
+            return false;
+        }
+        for (int i = 0; i < bar.getChildCount(); i++) {
+            ViewGroup.LayoutParams p = bar.getChildAt(i).getLayoutParams();
+            if (p instanceof ViewGroup.MarginLayoutParams) {
+                ((ViewGroup.MarginLayoutParams) p).setMarginStart(0);
+                ((ViewGroup.MarginLayoutParams) p).leftMargin = 0;
+                ((ViewGroup.MarginLayoutParams) p).rightMargin = 0;
+            }
+        }
+        return true;
+    }
+
     public static int controlPitch(Context context) {
         return isOn(context) ? TvHomeGlass.pxi(context, 90) : 0;
     }
@@ -1155,9 +1176,107 @@ public final class TvHomeLook {
         lp.width = cell;
         lp.height = cell;
         button.setLayoutParams(lp);
-        int inset = TvHomeGlass.pxi(c, 7);
-        float plateRadius = TvHomeGlass.px(c, 24);
         plates(button, 0x00FFFFFF);
+        nameOnFocus(root, button, cell);
+    }
+
+    /**
+     * The focused player button names itself inside its pill (design: Round 2, D1): its plate grows to the symbol and
+     * the word. It replaced the tooltip, which hung over the times and stayed behind when the controls faded.
+     */
+    private static void nameOnFocus(View root, View button, int cell) {
+        if (!(root instanceof FrameLayout) || root.getTag(R.id.tvhome_button_name) != null) {
+            return;
+        }
+        Context c = root.getContext();
+        TextView name = new TextView(c);
+        root.setTag(R.id.tvhome_button_name, name);
+        name.setTypeface(TvHomeGlass.text(c, 700, 28));
+        name.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(c, 28));
+        name.setTextColor(ContextCompat.getColor(c, R.color.tvhome_text));
+        name.setSingleLine(true);
+        name.setIncludeFontPadding(false);
+        name.setAlpha(0f);
+        name.setFocusable(false);
+        name.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        // The name is as wide as the grown plate leaves room for: at rest 0, so the cell stays a cell and the bar its width.
+        FrameLayout.LayoutParams nameParams = new FrameLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.START | Gravity.CENTER_VERTICAL);
+        int nameStart = cell - TvHomeGlass.pxi(c, 14);
+        nameParams.setMarginStart(nameStart);
+        ((FrameLayout) root).addView(name, nameParams);
+        // The symbol keeps its place at the start of the plate when the plate grows.
+        View icon = root.findViewById(R.id.icon);
+        if (icon != null && icon.getLayoutParams() instanceof FrameLayout.LayoutParams) {
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) icon.getLayoutParams();
+            if (lp.width > 0) {
+                lp.gravity = Gravity.START | Gravity.CENTER_VERTICAL;
+                lp.setMarginStart((cell - lp.width) / 2);
+                icon.setLayoutParams(lp);
+            }
+        }
+        int pad = TvHomeGlass.pxi(c, 22);
+        ViewTreeObserver.OnGlobalFocusChangeListener focus = (oldFocus, newFocus) -> {
+            boolean on = newFocus == button;
+            if (on == Boolean.TRUE.equals(button.getTag(R.id.tvhome_button_grown))) {
+                return;
+            }
+            CharSequence word = button.getContentDescription();
+            if (on && TextUtils.isEmpty(word)) {
+                return;
+            }
+            button.setTag(R.id.tvhome_button_grown, on);
+            if (on) {
+                name.setText(word);
+            }
+            int to = on ? cell + Math.round(name.getPaint().measureText(String.valueOf(word))) + pad : cell;
+            ViewGroup.LayoutParams lp = button.getLayoutParams();
+            Object running = button.getTag(R.id.tvhome_button_grow);
+            if (running instanceof android.animation.Animator) {
+                ((android.animation.Animator) running).cancel();
+            }
+            if (!TvHomeGlass.motion(c) || !button.isLaidOut()) {
+                lp.width = to;
+                button.setLayoutParams(lp);
+                nameParams.width = Math.max(0, to - nameStart);
+                name.setLayoutParams(nameParams);
+                name.setAlpha(on ? 1f : 0f);
+                return;
+            }
+            android.animation.ValueAnimator grow = android.animation.ValueAnimator.ofInt(lp.width, to);
+            grow.setDuration(TvHomeGlass.ms(c, on ? TvHomeGlass.FOCUS_IN : TvHomeGlass.FOCUS_OUT));
+            grow.setInterpolator(TvHomeGlass.EASE_OUT);
+            float from = name.getAlpha();
+            grow.addUpdateListener(a -> {
+                lp.width = (int) a.getAnimatedValue();
+                button.setLayoutParams(lp);
+                nameParams.width = Math.max(0, lp.width - nameStart);
+                name.setLayoutParams(nameParams);
+                name.setAlpha(from + ((on ? 1f : 0f) - from) * a.getAnimatedFraction());
+            });
+            button.setTag(R.id.tvhome_button_grow, grow);
+            grow.start();
+        };
+        root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View v) {
+                v.getViewTreeObserver().addOnGlobalFocusChangeListener(focus);
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View v) {
+                v.getViewTreeObserver().removeOnGlobalFocusChangeListener(focus);
+                ViewGroup.LayoutParams lp = button.getLayoutParams();
+                if (lp.width != cell) {
+                    lp.width = cell;
+                    button.setLayoutParams(lp);
+                }
+                button.setTag(R.id.tvhome_button_grown, Boolean.FALSE);
+                nameParams.width = 0;
+                name.setLayoutParams(nameParams);
+                name.setAlpha(0f);
+            }
+        });
     }
 
     /**
@@ -2407,7 +2526,8 @@ public final class TvHomeLook {
     /** Fades a focus plate in or out; it arrives a little slower than it leaves (launcher, fadeRing). */
     /** The account in the rail names itself beside its orb; a hint would repeat it and take the orb's focus listener. */
     public static boolean noTooltip(View view) {
-        return view.getId() == R.id.account_orb && isOn(view.getContext());
+        // The player's buttons name themselves inside their pill (nameOnFocus).
+        return (view.getId() == R.id.account_orb || view.getId() == R.id.button) && isOn(view.getContext());
     }
 
     public static void fade(View host, android.graphics.drawable.Drawable plate, boolean show) {

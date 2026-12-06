@@ -21,4 +21,19 @@
     <string name="laterna_group_player">Player</string>
     <string name="laterna_bar">Buttons in the bar</string>
     <string name="laterna_bar_count">%d in the bar</string>
+    <!-- The notch in the player (TvHomeNotch): what it shows beside the time. -->
+    <string name="laterna_notch">Notch</string>
+    <string name="laterna_notch_show">Show the notch</string>
+    <string name="laterna_notch_left">Left</string>
+    <string name="laterna_notch_right">Right</string>
+    <string name="laterna_notch_line">Progress line</string>
+    <string name="laterna_notch_moments">Moments</string>
+    <string name="laterna_notch_chapters">Chapter changes</string>
+    <string name="laterna_notch_off">Off</string>
+    <string name="laterna_notch_channel">Channel picture</string>
+    <string name="laterna_notch_ring">Progress ring</string>
+    <string name="laterna_notch_left_time">Time left</string>
+    <string name="laterna_notch_ends">Ends at</string>
+    <string name="laterna_notch_likes">Likes</string>
+    <string name="laterna_notch_chapter">Chapter number</string>
 </resources>

@@ -2,4 +2,11 @@
 <!-- Laterna's own words. -->
 <resources>
     <string name="tvhome_more">More</string>
+    <!-- More names what a row does; the state stands soft under it. -->
+    <string name="tvhome_unsubscribe">Unsubscribe</string>
+    <!-- The notch names a chapter as it begins: its number, then its title. -->
+    <string name="tvhome_chapter">Chapter %d</string>
+    <!-- The notch: when the video ends, and the chapter that plays of how many. -->
+    <string name="tvhome_notch_ends">ends %s</string>
+    <string name="tvhome_notch_chapter">%1$d of %2$d</string>
 </resources>

@@ -46,6 +46,17 @@ public class RowLook {
         return null;
     }
 
+    /** A picture before the name instead of {@link #icon}: a Drawable of the tv module (a player button's symbol). */
+    @Nullable
+    public Object picture() {
+        return null;
+    }
+
+    /** Whether the row leads on to a page (chevron). By default every row that is not one of a choice. */
+    public boolean leadsOn() {
+        return chosen() == null;
+    }
+
     /** Null: the row leads on (chevron). True or false: the row is one of a choice, checked when chosen. */
     @Nullable
     public Boolean chosen() {

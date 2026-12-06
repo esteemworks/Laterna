@@ -2,6 +2,14 @@
 
 Laterna follows SmartTube's version numbers; each entry names the SmartTube version it is built on.
 
+## 32.87.7 (SmartTube 32.87)
+
+- Player: the clock now hangs from the top edge in the middle as a small black notch, instead of the corner where subtitles and logos live. Beside the time it can show the channel's picture, a progress ring, the time left, when the video ends, its likes or the chapter's number; a thin line shows how far the video is, and a chapter that begins is named for a few seconds. All of it is set under Settings, Laterna, Notch
+- Player: the buttons name themselves when they get the focus, the button grows to hold its name and the others move aside. The tooltips are gone: they stayed on the picture as lone labels when the controls hid, and stood over each other
+- Comments and live chat in Laterna's sheet: one row per comment with the picture, the author and the age, the words, and likes and replies as symbols; no bubbles. The player button is called Comments
+- Chapters as a row of cards under the controls, each with its title and start time
+- More: the further actions with their own symbols, and Unsubscribe named as such while subscribed
+
 ## 32.87.6 (SmartTube 32.87)
 
 - Player: no more crashes on TVs with a Realtek chip (the TCL among them) while moving through the player. The glass of the buttons took its color from frames copied out of the playing video, and the driver of those TVs crashed in that copy; it now takes its color from the video's thumbnail, once per video

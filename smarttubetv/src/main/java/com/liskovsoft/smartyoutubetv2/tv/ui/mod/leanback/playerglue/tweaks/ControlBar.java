@@ -127,6 +127,7 @@ class ControlBar extends LinearLayout {
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        if (com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook.flowControls(this)) { super.onMeasure(widthMeasureSpec, heightMeasureSpec); return; } // TV Home: buttons side by side, one grown with its name moves its neighbours
         super.onMeasure(widthMeasureSpec, heightMeasureSpec);
         if (mChildMarginFromCenter <= 0) {
             return;

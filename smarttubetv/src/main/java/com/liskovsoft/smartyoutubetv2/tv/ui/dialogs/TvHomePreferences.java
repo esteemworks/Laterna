@@ -53,6 +53,8 @@ public final class TvHomePreferences {
             if (look != null && look.swatch != null) {
                 // The color the row is about, shown, not only named: a disc of its tones, as on the launcher.
                 setIcon(disc(look.swatch));
+            } else if (look != null && look.picture() instanceof Drawable) {
+                setIcon((Drawable) look.picture());
             } else if (look != null && look.icon != 0) {
                 setIcon(look.icon);
             }
@@ -71,7 +73,7 @@ public final class TvHomePreferences {
             }
             // A page of the settings leads on (chevron); a row of a choice carries the check when it is the chosen one.
             Boolean chosen = mLook.chosen();
-            trail(holder, mLook.value(), chosen == null, mLook.valueSwatch(), Boolean.TRUE.equals(chosen));
+            trail(holder, mLook.value(), mLook.leadsOn(), mLook.valueSwatch(), Boolean.TRUE.equals(chosen));
         }
 
         @Override

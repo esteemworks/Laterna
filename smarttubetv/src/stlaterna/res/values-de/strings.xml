@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Laterna's German words where they differ from SmartTube's. -->
+<resources>
+    <string name="open_chat">Kommentare</string>
+    <string name="player_corner_clock">Player: Uhr in der Notch oben</string>
+</resources>

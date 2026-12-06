@@ -19,4 +19,18 @@
     <string name="laterna_group_player">Player</string>
     <string name="laterna_bar">Knöpfe in der Leiste</string>
     <string name="laterna_bar_count">%d in der Leiste</string>
+    <string name="laterna_notch">Notch</string>
+    <string name="laterna_notch_show">Notch zeigen</string>
+    <string name="laterna_notch_left">Links</string>
+    <string name="laterna_notch_right">Rechts</string>
+    <string name="laterna_notch_line">Fortschrittslinie</string>
+    <string name="laterna_notch_moments">Momente</string>
+    <string name="laterna_notch_chapters">Kapitelwechsel</string>
+    <string name="laterna_notch_off">Aus</string>
+    <string name="laterna_notch_channel">Kanalbild</string>
+    <string name="laterna_notch_ring">Fortschrittsring</string>
+    <string name="laterna_notch_left_time">Restzeit</string>
+    <string name="laterna_notch_ends">Endet um</string>
+    <string name="laterna_notch_likes">Likes</string>
+    <string name="laterna_notch_chapter">Kapitelnummer</string>
 </resources>

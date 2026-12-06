@@ -51,6 +51,7 @@ public class ChatItemMessage implements IMessage {
                     commentItem.isLiked() ? String.format("(%s)", context.getString(R.string.you_liked)) : null);
             message.mText = TextUtils.concat(Utils.bold(header), "\n", Utils.createSmallNewLine(), commentItem.getMessage());
         }
+        message.mText = com.liskovsoft.smartyoutubetv2.tv.util.TvHomeComments.text(context, commentItem, message.mText); // TV Home: the comment in Laterna's rows, likes and replies as symbols
         message.mAuthor = ChatItemAuthor.from(commentItem);
         message.mCreatedAt = new Date();
         message.mCommentItem = commentItem;

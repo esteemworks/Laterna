@@ -8,6 +8,7 @@ import androidx.core.content.ContextCompat;
 import androidx.leanback.widget.Action;
 import androidx.leanback.widget.ArrayObjectAdapter;
 import androidx.leanback.widget.PlaybackControlsRow;
+import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.RowLook;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.UiOptionItem;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter;
 import com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData;
@@ -123,11 +124,18 @@ public final class TvHomeButtons {
             if (title == null || !tweaks.isPlayerButtonEnabled(button[0])) {
                 continue;
             }
+            CharSequence words = null;
+            if (button[1] == R.id.action_subscribe && rest instanceof PlaybackControlsRow.MultiAction) {
+                // SmartTube's labels are the state (Subscribed); the row names what it does, the state goes under it.
+                boolean on = ((PlaybackControlsRow.MultiAction) rest).getIndex() == 1;
+                words = on ? title : null;
+                title = context.getString(on ? R.string.tvhome_unsubscribe : R.string.action_subscribe);
+            }
             dialog.appendSingleButton(UiOptionItem.from(title, option -> {
                 dialog.closeDialog();
                 // After the list has gone: some of them open a dialog of their own.
                 main.post(() -> click.on(rest));
-            }));
+            }, false, new ActionLook(rest.getIcon(), words)));
         }
         dialog.showDialog(context.getString(R.string.tvhome_more));
         return true;
@@ -138,6 +146,37 @@ public final class TvHomeButtons {
         Action action = actions.get(id);
         if (action != null && tweaks.isPlayerButtonEnabled(button)) {
             adapter.add(action);
+        }
+    }
+
+    /** A row of More: the button's own symbol before its name, a state under it, no chevron (it acts, it does not lead on). */
+    private static final class ActionLook extends RowLook {
+        @Nullable
+        private final android.graphics.drawable.Drawable mPicture;
+        @Nullable
+        private final CharSequence mWords;
+
+        ActionLook(@Nullable android.graphics.drawable.Drawable picture, @Nullable CharSequence words) {
+            super(0, null);
+            mPicture = picture != null && picture.getConstantState() != null ? picture.getConstantState().newDrawable().mutate() : picture;
+            mWords = words;
+        }
+
+        @Nullable
+        @Override
+        public Object picture() {
+            return mPicture;
+        }
+
+        @Nullable
+        @Override
+        public CharSequence words() {
+            return mWords;
+        }
+
+        @Override
+        public boolean leadsOn() {
+            return false;
         }
     }
 

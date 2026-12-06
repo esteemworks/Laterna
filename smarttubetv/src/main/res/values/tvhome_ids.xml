@@ -33,6 +33,11 @@
     <item name="tvhome_active" type="id" />
     <item name="tvhome_player_bar" type="id" />
     <item name="tvhome_sheet_rows" type="id" />
+    <item name="tvhome_comment_row" type="id" />
+    <item name="tvhome_notch" type="id" />
+    <item name="tvhome_button_name" type="id" />
+    <item name="tvhome_button_grown" type="id" />
+    <item name="tvhome_button_grow" type="id" />
     <item name="tvhome_about_head" type="id" />
     <item name="tvhome_info_line" type="id" />
     <item name="tvhome_player_buttons" type="id" />

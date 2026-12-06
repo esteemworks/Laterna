@@ -131,14 +131,14 @@ public class VideoCardPresenter extends LongClickPresenter {
         Context context = cardView.getContext();
 
         cardView.setTitleText(video.getTitle());
-        cardView.setContentText(TvHomeLook.cardMeta(context, video.getSecondTitle()));
+        cardView.setContentText(TvHomeLook.cardMeta(context, video.isChapter && TvHomeLook.isOn(context) ? video.badge : video.getSecondTitle())); // TV Home: a chapter names its start under its title, in the accent
         // Count progress that very close to zero. E.g. when user closed video immediately.
         cardView.setProgress(video.percentWatched > 0 && video.percentWatched < 1 ? 1 : Math.round(video.percentWatched));
         cardView.setBadgeText(
                 video.hasNewContent ? context.getString(R.string.badge_new_content) :
                 video.isLive ? context.getString(R.string.badge_live) :
                 video.isShorts && !TvHomeLook.isOn(context) ? context.getString(R.string.header_shorts).toUpperCase() : // TV Home: the upright card says it
-                video.badge
+                video.isChapter && TvHomeLook.isOn(context) ? null : video.badge // TV Home: no duration badge on a chapter, its start stands under it
         );
         cardView.setBadgeColor(video.hasNewContent || video.isLive || video.isUpcoming ?
                 ContextCompat.getColor(context, R.color.dark_red) : ContextCompat.getColor(context, R.color.black));

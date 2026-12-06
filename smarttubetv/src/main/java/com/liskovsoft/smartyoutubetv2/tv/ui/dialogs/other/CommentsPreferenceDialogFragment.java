@@ -97,6 +97,7 @@ public class CommentsPreferenceDialogFragment extends LeanbackPreferenceDialogFr
         adapter.setOnMessageViewLongClickListener((v, message) -> mCommentsReceiver.onCommentLongClicked(message.getCommentItem()));
         adapter.setOnMessageViewFocusListener((view1, message) -> mFocusedMessage = message);
         messagesList.setAdapter(adapter);
+        com.liskovsoft.smartyoutubetv2.tv.util.TvHomeComments.sheet(view, messagesList); // TV Home: the comments in the sheet of the dialogs
         messagesList.requestFocus(); // hold focus even when there's no messages
         adapter.enableStackFromEnd(true);
         adapter.setLoadingMessage(mCommentsReceiver.getLoadingMessage());

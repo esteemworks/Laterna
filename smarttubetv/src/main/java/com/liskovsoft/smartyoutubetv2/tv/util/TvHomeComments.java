@@ -1,0 +1,225 @@
+package com.liskovsoft.smartyoutubetv2.tv.util;
+
+import android.content.Context;
+import android.graphics.Paint;
+import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.StateListDrawable;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.TextPaint;
+import android.text.TextUtils;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.ImageSpan;
+import android.text.style.MetricAffectingSpan;
+import android.util.TypedValue;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ImageView;
+import android.widget.RelativeLayout;
+import android.widget.TextView;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
+import androidx.recyclerview.widget.RecyclerView;
+import com.liskovsoft.mediaserviceinterfaces.data.CommentItem;
+import com.liskovsoft.smartyoutubetv2.tv.R;
+
+/**
+ * Comments, their replies and the live chat in Laterna (design: Laterna player redesign, D3 and D4): the sheet of the
+ * dialogs instead of SmartTube's chat, one row per comment with its picture, the author in the heavy cut and the age
+ * soft beside it, the text in the reading cut, and under it the likes and the replies as symbols with a number, the
+ * replies in the accent. The row takes the family's focus plate; no bubbles, no separators, no emoji.
+ */
+public final class TvHomeComments {
+    private TvHomeComments() {
+    }
+
+    public static boolean isOn(@Nullable Context context) {
+        return context != null && TvHomeLook.isOn(context);
+    }
+
+    /** The comment as one text: head (author, age), the words, the foot (likes, replies, liked by you). */
+    @Nullable
+    public static CharSequence text(Context context, CommentItem item, @Nullable CharSequence fallback) {
+        if (!isOn(context) || item == null || item.getMessage() == null || item.getMessage().trim().isEmpty()) {
+            return fallback;
+        }
+        int soft = ContextCompat.getColor(context, R.color.tvhome_text_soft);
+        SpannableStringBuilder out = new SpannableStringBuilder();
+        if (!TextUtils.isEmpty(item.getAuthorName())) {
+            append(out, item.getAuthorName().trim(), new Cut(TvHomeGlass.text(context, 800, 26), TvHomeGlass.px(context, 26), 0));
+        }
+        if (!TextUtils.isEmpty(item.getPublishedDate())) {
+            out.append("   ");
+            append(out, item.getPublishedDate().trim(), new Cut(TvHomeGlass.text(context, 600, 26), TvHomeGlass.px(context, 26), soft));
+        }
+        if (out.length() > 0) {
+            out.append("\n");
+        }
+        out.append(item.getMessage().trim());
+        boolean foot = false;
+        if (!TextUtils.isEmpty(item.getLikeCount())) {
+            out.append("\n");
+            foot = true;
+            symbol(context, out, R.drawable.tvhome_ic_thumb, soft);
+            append(out, " " + item.getLikeCount().trim(), new Cut(TvHomeGlass.text(context, 700, 24), TvHomeGlass.px(context, 24), soft));
+        }
+        if (!TextUtils.isEmpty(item.getReplyCount())) {
+            out.append(foot ? "      " : "\n");
+            foot = true;
+            int accent = TvHomeLook.accentLight(context);
+            symbol(context, out, R.drawable.tvhome_ic_reply, accent);
+            append(out, " " + item.getReplyCount().trim(), new Cut(TvHomeGlass.text(context, 700, 24), TvHomeGlass.px(context, 24), accent));
+        }
+        if (item.isLiked()) {
+            out.append(foot ? "      " : "\n");
+            symbol(context, out, R.drawable.tvhome_ic_heart, soft);
+            String liked = context.getString(R.string.you_liked);
+            liked = liked.isEmpty() ? liked : Character.toUpperCase(liked.charAt(0)) + liked.substring(1);
+            append(out, " " + liked, new Cut(TvHomeGlass.text(context, 700, 24), TvHomeGlass.px(context, 24), soft));
+        }
+        return out;
+    }
+
+    /**
+     * The comments' sheet: the glass and the head of the other sheets, the rows 40 from its edges, fading at the top
+     * and the bottom, each row restyled as it comes in.
+     */
+    public static void sheet(@Nullable View root, @Nullable RecyclerView list) {
+        if (root == null || !isOn(root.getContext())) {
+            return;
+        }
+        TvHomeLook.preferencePanel(root);
+        if (list == null) {
+            return;
+        }
+        Context c = root.getContext();
+        int side = TvHomeGlass.pxi(c, 20);
+        list.setPaddingRelative(side, TvHomeGlass.pxi(c, 4), side, TvHomeGlass.pxi(c, 32));
+        list.setClipToPadding(false);
+        list.setVerticalFadingEdgeEnabled(true);
+        list.setFadingEdgeLength(TvHomeGlass.pxi(c, 56));
+        if (list.getTag(R.id.tvhome_sheet_rows) != null) {
+            return;
+        }
+        list.setTag(R.id.tvhome_sheet_rows, Boolean.TRUE);
+        list.addOnChildAttachStateChangeListener(new RecyclerView.OnChildAttachStateChangeListener() {
+            @Override
+            public void onChildViewAttachedToWindow(@NonNull View child) {
+                row(child);
+            }
+
+            @Override
+            public void onChildViewDetachedFromWindow(@NonNull View child) {
+            }
+        });
+    }
+
+    /** One comment: the plate on the whole row, the picture 56 round at the top, the words beside it. */
+    static void row(View row) {
+        Context c = row.getContext();
+        View bubble = row.findViewById(com.stfalcon.chatkit.R.id.bubble);
+        TextView text = row.findViewById(com.stfalcon.chatkit.R.id.messageText);
+        if (bubble == null || text == null) {
+            return; // the loading line, the date header
+        }
+        if (row.getTag(R.id.tvhome_comment_row) == null) {
+            row.setTag(R.id.tvhome_comment_row, Boolean.TRUE);
+            StateListDrawable plate = new StateListDrawable();
+            plate.addState(new int[] {android.R.attr.state_focused}, new TvHomeGlass.FocusPlate(c, TvHomeGlass.px(c, 28)));
+            plate.addState(new int[] {}, new ColorDrawable(0));
+            row.setBackground(plate);
+            int padH = TvHomeGlass.pxi(c, 26);
+            int padV = TvHomeGlass.pxi(c, 22);
+            row.setPadding(padH, padV, padH, padV);
+            if (row.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) row.getLayoutParams();
+                lp.leftMargin = 0;
+                lp.rightMargin = 0;
+                lp.topMargin = 0;
+                lp.bottomMargin = TvHomeGlass.pxi(c, 4);
+                row.setLayoutParams(lp);
+            }
+            View avatar = row.findViewById(com.stfalcon.chatkit.R.id.messageUserAvatar);
+            if (avatar instanceof ImageView) {
+                ViewGroup.LayoutParams p = avatar.getLayoutParams();
+                p.width = TvHomeGlass.pxi(c, 56);
+                p.height = TvHomeGlass.pxi(c, 56);
+                if (p instanceof RelativeLayout.LayoutParams) {
+                    ((RelativeLayout.LayoutParams) p).topMargin = TvHomeGlass.pxi(c, 2);
+                    ((RelativeLayout.LayoutParams) p).setMarginEnd(TvHomeGlass.pxi(c, 22));
+                    ((RelativeLayout.LayoutParams) p).rightMargin = TvHomeGlass.pxi(c, 22);
+                }
+                avatar.setLayoutParams(p);
+            }
+            if (bubble.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) bubble.getLayoutParams();
+                lp.rightMargin = 0;
+                lp.setMarginEnd(0);
+                bubble.setLayoutParams(lp);
+            }
+        }
+        // Chatkit sets its bubble again with each new holder: kept clear each time.
+        bubble.setBackground(null);
+        bubble.setPadding(0, 0, 0, 0);
+        text.setTypeface(TvHomeGlass.text(c, 500, 29));
+        text.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(c, 29));
+        text.setTextColor(0xFFF1EFF4);
+        text.setLinkTextColor(TvHomeLook.accentLight(c));
+        text.setLineSpacing(TvHomeGlass.px(c, 8), 1f);
+        text.setIncludeFontPadding(false);
+    }
+
+    private static void append(SpannableStringBuilder out, CharSequence part, Object span) {
+        int start = out.length();
+        out.append(part);
+        out.setSpan(span, start, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+    }
+
+    private static void symbol(Context context, SpannableStringBuilder out, int drawable, int color) {
+        Drawable icon = ContextCompat.getDrawable(context, drawable);
+        if (icon == null) {
+            return;
+        }
+        icon = icon.mutate();
+        icon.setTint(color);
+        int size = TvHomeGlass.pxi(context, 24);
+        icon.setBounds(0, 0, size, size);
+        int start = out.length();
+        out.append(" ");
+        out.setSpan(new ImageSpan(icon, ImageSpan.ALIGN_BOTTOM), start, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+    }
+
+    /** A cut of the family's face, its size and color for a part of the text (TypefaceSpan takes a face only on 28). */
+    private static final class Cut extends MetricAffectingSpan {
+        private final Typeface mFace;
+        private final float mSize;
+        private final int mColor;
+
+        Cut(Typeface face, float size, int color) {
+            mFace = face;
+            mSize = size;
+            mColor = color;
+        }
+
+        @Override
+        public void updateMeasureState(@NonNull TextPaint paint) {
+            apply(paint);
+        }
+
+        @Override
+        public void updateDrawState(TextPaint paint) {
+            apply(paint);
+            if (mColor != 0) {
+                paint.setColor(mColor);
+            }
+        }
+
+        private void apply(Paint paint) {
+            paint.setTypeface(mFace);
+            paint.setTextSize(mSize);
+        }
+    }
+}
