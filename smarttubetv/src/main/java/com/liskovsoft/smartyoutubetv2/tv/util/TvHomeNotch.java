@@ -55,6 +55,7 @@ public final class TvHomeNotch {
         if (root == null) {
             return;
         }
+        TvHomeTooltip.attach(root);
         Notch notch = root.findViewById(R.id.tvhome_notch);
         if (notch == null) {
             notch = new Notch(root.getContext());
@@ -205,6 +206,8 @@ public final class TvHomeNotch {
         private final Path mShape = new Path();
         private final RectF mArc = new RectF();
         private final int mHeight;
+        /** The height while the progress line shows: the line gets a band of its own under the content. */
+        private final int mHeightLined;
         private final float mShoulder;
         private final float mCorner;
         private final float mPad;
@@ -253,6 +256,7 @@ public final class TvHomeNotch {
         Notch(Context context) {
             super(context);
             mHeight = TvHomeGlass.pxi(context, 52);
+            mHeightLined = TvHomeGlass.pxi(context, 60);
             mShoulder = TvHomeGlass.px(context, 18);
             mCorner = TvHomeGlass.px(context, 26);
             mPad = TvHomeGlass.px(context, 30);
@@ -312,6 +316,7 @@ public final class TvHomeNotch {
                 mRight = right;
                 mShowLine = line;
                 changed();
+                requestLayout();
             }
         }
 
@@ -350,7 +355,11 @@ public final class TvHomeNotch {
 
         void progress(float progress) {
             if (Math.abs(progress - mProgress) > 0.0005f) {
+                boolean lined = line();
                 mProgress = progress;
+                if (lined != line()) {
+                    requestLayout();
+                }
                 invalidate();
             }
         }
@@ -447,7 +456,7 @@ public final class TvHomeNotch {
             if (mWidth <= 0f) {
                 mWidth = mShown >= 1f ? momentWidth() : restWidth();
             }
-            setMeasuredDimension(Math.round(mWidth + 2 * mShoulder), mHeight);
+            setMeasuredDimension(Math.round(mWidth + 2 * mShoulder), line() ? mHeightLined : mHeight);
         }
 
         @Override
@@ -491,10 +500,10 @@ public final class TvHomeNotch {
 
             canvas.save();
             canvas.clipRect(left, 0, right, h);
-            float lift = line() ? mLine : 0;
-            float middle = h / 2 - lift;
-            float base = h / 2 - (mText.descent() + mText.ascent()) / 2 - lift;
-            float softBase = h / 2 - (mSoft.descent() + mSoft.ascent()) / 2 - lift;
+            // With the line the notch is 60 high and the content centred 25 down: 8 between the picture (34) and the line.
+            float middle = line() ? TvHomeGlass.px(getContext(), 25) : h / 2;
+            float base = middle - (mText.descent() + mText.ascent()) / 2;
+            float softBase = middle - (mSoft.descent() + mSoft.ascent()) / 2;
             if (mShown < 1f) {
                 int alpha = Math.round(255 * (1f - mShown));
                 float total = restWidth() - 2 * mPad;
@@ -549,7 +558,7 @@ public final class TvHomeNotch {
             if (line()) {
                 float from = left + mCorner;
                 float to = right - mCorner;
-                float y = h - TvHomeGlass.px(getContext(), 8);
+                float y = h - TvHomeGlass.px(getContext(), 7);
                 float r = mLine / 2;
                 canvas.drawRoundRect(from, y - mLine, to, y, r, r, mTrack);
                 if (mProgress > 0f) {

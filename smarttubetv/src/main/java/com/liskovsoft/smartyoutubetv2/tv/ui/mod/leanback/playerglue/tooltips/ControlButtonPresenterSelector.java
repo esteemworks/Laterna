@@ -107,6 +107,7 @@ public class ControlButtonPresenterSelector extends PresenterSelector {
             ActionViewHolder vh = (ActionViewHolder) viewHolder;
 
             vh.mIcon.setImageDrawable(action.getIcon());
+            com.liskovsoft.smartyoutubetv2.tv.util.TvHomeTooltip.bind(vh.mFocusableView, action); // TV Home: the tooltip knows what the button is
             if (action instanceof PaddingAction) {
                 int padding = ((PaddingAction) action).getPadding();
                 if (padding > 0) {

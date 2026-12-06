@@ -9,4 +9,26 @@
     <!-- The notch: when the video ends, and the chapter that plays of how many. -->
     <string name="tvhome_notch_ends">ends %s</string>
     <string name="tvhome_notch_chapter">%1$d of %2$d</string>
+    <!-- The bell's sheet (TvHomeNotifications): its sections, its states and the menu of a notification. -->
+    <string name="tvhome_notif_new">New</string>
+    <string name="tvhome_notif_earlier">Earlier</string>
+    <string name="tvhome_notif_count">%d new</string>
+    <string name="tvhome_notif_empty">Nothing new</string>
+    <string name="tvhome_notif_empty_words">When a channel you get notified about uploads or goes live, it shows here.</string>
+    <string name="tvhome_notif_checked">Checked at %s</string>
+    <string name="tvhome_notif_check">Check again</string>
+    <string name="tvhome_notif_signin">Sign in for notifications</string>
+    <string name="tvhome_notif_signin_words">YouTube sends them only to an account. Updates for Laterna show here either way.</string>
+    <string name="tvhome_notif_signin_button">Sign in</string>
+    <string name="tvhome_notif_failed">Notifications did not load</string>
+    <string name="tvhome_notif_failed_words">YouTube did not answer. Check the connection and try again.</string>
+    <string name="tvhome_notif_retry">Try again</string>
+    <string name="tvhome_notif_update_words">From EsteemWorks</string>
+    <string name="tvhome_notif_install">Install</string>
+    <string name="tvhome_notif_play">Play</string>
+    <string name="tvhome_notif_queue">Add to queue</string>
+    <string name="tvhome_notif_hide">Hide this notification</string>
+    <!-- The player's tooltips (TvHomeTooltip): where next and previous lead. -->
+    <string name="tvhome_tip_next">Next video</string>
+    <string name="tvhome_tip_previous">Previous video</string>
 </resources>

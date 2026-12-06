@@ -184,6 +184,7 @@ public class SurfacePlaybackFragment extends PlaybackSupportFragment {
         }
 
         View backgroundView = (View) Helpers.getField(this, "mBackgroundView");
+        if (com.liskovsoft.smartyoutubetv2.tv.util.TvHomeVeil.take(backgroundView)) return; // TV Home: one veil for controls and suggestions
 
         if (backgroundView != null) {
             backgroundView.setBackgroundResource(resId);

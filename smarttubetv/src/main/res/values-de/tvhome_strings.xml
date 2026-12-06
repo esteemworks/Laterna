@@ -5,4 +5,24 @@
     <string name="tvhome_chapter">Kapitel %d</string>
     <string name="tvhome_notch_ends">Ende %s</string>
     <string name="tvhome_notch_chapter">%1$d von %2$d</string>
+    <string name="tvhome_notif_new">Neu</string>
+    <string name="tvhome_notif_earlier">Früher</string>
+    <string name="tvhome_notif_count">%d neu</string>
+    <string name="tvhome_notif_empty">Nichts Neues</string>
+    <string name="tvhome_notif_empty_words">Lädt ein Kanal hoch oder geht live, von dem du benachrichtigt wirst, steht es hier.</string>
+    <string name="tvhome_notif_checked">Geprüft um %s</string>
+    <string name="tvhome_notif_check">Erneut prüfen</string>
+    <string name="tvhome_notif_signin">Anmelden für Benachrichtigungen</string>
+    <string name="tvhome_notif_signin_words">YouTube schickt sie nur an ein Konto. Updates für Laterna stehen trotzdem hier.</string>
+    <string name="tvhome_notif_signin_button">Anmelden</string>
+    <string name="tvhome_notif_failed">Benachrichtigungen nicht geladen</string>
+    <string name="tvhome_notif_failed_words">YouTube hat nicht geantwortet. Prüfe die Verbindung und versuch es noch einmal.</string>
+    <string name="tvhome_notif_retry">Erneut versuchen</string>
+    <string name="tvhome_notif_update_words">Von EsteemWorks</string>
+    <string name="tvhome_notif_install">Installieren</string>
+    <string name="tvhome_notif_play">Abspielen</string>
+    <string name="tvhome_notif_queue">Zur Warteschlange</string>
+    <string name="tvhome_notif_hide">Diese Benachrichtigung ausblenden</string>
+    <string name="tvhome_tip_next">Nächstes Video</string>
+    <string name="tvhome_tip_previous">Vorheriges Video</string>
 </resources>

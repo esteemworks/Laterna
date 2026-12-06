@@ -13,6 +13,8 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.UiOptionItem
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter;
 import com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData;
+import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
+import com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerConstants;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 
 import java.util.Map;
@@ -96,11 +98,18 @@ public final class TvHomeButtons {
     }
 
     /**
-     * More: the list of the buttons left out of the bar, in the glass of the dialogs. Choosing one closes the list and
-     * clicks it. False if the action is not More.
+     * More: the list of the buttons left out of the bar, in the glass of the dialogs, and at its end the settings that act
+     * on the player (design Round 3, T3). Choosing a button closes the list and clicks it. The playback mode is no
+     * button that cycles through hidden states any more: it leads to its page of choices (T4), from the bar and from
+     * More alike. False if the action is neither.
      */
     public static boolean more(@Nullable Context context, @Nullable Action action, Map<Integer, Action> actions,
                                PlayerTweaksData tweaks, Click click) {
+        if (context != null && action instanceof PlaybackControlsRow.MultiAction && action.getId() == R.id.action_repeat
+                && TvHomeLook.isOn(context)) {
+            playbackModes(context, (PlaybackControlsRow.MultiAction) action);
+            return true;
+        }
         if (context == null || action == null || action.getId() != R.id.tvhome_action_more) {
             return false;
         }
@@ -125,6 +134,13 @@ public final class TvHomeButtons {
                 continue;
             }
             CharSequence words = null;
+            boolean leadsOn = false;
+            if (button[1] == R.id.action_repeat && rest instanceof PlaybackControlsRow.MultiAction) {
+                // The row names the setting, the mode that is on goes under it, and it leads on to the choices.
+                words = title;
+                title = context.getString(R.string.action_repeat_mode);
+                leadsOn = true;
+            }
             if (button[1] == R.id.action_subscribe && rest instanceof PlaybackControlsRow.MultiAction) {
                 // SmartTube's labels are the state (Subscribed); the row names what it does, the state goes under it.
                 boolean on = ((PlaybackControlsRow.MultiAction) rest).getIndex() == 1;
@@ -135,10 +151,57 @@ public final class TvHomeButtons {
                 dialog.closeDialog();
                 // After the list has gone: some of them open a dialog of their own.
                 main.post(() -> click.on(rest));
-            }, false, new ActionLook(rest.getIcon(), words)));
+            }, false, new ActionLook(rest.getIcon(), words, leadsOn)));
         }
+        playerSettings(context, dialog);
         dialog.showDialog(context.getString(R.string.tvhome_more));
         return true;
+    }
+
+    /**
+     * The settings that act on the player, at the end of More: the notch, the buttons in the bar and all of SmartTube's
+     * player settings. A setting is reachable where it acts (Kit: settings where they act).
+     */
+    private static void playerSettings(Context context, AppDialogPresenter dialog) {
+        com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.LaternaSettingsPresenter laterna =
+                com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.LaternaSettingsPresenter.instance(context);
+        dialog.appendCategory(com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.OptionCategory.header(
+                context.getString(R.string.laterna_player_settings)));
+        dialog.appendSingleButton(UiOptionItem.from(context.getString(R.string.laterna_notch), option -> laterna.openNotch(),
+                false, new ActionLook(ContextCompat.getDrawable(context, R.drawable.tvhome_ic_notch), laterna.notchValue(), true)));
+        dialog.appendSingleButton(UiOptionItem.from(context.getString(R.string.laterna_bar), option -> laterna.openBar(),
+                false, new ActionLook(ContextCompat.getDrawable(context, R.drawable.tvhome_ic_bar), laterna.barValue(), true)));
+        dialog.appendSingleButton(UiOptionItem.from(context.getString(R.string.laterna_all_player_settings),
+                option -> com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.PlayerSettingsPresenter.instance(context).show(),
+                false, new ActionLook(ContextCompat.getDrawable(context, R.drawable.tvhome_ic_gear), null, true)));
+    }
+
+    /** The modes in the order of SmartTube's own list (AppDialogUtil.createPlaybackModeCategory). */
+    private static final int[] MODES = {PlayerConstants.PLAYBACK_MODE_ALL, PlayerConstants.PLAYBACK_MODE_ONE,
+            PlayerConstants.PLAYBACK_MODE_SHUFFLE, PlayerConstants.PLAYBACK_MODE_LIST, PlayerConstants.PLAYBACK_MODE_REVERSE_LIST,
+            PlayerConstants.PLAYBACK_MODE_PAUSE, PlayerConstants.PLAYBACK_MODE_CLOSE};
+
+    /**
+     * The playback mode as a page of choices (design T4): every mode with its symbol, the one that is on checked. A
+     * choice takes at once: the mode, the button's symbol, and the check moves; Back closes the page.
+     */
+    private static void playbackModes(Context context, PlaybackControlsRow.MultiAction modes) {
+        AppDialogPresenter page = AppDialogPresenter.instance(context);
+        PlayerData player = PlayerData.instance(context);
+        for (int mode : MODES) {
+            if (mode >= modes.getActionCount()) {
+                continue;
+            }
+            page.appendSingleButton(UiOptionItem.from(modes.getLabel(mode), option -> {
+                player.setPlaybackMode(mode);
+                com.liskovsoft.smartyoutubetv2.common.app.views.PlaybackView view =
+                        com.liskovsoft.smartyoutubetv2.common.app.presenters.PlaybackPresenter.instance(context).getPlayer();
+                if (view != null) {
+                    view.setButtonState(R.id.action_repeat, mode);
+                }
+            }, false, new ChoiceLook(modes.getDrawable(mode), () -> player.getPlaybackMode() == mode)));
+        }
+        page.showDialog(context.getString(R.string.action_repeat_mode));
     }
 
     private static void add(ArrayObjectAdapter adapter, Map<Integer, Action> actions, PlayerTweaksData tweaks,
@@ -156,10 +219,17 @@ public final class TvHomeButtons {
         @Nullable
         private final CharSequence mWords;
 
+        private final boolean mLeadsOn;
+
         ActionLook(@Nullable android.graphics.drawable.Drawable picture, @Nullable CharSequence words) {
+            this(picture, words, false);
+        }
+
+        ActionLook(@Nullable android.graphics.drawable.Drawable picture, @Nullable CharSequence words, boolean leadsOn) {
             super(0, null);
             mPicture = picture != null && picture.getConstantState() != null ? picture.getConstantState().newDrawable().mutate() : picture;
             mWords = words;
+            mLeadsOn = leadsOn;
         }
 
         @Nullable
@@ -176,7 +246,36 @@ public final class TvHomeButtons {
 
         @Override
         public boolean leadsOn() {
-            return false;
+            return mLeadsOn;
+        }
+    }
+
+    /** A row of a page of choices with its symbol: checked while it is the one chosen. */
+    private static final class ChoiceLook extends RowLook {
+        @Nullable
+        private final android.graphics.drawable.Drawable mPicture;
+        private final java.util.concurrent.Callable<Boolean> mChosen;
+
+        ChoiceLook(@Nullable android.graphics.drawable.Drawable picture, java.util.concurrent.Callable<Boolean> chosen) {
+            super(0, null);
+            mPicture = picture != null && picture.getConstantState() != null ? picture.getConstantState().newDrawable().mutate() : picture;
+            mChosen = chosen;
+        }
+
+        @Nullable
+        @Override
+        public Object picture() {
+            return mPicture;
+        }
+
+        @Nullable
+        @Override
+        public Boolean chosen() {
+            try {
+                return mChosen.call();
+            } catch (Exception e) {
+                return false;
+            }
         }
     }
 

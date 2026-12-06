@@ -619,12 +619,10 @@ public final class TvHomeLook {
         int end = row.getPaddingEnd();
         int bottom = row.getPaddingBottom();
         Context c = row.getContext();
-        // No panel of glass over the picture: a veil darkens it from above the title down, title and bar stand on
-        // it, the buttons sit in two pills of glass (design: Laterna player, direction B, the floating dock).
-        // The veil reaches 60 below the row, down to the screen's edge: the row ends 56 above it, where the next row's
-        // top peeks in, and there the picture showed bare, a bright strip under the dark dock.
-        row.setBackground(new android.graphics.drawable.InsetDrawable(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[] {0x00090710, 0x8C090710, 0xD1090710, 0xEB090710, 0xEB090710}), 0, 0, 0, -TvHomeGlass.pxi(c, 60)));
+        // No panel of glass over the picture: title and bar stand on the veil behind the whole overlay (TvHomeVeil),
+        // which darkens from above the title down and goes on under the suggestions; the buttons sit in two pills of
+        // glass (design: Laterna player, direction B, the floating dock).
+        row.setBackground(null);
         if (row.getParent() instanceof ViewGroup) {
             ((ViewGroup) row.getParent()).setClipChildren(false);
         } else {
@@ -787,6 +785,7 @@ public final class TvHomeLook {
         buttonsParams.setMarginStart(-2 * pill);
         buttonsParams.setMarginEnd(-2 * pill);
         transport.addView(buttons, transport.indexOfChild(bar) + 1, buttonsParams);
+        compactWhileAway(buttons, primary, secondary);
         preDraw(row, () -> {
             View play = firstButton(primary);
             if (play != null && play.getTag(R.id.tvhome_play_plate) == null) {
@@ -1136,8 +1135,8 @@ public final class TvHomeLook {
 
     /** The player buttons' pitch, center to center, in px: 76 of plate and 14 apart (design: Player). 0 while off. */
     /**
-     * Laterna's player buttons stand side by side in their bar. SmartTube's bar keeps the buttons' centres apart by a
-     * fixed pitch, so a button that grows to show its name covered the next one; side by side it moves them instead.
+     * Laterna's player buttons stand side by side in their bar, as many as fit, each in its cell; SmartTube's bar keeps
+     * the buttons' centres a fixed pitch apart, which left gaps or overlaps with Laterna's plates.
      */
     public static boolean flowControls(@Nullable ViewGroup bar) {
         if (bar == null || !isOn(bar.getContext())) {
@@ -1177,106 +1176,6 @@ public final class TvHomeLook {
         lp.height = cell;
         button.setLayoutParams(lp);
         plates(button, 0x00FFFFFF);
-        nameOnFocus(root, button, cell);
-    }
-
-    /**
-     * The focused player button names itself inside its pill (design: Round 2, D1): its plate grows to the symbol and
-     * the word. It replaced the tooltip, which hung over the times and stayed behind when the controls faded.
-     */
-    private static void nameOnFocus(View root, View button, int cell) {
-        if (!(root instanceof FrameLayout) || root.getTag(R.id.tvhome_button_name) != null) {
-            return;
-        }
-        Context c = root.getContext();
-        TextView name = new TextView(c);
-        root.setTag(R.id.tvhome_button_name, name);
-        name.setTypeface(TvHomeGlass.text(c, 700, 28));
-        name.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(c, 28));
-        name.setTextColor(ContextCompat.getColor(c, R.color.tvhome_text));
-        name.setSingleLine(true);
-        name.setIncludeFontPadding(false);
-        name.setAlpha(0f);
-        name.setFocusable(false);
-        name.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        // The name is as wide as the grown plate leaves room for: at rest 0, so the cell stays a cell and the bar its width.
-        FrameLayout.LayoutParams nameParams = new FrameLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.START | Gravity.CENTER_VERTICAL);
-        int nameStart = cell - TvHomeGlass.pxi(c, 14);
-        nameParams.setMarginStart(nameStart);
-        ((FrameLayout) root).addView(name, nameParams);
-        // The symbol keeps its place at the start of the plate when the plate grows.
-        View icon = root.findViewById(R.id.icon);
-        if (icon != null && icon.getLayoutParams() instanceof FrameLayout.LayoutParams) {
-            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) icon.getLayoutParams();
-            if (lp.width > 0) {
-                lp.gravity = Gravity.START | Gravity.CENTER_VERTICAL;
-                lp.setMarginStart((cell - lp.width) / 2);
-                icon.setLayoutParams(lp);
-            }
-        }
-        int pad = TvHomeGlass.pxi(c, 22);
-        ViewTreeObserver.OnGlobalFocusChangeListener focus = (oldFocus, newFocus) -> {
-            boolean on = newFocus == button;
-            if (on == Boolean.TRUE.equals(button.getTag(R.id.tvhome_button_grown))) {
-                return;
-            }
-            CharSequence word = button.getContentDescription();
-            if (on && TextUtils.isEmpty(word)) {
-                return;
-            }
-            button.setTag(R.id.tvhome_button_grown, on);
-            if (on) {
-                name.setText(word);
-            }
-            int to = on ? cell + Math.round(name.getPaint().measureText(String.valueOf(word))) + pad : cell;
-            ViewGroup.LayoutParams lp = button.getLayoutParams();
-            Object running = button.getTag(R.id.tvhome_button_grow);
-            if (running instanceof android.animation.Animator) {
-                ((android.animation.Animator) running).cancel();
-            }
-            if (!TvHomeGlass.motion(c) || !button.isLaidOut()) {
-                lp.width = to;
-                button.setLayoutParams(lp);
-                nameParams.width = Math.max(0, to - nameStart);
-                name.setLayoutParams(nameParams);
-                name.setAlpha(on ? 1f : 0f);
-                return;
-            }
-            android.animation.ValueAnimator grow = android.animation.ValueAnimator.ofInt(lp.width, to);
-            grow.setDuration(TvHomeGlass.ms(c, on ? TvHomeGlass.FOCUS_IN : TvHomeGlass.FOCUS_OUT));
-            grow.setInterpolator(TvHomeGlass.EASE_OUT);
-            float from = name.getAlpha();
-            grow.addUpdateListener(a -> {
-                lp.width = (int) a.getAnimatedValue();
-                button.setLayoutParams(lp);
-                nameParams.width = Math.max(0, lp.width - nameStart);
-                name.setLayoutParams(nameParams);
-                name.setAlpha(from + ((on ? 1f : 0f) - from) * a.getAnimatedFraction());
-            });
-            button.setTag(R.id.tvhome_button_grow, grow);
-            grow.start();
-        };
-        root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
-            @Override
-            public void onViewAttachedToWindow(View v) {
-                v.getViewTreeObserver().addOnGlobalFocusChangeListener(focus);
-            }
-
-            @Override
-            public void onViewDetachedFromWindow(View v) {
-                v.getViewTreeObserver().removeOnGlobalFocusChangeListener(focus);
-                ViewGroup.LayoutParams lp = button.getLayoutParams();
-                if (lp.width != cell) {
-                    lp.width = cell;
-                    button.setLayoutParams(lp);
-                }
-                button.setTag(R.id.tvhome_button_grown, Boolean.FALSE);
-                nameParams.width = 0;
-                name.setLayoutParams(nameParams);
-                name.setAlpha(0f);
-            }
-        });
     }
 
     /**
@@ -1296,6 +1195,103 @@ public final class TvHomeLook {
                 new TvHomeGlass.FocusPlate(c, plateRadius).strong(), inset));
         states.addState(new int[] {}, new android.graphics.drawable.InsetDrawable(calm, inset));
         button.setBackground(states);
+    }
+
+    /**
+     * Up with the controls hidden opens them, as Down, Left and Right do (SmartTube before 32.87). The key itself found
+     * no view to go to while the controls were hidden, so nothing showed. Left alone while Up skips to the next chapter
+     * (player settings, key mapping), which then takes the key.
+     */
+    public static void upOpens(androidx.leanback.app.PlaybackSupportFragment player, android.view.KeyEvent event) {
+        if (event == null || event.getKeyCode() != android.view.KeyEvent.KEYCODE_DPAD_UP || event.getRepeatCount() != 0) {
+            return;
+        }
+        Context context = player.getContext();
+        if (context == null || !isOn(context)
+                || com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData.instance(context).isQuickSkipChaptersEnabled()) {
+            return;
+        }
+        boolean shown = player.isControlsOverlayVisible();
+        if (event.getAction() == android.view.KeyEvent.ACTION_DOWN) {
+            sUpWhileHidden = !shown;
+            if (!shown) {
+                player.tickle();
+            }
+        } else if (event.getAction() == android.view.KeyEvent.ACTION_UP && sUpWhileHidden) {
+            sUpWhileHidden = false;
+            // Something on the way of the key hides them again at once (seen on the Chromecast, 06.12.2026): once the
+            // key is through, they show.
+            View view = player.getView();
+            if (view != null) {
+                view.post(() -> {
+                    if (!player.isControlsOverlayVisible() && player.isResumed()) {
+                        player.tickle();
+                    }
+                });
+            }
+        }
+    }
+
+    private static boolean sUpWhileHidden;
+
+    /** How small the groups get while the focus is away from them: cells of 56 instead of 90 (design T5). */
+    private static final float COMPACT = 56f / 90f;
+
+    /**
+     * Where the focus is, at a glance (design Round 3, T5): while the bar has the focus, for seeking, the two groups of
+     * buttons step back, smaller and a little fainter, each from its outer edge; when the focus goes down into them they
+     * grow back in 200 ms. A rule of the family: the group without the focus may show itself compact.
+     */
+    private static void compactWhileAway(ViewGroup buttons, View primary, View secondary) {
+        Context c = buttons.getContext();
+        ViewTreeObserver.OnGlobalFocusChangeListener focus = (oldFocus, newFocus) -> {
+            if (newFocus == null) {
+                return;
+            }
+            boolean inside = false;
+            for (View v = newFocus; v != null; v = v.getParent() instanceof View ? (View) v.getParent() : null) {
+                if (v == buttons) {
+                    inside = true;
+                    break;
+                }
+            }
+            // Only the bar sends them back: a dialog or the suggestions leave them as they are.
+            boolean bar = !inside && newFocus.getId() == androidx.leanback.R.id.playback_progress;
+            if (!inside && !bar && !isSeekBar(newFocus)) {
+                return;
+            }
+            float scale = inside ? 1f : COMPACT;
+            float alpha = inside ? 1f : 0.72f;
+            for (View dock : new View[] {primary, secondary}) {
+                dock.setPivotX(dock == primary ^ dock.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL ? 0f : dock.getWidth());
+                dock.setPivotY(0f);
+                dock.animate().cancel();
+                if (TvHomeGlass.motion(c) && dock.isLaidOut()) {
+                    dock.animate().scaleX(scale).scaleY(scale).alpha(alpha).setDuration(TvHomeGlass.ms(c, 200))
+                            .setInterpolator(TvHomeGlass.EASE_OUT).start();
+                } else {
+                    dock.setScaleX(scale);
+                    dock.setScaleY(scale);
+                    dock.setAlpha(alpha);
+                }
+            }
+        };
+        buttons.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View v) {
+                v.getViewTreeObserver().addOnGlobalFocusChangeListener(focus);
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View v) {
+                v.getViewTreeObserver().removeOnGlobalFocusChangeListener(focus);
+            }
+        });
+    }
+
+    /** The player's bar: SmartTube's seek bar takes the focus for seeking. */
+    private static boolean isSeekBar(View view) {
+        return view instanceof android.widget.SeekBar || view.getClass().getSimpleName().contains("SeekBar");
     }
 
     /** The first player button in a dock, depth first, or null before the buttons are there. */
@@ -1879,6 +1875,9 @@ public final class TvHomeLook {
      */
     static void menuRow(View row) {
         Context context = row.getContext();
+        if (row.getTag(R.id.tvhome_notice) != null) {
+            return; // a notice styles itself (TvHomePreferences.Notice)
+        }
         if (!row.isFocusable()) {
             // A group's heading (SmartTube, Player): soft and small over its card, never lit.
             View heading = row.findViewById(android.R.id.title);
@@ -2238,11 +2237,12 @@ public final class TvHomeLook {
         bell.setNextFocusRightId(R.id.tvhome_settings_orb);
         bell.setNextFocusLeftId(R.id.title_orb);
         bell.setOrbIcon(ContextCompat.getDrawable(context, R.drawable.icon_notification));
-        bell.setOnOrbClickedListener(v -> openNotifications(v.getContext()));
+        bell.setOnOrbClickedListener(TvHomeNotifications::open);
         disc.addView(bell, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
         barOrb(bell);
-        // A found update waits here: a point in the accent at the bell's upper right, not a section in the rail.
+        // A found update or new notifications wait here: a point in the accent at the bell's upper right, not a
+        // section in the rail.
         View point = new View(context);
         android.graphics.drawable.GradientDrawable dot = new android.graphics.drawable.GradientDrawable();
         dot.setShape(android.graphics.drawable.GradientDrawable.OVAL);
@@ -2253,9 +2253,7 @@ public final class TvHomeLook {
         pointParams.topMargin = TvHomeGlass.pxi(context, 12);
         pointParams.setMarginEnd(TvHomeGlass.pxi(context, 12));
         disc.addView(point, pointParams);
-        Runnable shown = () -> point.setVisibility(com.liskovsoft.smartyoutubetv2.common.utils.LaternaFamily.waiting() != null ? View.VISIBLE : View.GONE);
-        shown.run();
-        com.liskovsoft.smartyoutubetv2.common.utils.LaternaFamily.onWaiting(shown);
+        TvHomeNotifications.watch(context, () -> point.setVisibility(TvHomeNotifications.pointed(context) ? View.VISIBLE : View.GONE));
         return disc;
     }
 
@@ -2293,49 +2291,6 @@ public final class TvHomeLook {
         public int getOpacity() {
             return android.graphics.PixelFormat.TRANSLUCENT;
         }
-    }
-
-    /** The notifications as a grid of their own; without an account YouTube has none, so the bell leads to signing in. */
-    private static void openNotifications(Context context) {
-        com.liskovsoft.mediaserviceinterfaces.ServiceManager youTube = com.liskovsoft.youtubeapi.service.YouTubeServiceManager.instance();
-        String waiting = com.liskovsoft.smartyoutubetv2.common.utils.LaternaFamily.waiting();
-        if (waiting != null) {
-            // The update first: alone without an account, beside the notifications with one.
-            if (!youTube.getSignInService().isSigned()) {
-                com.liskovsoft.smartyoutubetv2.common.utils.LaternaFamily.offerWaiting(context);
-                return;
-            }
-            com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter dialog =
-                    com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter.instance(context);
-            dialog.appendSingleButton(com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.UiOptionItem.from(
-                    context.getString(R.string.laterna_update_ready, waiting), item -> {
-                        dialog.closeDialog();
-                        com.liskovsoft.smartyoutubetv2.common.utils.LaternaFamily.offerWaiting(context);
-                    }));
-            dialog.appendSingleButton(com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.UiOptionItem.from(
-                    context.getString(R.string.header_notifications), item -> {
-                        dialog.closeDialog();
-                        youTubeNotifications(context, youTube);
-                    }));
-            dialog.showDialog(context.getString(R.string.header_notifications));
-            return;
-        }
-        if (!youTube.getSignInService().isSigned()) {
-            com.liskovsoft.smartyoutubetv2.common.app.presenters.SignInPresenter.instance(context).start();
-            return;
-        }
-        youTubeNotifications(context, youTube);
-    }
-
-    private static void youTubeNotifications(Context context, com.liskovsoft.mediaserviceinterfaces.ServiceManager youTube) {
-        com.liskovsoft.smartyoutubetv2.common.app.presenters.ChannelUploadsPresenter uploads =
-                com.liskovsoft.smartyoutubetv2.common.app.presenters.ChannelUploadsPresenter.instance(context);
-        com.liskovsoft.sharedutils.rx.RxHelper.execute(youTube.getNotificationsService().getNotificationItemsObserve(),
-                group -> {
-                    uploads.clear();
-                    uploads.update(group);
-                },
-                error -> com.liskovsoft.sharedutils.helpers.MessageHelpers.showMessage(context, error.getMessage()));
     }
 
     /**
@@ -2526,7 +2481,7 @@ public final class TvHomeLook {
     /** Fades a focus plate in or out; it arrives a little slower than it leaves (launcher, fadeRing). */
     /** The account in the rail names itself beside its orb; a hint would repeat it and take the orb's focus listener. */
     public static boolean noTooltip(View view) {
-        // The player's buttons name themselves inside their pill (nameOnFocus).
+        // The player's buttons have Laterna's own tooltip under their group (TvHomeTooltip).
         return (view.getId() == R.id.account_orb || view.getId() == R.id.button) && isOn(view.getContext());
     }
 

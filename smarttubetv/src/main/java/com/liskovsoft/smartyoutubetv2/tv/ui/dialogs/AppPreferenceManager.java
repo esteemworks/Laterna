@@ -124,7 +124,7 @@ public class AppPreferenceManager {
 
         if (category.options.size() == 1) {
             OptionItem item = category.options.get(0);
-            Preference preference = TvHomeLook.isOn(mContext) ? new TvHomePreferences.Row(mContext,
+            Preference preference = TvHomeLook.isOn(mContext) ? TvHomePreferences.row(mContext,
                     item.getData() instanceof RowLook ? (RowLook) item.getData() : null) : new Preference(mContext);
             preference.setPersistent(false);
             preference.setTitle(item.getTitle());

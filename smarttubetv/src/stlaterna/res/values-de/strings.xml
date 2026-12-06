@@ -3,4 +3,5 @@
 <resources>
     <string name="open_chat">Kommentare</string>
     <string name="player_corner_clock">Player: Uhr in der Notch oben</string>
+    <string name="player_quick_skip_chapters">Nächstes Kapitel mit der Hoch-Taste</string>
 </resources>

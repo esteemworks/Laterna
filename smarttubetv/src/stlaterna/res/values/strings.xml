@@ -10,4 +10,6 @@
     <string name="open_chat">Comments</string>
     <!-- The player's clock hangs from the top edge in the middle (TvHomeNotch), no longer in the corner. -->
     <string name="player_corner_clock">Player: clock in the notch at the top</string>
+    <!-- Up with the controls hidden opens them (since 32.87.8); skipping to the next chapter stays a choice. -->
+    <string name="player_quick_skip_chapters">Next chapter with the Up key</string>
 </resources>

@@ -115,6 +115,16 @@ public final class LaternaData {
         sLauncherTones = parseTones(tones);
         sLauncherName = mPrefs.getString("launcherName", "");
         readLauncher(context.getApplicationContext());
+        if (!mPrefs.getBoolean("upOpensControls", false)) {
+            // Up with the controls hidden opens them, as in SmartTube before 32.87. SmartTube's Next chapter with Up button
+            // (its German label said next episode) took Up over on the TVs without anyone choosing it knowingly: off once,
+            // it stays a choice under the key mapping.
+            PlayerTweaksData tweaks = PlayerTweaksData.instance(context);
+            if (tweaks.isQuickSkipChaptersEnabled()) {
+                tweaks.setQuickSkipChaptersEnabled(false);
+            }
+            mPrefs.edit().putBoolean("upOpensControls", true).apply();
+        }
     }
 
     public static LaternaData instance(Context context) {

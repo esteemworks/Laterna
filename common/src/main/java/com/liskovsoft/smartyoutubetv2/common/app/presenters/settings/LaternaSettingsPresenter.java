@@ -96,13 +96,37 @@ public class LaternaSettingsPresenter extends BasePresenter<Void> {
             {R.string.action_debug_info, PlayerTweaksData.PLAYER_BUTTON_VIDEO_STATS},
     };
 
+    /**
+     * The bar's and the notch's pages from where they act, the player's More: a setting is reachable where it changes
+     * something, not only from the settings (Kit: settings where they act).
+     */
+    public void openBar() {
+        showBar();
+    }
+
+    public void openNotch() {
+        showNotch();
+    }
+
+    /** What the bar's row says: how many buttons stand in it. */
+    public String barValue() {
+        return getContext().getString(R.string.laterna_bar_count, barCount());
+    }
+
+    /** What the notch's row says: what stands beside the time, or Off. */
+    public String notchValue() {
+        return PlayerData.instance(getContext()).isGlobalClockEnabled()
+                ? notchName(LaternaData.notchLeft()) + ", " + notchName(LaternaData.notchRight())
+                : getContext().getString(R.string.laterna_notch_off);
+    }
+
     /** A row with how many buttons stand in the bar, leading to the page that chooses them. */
     private void appendBar(AppDialogPresenter settings) {
         settings.appendSingleButton(UiOptionItem.from(getContext().getString(R.string.laterna_bar), option -> showBar(),
                 false, new RowLook(0, null) {
                     @Override
                     public CharSequence value() {
-                        return getContext().getString(R.string.laterna_bar_count, barCount());
+                        return barValue();
                     }
                 }));
     }
@@ -159,9 +183,7 @@ public class LaternaSettingsPresenter extends BasePresenter<Void> {
                 false, new RowLook(0, null) {
                     @Override
                     public CharSequence value() {
-                        return PlayerData.instance(getContext()).isGlobalClockEnabled()
-                                ? notchName(LaternaData.notchLeft()) + ", " + notchName(LaternaData.notchRight())
-                                : getContext().getString(R.string.laterna_notch_off);
+                        return notchValue();
                     }
                 }));
     }

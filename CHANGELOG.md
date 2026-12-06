@@ -2,6 +2,18 @@
 
 Laterna follows SmartTube's version numbers; each entry names the SmartTube version it is built on.
 
+## 32.87.8 (SmartTube 32.87)
+
+- The bell has a real sheet: an update for Laterna comes first, then the notifications, the new ones apart from the earlier ones, each with its thumbnail, channel and time. OK plays, holding OK offers Play, Add to queue and Hide. Signed out, with nothing new, or when YouTube does not answer, the sheet says so and offers the one thing to do. The bell is lit while its sheet is open and has a point when something new waits
+- Player: the buttons name themselves in a tooltip under their group instead of growing; Next shows the next video with its picture and title. Long names no longer stretch the bar
+- Player: the playback mode is a page of choices with every mode, the one that is on checked, instead of a button that cycles through modes you cannot see
+- Player: More ends with the settings that act on the player: the notch, the buttons in the bar and all player settings
+- Player: while the bar has the focus for seeking, the buttons below step back, smaller and fainter, and grow back when the focus goes down to them
+- Player: the veil behind the controls is lighter and goes on evenly under the suggestions, without an edge when you scroll down
+- Player: Up with the controls hidden opens them again. Skipping to the next chapter with Up stays a choice in the player settings
+- Notch: with the progress line on, the notch is a little taller, so the line no longer sits tight under the pictures
+- Backgrounds: Lanterns and Magic lantern also come in depth, layers from far to near with the far ones soft and mist between them, each also as an OLED cut. Choose them under Settings, Laterna, Background
+
 ## 32.87.7 (SmartTube 32.87)
 
 - Player: the clock now hangs from the top edge in the middle as a small black notch, instead of the corner where subtitles and logos live. Beside the time it can show the channel's picture, a progress ring, the time left, when the video ends, its likes or the chapter's number; a thin line shows how far the video is, and a chapter that begins is named for a few seconds. All of it is set under Settings, Laterna, Notch

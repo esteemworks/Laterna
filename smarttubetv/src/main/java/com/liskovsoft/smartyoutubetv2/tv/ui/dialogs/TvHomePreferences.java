@@ -42,6 +42,11 @@ public final class TvHomePreferences {
         }
     }
 
+    /** The row for a button of a page: a notice when its look says so, else a row. */
+    public static Preference row(Context context, @Nullable RowLook look) {
+        return look != null && look.notice() ? new Notice(context, look) : new Row(context, look);
+    }
+
     /** A row that opens a page or runs an action, or one of a choice (a color of Laterna's accent page). */
     static final class Row extends Preference {
         @Nullable
@@ -74,6 +79,14 @@ public final class TvHomePreferences {
             // A page of the settings leads on (chevron); a row of a choice carries the check when it is the chosen one.
             Boolean chosen = mLook.chosen();
             trail(holder, mLook.value(), mLook.leadsOn(), mLook.valueSwatch(), Boolean.TRUE.equals(chosen));
+            picture(holder, mLook.pictureSize());
+            // Holding OK opens the row's menu (a notification: play, queue, hide). Rows share views: set on every bind.
+            Runnable held = mLook.held();
+            holder.itemView.setOnLongClickListener(held != null ? v -> {
+                held.run();
+                return true;
+            } : null);
+            holder.itemView.setLongClickable(held != null);
         }
 
         @Override
@@ -87,6 +100,109 @@ public final class TvHomePreferences {
                         ((Row) sibling).notifyChanged();
                     }
                 }
+            }
+        }
+    }
+
+    /**
+     * A picture that is no symbol, a video's thumbnail: its own size, cropped to fill, the corner of the cards (16). A
+     * row with a symbol gets the symbol's size back from icon() on its next bind.
+     */
+    private static void picture(PreferenceViewHolder holder, @Nullable int[] size) {
+        View icon = holder.findViewById(android.R.id.icon);
+        if (!(icon instanceof ImageView)) {
+            return;
+        }
+        ImageView image = (ImageView) icon;
+        Context context = icon.getContext();
+        if (size == null) {
+            image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            image.setClipToOutline(false);
+            return;
+        }
+        ViewGroup.LayoutParams lp = icon.getLayoutParams();
+        if (lp != null) {
+            lp.width = TvHomeGlass.pxi(context, size[0]);
+            lp.height = TvHomeGlass.pxi(context, size[1]);
+            if (lp instanceof ViewGroup.MarginLayoutParams) {
+                ((ViewGroup.MarginLayoutParams) lp).setMarginStart(0);
+                ((ViewGroup.MarginLayoutParams) lp).setMarginEnd(TvHomeGlass.pxi(context, 24));
+            }
+            icon.setLayoutParams(lp);
+        }
+        image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        float corner = TvHomeGlass.px(context, 16);
+        image.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, android.graphics.Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), corner);
+            }
+        });
+        image.setClipToOutline(true);
+    }
+
+    /**
+     * A notice in a sheet instead of a row, for a state with nothing to list (no notifications, signed out, did not
+     * load): the symbol in a disc of 128, the name 38 heavy and the words soft under it, all centred; nothing to press,
+     * the row after it is the one thing to do.
+     */
+    static final class Notice extends Preference {
+        Notice(Context context, RowLook look) {
+            super(context);
+            setSelectable(false);
+            setLayoutResource(R.layout.tvhome_pref_notice);
+            if (look.picture() instanceof Drawable) {
+                setIcon(((Drawable) look.picture()).mutate());
+            } else if (look.icon != 0) {
+                setIcon(look.icon);
+            }
+            if (look.words() != null) {
+                setSummary(look.words());
+            }
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull PreferenceViewHolder holder) {
+            super.onBindViewHolder(holder);
+            Context c = holder.itemView.getContext();
+            holder.itemView.setFocusable(false);
+            holder.itemView.setBackground(null);
+            // Not a group's heading, though it takes no focus: the sheet's styling of headings leaves it alone.
+            holder.itemView.setTag(R.id.tvhome_notice, Boolean.TRUE);
+            int side = TvHomeGlass.pxi(c, 56);
+            holder.itemView.setPadding(side, TvHomeGlass.pxi(c, 48), side, TvHomeGlass.pxi(c, 36));
+            View icon = holder.findViewById(android.R.id.icon);
+            if (icon instanceof ImageView) {
+                int disc = TvHomeGlass.pxi(c, 128);
+                ViewGroup.LayoutParams lp = icon.getLayoutParams();
+                lp.width = disc;
+                lp.height = disc;
+                icon.setLayoutParams(lp);
+                int pad = TvHomeGlass.pxi(c, 35);
+                icon.setPadding(pad, pad, pad, pad);
+                android.graphics.drawable.GradientDrawable round = new android.graphics.drawable.GradientDrawable();
+                round.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+                round.setColor(0x14FFFFFF);
+                round.setStroke(TvHomeGlass.pxi(c, 2), 0x1AFFFFFF);
+                icon.setBackground(round);
+                ((ImageView) icon).setColorFilter(ContextCompat.getColor(c, R.color.tvhome_text_soft));
+            }
+            View title = holder.findViewById(android.R.id.title);
+            if (title instanceof TextView) {
+                TextView t = (TextView) title;
+                t.setTypeface(TvHomeGlass.text(c, 800, 38));
+                t.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(c, 38));
+                t.setTextColor(ContextCompat.getColor(c, R.color.tvhome_text));
+                ((ViewGroup.MarginLayoutParams) t.getLayoutParams()).topMargin = TvHomeGlass.pxi(c, 32);
+            }
+            View words = holder.findViewById(android.R.id.summary);
+            if (words instanceof TextView) {
+                TextView w = (TextView) words;
+                w.setTypeface(TvHomeGlass.text(c, 500, 27));
+                w.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(c, 27));
+                w.setTextColor(ContextCompat.getColor(c, R.color.tvhome_text_soft));
+                w.setLineSpacing(TvHomeGlass.px(c, 10), 1f);
+                ((ViewGroup.MarginLayoutParams) w.getLayoutParams()).topMargin = TvHomeGlass.pxi(c, 14);
             }
         }
     }

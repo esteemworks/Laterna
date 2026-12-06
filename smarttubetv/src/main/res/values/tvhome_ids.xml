@@ -35,9 +35,6 @@
     <item name="tvhome_sheet_rows" type="id" />
     <item name="tvhome_comment_row" type="id" />
     <item name="tvhome_notch" type="id" />
-    <item name="tvhome_button_name" type="id" />
-    <item name="tvhome_button_grown" type="id" />
-    <item name="tvhome_button_grow" type="id" />
     <item name="tvhome_about_head" type="id" />
     <item name="tvhome_info_line" type="id" />
     <item name="tvhome_player_buttons" type="id" />
@@ -61,4 +58,7 @@
     <item name="tvhome_header_level" type="id" />
     <item name="tvhome_header_motion" type="id" />
     <item name="tvhome_pane_track" type="id" />
+    <item name="tvhome_tooltip" type="id" />
+    <item name="tvhome_notice" type="id" />
+    <item name="tvhome_action_id" type="id" />
 </resources>

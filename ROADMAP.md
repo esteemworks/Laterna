@@ -26,6 +26,11 @@ the family's rules in EsteemWorks.Kit (`tv/STYLESHEET.md`) before any code. Done
 - **Suggestions on a glass shelf.** The rows under the player on the family's shelf instead of Leanback's (canvas B3).
 - **Customizing and arranging.** One way to choose and order the items of the context menu, the player's buttons and
   the rows, the family's logic from EsteemWorks.Kit issue 2.
+- **The bell's sheet while it loads.** Since 32.87.8 the sheet opens once the notifications have come (about a second);
+  a loading row in the sheet would answer at once. Channel pictures in the rows instead of the thumbnail, if YouTube
+  sends them.
+- **Rules that stay, for every screen.** No setting that cycles and settings reachable where they act (both since
+  32.87.8 in the player): go through the other screens' menus for the same.
 - **Search history in the glass.** Recent searches as chips under the field, removable one by one.
 - **The backup under Laterna's own name at Google too.** Google's consent screen still shows SmartTube's project,
   because Laterna signs in to Drive with SmartTube's client. Waits for a Google Cloud project of Laterna's own; the
@@ -41,6 +46,7 @@ the family's rules in EsteemWorks.Kit (`tv/STYLESHEET.md`) before any code. Done
 ## Rules that stay
 
 - No pills: a corner is at most a third of the shorter side.
+- No setting cycles: two values are a switch, more a page of choices. A setting is reachable where it acts.
 - Readouts are plain text, gathered at the end, never between controls.
 - A menu opened anew starts at its top; only going back restores the place.
 - Measure on the Chromecast with Google TV before a release: frame time with `dumpsys gfxinfo`, and no layout pass in

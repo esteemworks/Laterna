@@ -254,6 +254,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     }
 
     public void onDispatchKeyEvent(KeyEvent event) {
+        com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook.upOpens(this, event); // TV Home: Up with the controls hidden opens them
         // NOP
     }
 
@@ -1347,6 +1348,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
 
     @Override
     public void setNextTitle(Video nextVideo) {
+        com.liskovsoft.smartyoutubetv2.tv.util.TvHomeTooltip.next(getView(), nextVideo); // TV Home: next's tooltip shows the video
         if (mPlayerGlue != null) {
             mPlayerGlue.setNextTitle(createNextTitle(nextVideo));
         }

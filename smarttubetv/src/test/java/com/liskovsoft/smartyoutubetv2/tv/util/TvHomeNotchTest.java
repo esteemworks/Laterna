@@ -11,9 +11,9 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 /**
- * The notch's times read like the player's, and the player's buttons that grow with their name move their neighbours
- * instead of covering them (32.87.7: SmartTube's bar keeps the buttons' centres apart, so a grown plate lay over the
- * next button, and the names kept every cell wide until the second group fell into a row of its own). Plain JUnit.
+ * The notch's times read like the player's, the player's buttons stand side by side and name themselves in a tooltip
+ * under their group, the playback mode is a page of choices, the notch makes room for its line, and one veil lies
+ * under controls and suggestions (32.87.8). Plain JUnit.
  */
 public class TvHomeNotchTest {
     @Test
@@ -35,10 +35,53 @@ public class TvHomeNotchTest {
     }
 
     @Test
-    public void aNameAtRestTakesNoRoom() throws IOException {
+    public void buttonsHaveATooltipNotANameInside() throws IOException {
         String look = read("src/main/java/com/liskovsoft/smartyoutubetv2/tv/util/TvHomeLook.java");
-        assertTrue("The name beside a player button starts 0 wide, so the cell stays a cell",
-                look.contains("new FrameLayout.LayoutParams(0,") && look.contains("nameParams.width = Math.max(0, lp.width - nameStart)"));
+        String presenter = read("src/main/java/com/liskovsoft/smartyoutubetv2/tv/ui/mod/leanback/playerglue/tooltips/ControlButtonPresenterSelector.java");
+        String fragment = read("src/main/java/com/liskovsoft/smartyoutubetv2/tv/ui/playback/PlaybackFragment.java");
+        assertTrue("No name grows inside a player button any more", !look.contains("nameOnFocus("));
+        assertTrue("Every player button tells the tooltip what it is", presenter.contains("TvHomeTooltip.bind(vh.mFocusableView, action)"));
+        assertTrue("Next's tooltip knows the next video", fragment.contains("TvHomeTooltip.next(getView(), nextVideo)"));
+    }
+
+    @Test
+    public void thePlaybackModeLeadsToItsChoices() throws IOException {
+        String buttons = read("src/main/java/com/liskovsoft/smartyoutubetv2/tv/util/TvHomeButtons.java");
+        int repeat = buttons.indexOf("action.getId() == R.id.action_repeat");
+        int more = buttons.indexOf("action.getId() != R.id.tvhome_action_more");
+        assertTrue("The playback mode button opens its page of choices before anything else, instead of cycling",
+                repeat > 0 && more > repeat && buttons.contains("playbackModes(context, (PlaybackControlsRow.MultiAction) action)"));
+        assertTrue("More ends with the settings that act on the player", buttons.contains("playerSettings(context, dialog);"));
+    }
+
+    @Test
+    public void theNotchMakesRoomForItsLine() throws IOException {
+        String notch = read("src/main/java/com/liskovsoft/smartyoutubetv2/tv/util/TvHomeNotch.java");
+        assertTrue("With the progress line the notch is 60 high, the line clear of the pictures",
+                notch.contains("mHeightLined = TvHomeGlass.pxi(context, 60)") && notch.contains("line() ? mHeightLined : mHeight"));
+    }
+
+    @Test
+    public void upOpensTheHiddenControls() throws IOException {
+        String fragment = read("src/main/java/com/liskovsoft/smartyoutubetv2/tv/ui/playback/PlaybackFragment.java");
+        String look = read("src/main/java/com/liskovsoft/smartyoutubetv2/tv/util/TvHomeLook.java");
+        assertTrue("Every key passes Laterna's Up first", fragment.contains("TvHomeLook.upOpens(this, event)"));
+        assertTrue("Up opens the controls unless it skips chapters", look.contains("isQuickSkipChaptersEnabled()) {") && look.contains("player.tickle();"));
+    }
+
+    @Test
+    public void notificationWordsLoseTheirDots() {
+        assertEquals("A channel, 2 hours ago", String.valueOf(TvHomeNotifications.words("A channel \u2022 2 hours ago")));
+        assertEquals("A channel", String.valueOf(TvHomeNotifications.words("A channel")));
+        assertEquals("null", String.valueOf(TvHomeNotifications.words(null)));
+    }
+
+    @Test
+    public void theVeilGoesOnUnderTheSuggestions() throws IOException {
+        String surface = read("src/main/java/com/liskovsoft/smartyoutubetv2/tv/ui/playback/mod/surface/SurfacePlaybackFragment.java");
+        String look = read("src/main/java/com/liskovsoft/smartyoutubetv2/tv/util/TvHomeLook.java");
+        assertTrue("One veil stands in for SmartTube's two backgrounds", surface.contains("TvHomeVeil.take(backgroundView)"));
+        assertTrue("The controls' row has no veil of its own that ends in an edge", look.contains("row.setBackground(null);"));
     }
 
     private static String read(String path) throws IOException {

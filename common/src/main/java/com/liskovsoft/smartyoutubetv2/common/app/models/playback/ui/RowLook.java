@@ -62,4 +62,21 @@ public class RowLook {
     public Boolean chosen() {
         return null;
     }
+
+    /** Width and height of the picture in the design's px when it is no symbol of 36 (a video's thumbnail); null for a symbol. */
+    @Nullable
+    public int[] pictureSize() {
+        return null;
+    }
+
+    /** A notice instead of a row: the picture in a disc, the name and the words centred, nothing to press (an empty sheet). */
+    public boolean notice() {
+        return false;
+    }
+
+    /** What holding OK on the row does, its menu; null for nothing. */
+    @Nullable
+    public Runnable held() {
+        return null;
+    }
 }
