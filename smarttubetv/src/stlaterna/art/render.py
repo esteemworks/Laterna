@@ -3,7 +3,7 @@
 Run: python render.py  (from this folder). Every size is drawn from the vector, nothing is scaled up.
 Outputs: laterna-icon-2048.png and laterna-banner-1920.png here, the app's mipmaps and the start window's lantern in ../res.
 The SVGs themselves come from make-svg.py (python make-svg.py, then copy banner-v3.svg, mark-v3.svg, splash-v3.svg over
-laterna-banner.svg, laterna-mark.svg, laterna-splash.svg).
+laterna-banner.svg, laterna-mark.svg, laterna-splash.svg; it writes the adaptive icon's laterna-icon-*.svg in place).
 """
 import base64, os, pathlib, subprocess, tempfile
 
@@ -45,8 +45,11 @@ shot(page(mark, 2048, 2048), 2048, 2048, os.path.join(HERE, 'laterna-icon-2048.p
 shot(page(banner, 1920, 1080), 1920, 1080, os.path.join(HERE, 'laterna-banner-1920.png'))
 # Launcher icon with a small margin, as SmartTube's own icons have.
 shot(page(mark, 320, 320, pad=0.02), 320, 320, os.path.join(RES, 'mipmap-nodpi', 'app_icon_alt.png'))  # SmartTube's optional second icon
-for d in ('mipmap-nodpi', 'mipmap-nodpi-v30'):
-    shot(page(mark, 320, 320, pad=0.02), 320, 320, os.path.join(RES, d, 'app_icon.png'))
+shot(page(mark, 320, 320, pad=0.02), 320, 320, os.path.join(RES, 'mipmap-nodpi', 'app_icon.png'))  # below Android 8
+# The adaptive icon's layers (mipmap-anydpi-v26/app_icon.xml), 108 dp at 4x.
+for layer, name in (('back', 'background'), ('fore', 'foreground'), ('mono', 'monochrome')):
+    svg = open(os.path.join(HERE, f'laterna-icon-{layer}.svg'), encoding='utf-8').read()
+    shot(page(svg, 432, 432), 432, 432, os.path.join(RES, 'mipmap-nodpi', f'app_icon_{name}.png'))
 shot(page(banner, 640, 360), 640, 360, os.path.join(RES, 'mipmap-nodpi', 'app_banner.png'))
 # Logo in the corner of the browse screen.
 shot(page(mark, 180, 180, pad=0.0), 180, 180, os.path.join(RES, 'mipmap-nodpi', 'app_logo.png'))

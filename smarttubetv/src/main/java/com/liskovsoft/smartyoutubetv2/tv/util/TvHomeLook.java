@@ -981,6 +981,11 @@ public final class TvHomeLook {
      * stand on their buttons, the subscribers on the channel's page, so neither is here; live keeps its mark.
      */
     public static CharSequence playerFacts(Context c, @Nullable CharSequence line, boolean live) {
+        return playerFacts(c, line, live, null);
+    }
+
+    /** As above, with the chapter that plays right after the channel, in full white (TvHomeChapter keeps it up). */
+    public static CharSequence playerFacts(Context c, @Nullable CharSequence line, boolean live, @Nullable String chapter) {
         SpannableStringBuilder out = new SpannableStringBuilder();
         if (line != null) {
             for (String part : line.toString().split("\\s*\u2022\\s*")) {
@@ -998,6 +1003,12 @@ public final class TvHomeLook {
                 } else {
                     out.append(fact);
                     out.setSpan(new ForegroundColorSpan(accentLight(c)), 0, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    if (chapter != null) {
+                        out.append(", ");
+                        int at = out.length();
+                        out.append(chapter);
+                        out.setSpan(new ForegroundColorSpan(android.graphics.Color.WHITE), at, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    }
                 }
             }
         }

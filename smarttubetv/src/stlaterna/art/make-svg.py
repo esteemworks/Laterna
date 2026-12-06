@@ -193,6 +193,75 @@ def splash():
 '''
 
 
-for name, text in (('banner-v3.svg', banner()), ('mark-v3.svg', mark()), ('splash-v3.svg', splash())):
+# The adaptive launcher icon. Its canvas is 108 dp, drawn here as 200 units: launchers show the middle 72 dp (133 units)
+# in their own mask (Google TV a circle), the foreground stays inside the safe circle of 66 dp (122 units across).
+LAMP_SCALE = 0.72  # 94 units from cap to tassel
+LAMP_TOP = 53
+
+
+def icon_back():
+    """Full bleed: the night, the halo, three stars and the cord. Nothing transparent, so no mask edge can show white."""
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <!-- Laterna adaptive icon, background layer: the symbol's night without its tile, bleeding to every edge. -->
+  <defs>
+    {DEFS}
+    <radialGradient id="halo" gradientUnits="userSpaceOnUse" cx="100" cy="104" r="78">
+      <stop offset="0" stop-color="#ff9a8a" stop-opacity="0.5"/>
+      <stop offset="0.45" stop-color="#ff6f7d" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#ff6f7d" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="200" height="200" fill="url(#sky)"/>
+  <rect width="200" height="200" fill="url(#halo)"/>
+  <g fill="#fff">
+    <circle cx="62" cy="60" r="1.1" opacity="0.5"/>
+    <circle cx="144" cy="56" r="1" opacity="0.45"/>
+    <circle cx="152" cy="92" r="0.9" opacity="0.35"/>
+  </g>
+  <path d="M-10 30 Q100 62 210 30" fill="none" stroke="#6b3150" stroke-width="2.6"/>
+  <rect width="200" height="200" filter="url(#grain)" opacity="0.04"/>
+</svg>
+'''
+
+
+def icon_fore():
+    """The lit lantern and its hanger, inside the safe circle."""
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <!-- Laterna adaptive icon, foreground layer: the lit lantern, the play sign as a shadow under its ribs. -->
+  <defs>
+    {DEFS}
+  </defs>
+  <path d="M100 45 V{LAMP_TOP + 2}" stroke="#6b3150" stroke-width="2.6"/>
+  <g transform="translate(100 {LAMP_TOP}) scale({LAMP_SCALE})">
+    {lamp(0.85, False)}
+  </g>
+</svg>
+'''
+
+
+def icon_mono():
+    """Themed icons: the lantern as one shape, the play sign cut out of it."""
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <!-- Laterna adaptive icon, monochrome layer: only the alpha counts. -->
+  <defs>
+    <mask id="cut" maskUnits="userSpaceOnUse" x="-80" y="-20" width="160" height="180">
+      <rect x="-80" y="-20" width="160" height="180" fill="#fff"/>
+      <path d="M-12 42 Q-12 34 -5 38 L20 53 Q26 57 20 61 L-5 76 Q-12 80 -12 72 Z" fill="#000"/>
+    </mask>
+  </defs>
+  <path d="M100 45 V{LAMP_TOP + 2}" stroke="#fff" stroke-width="2.6"/>
+  <g transform="translate(100 {LAMP_TOP}) scale({LAMP_SCALE})" fill="#fff" mask="url(#cut)">
+    <rect x="-23" y="0" width="46" height="11" rx="3.5"/>
+    <path d="M-22 13 C-54 19 -56 97 -22 103 L22 103 C56 97 54 19 22 13 Z"/>
+    <rect x="-23" y="105" width="46" height="11" rx="3.5"/>
+    <path d="M-1.6 116 h3.2 l1.4 14 h-6z"/>
+  </g>
+</svg>
+'''
+
+
+for name, text in (('banner-v3.svg', banner()), ('mark-v3.svg', mark()), ('splash-v3.svg', splash()),
+                   ('laterna-icon-back.svg', icon_back()), ('laterna-icon-fore.svg', icon_fore()),
+                   ('laterna-icon-mono.svg', icon_mono())):
     open(os.path.join(HERE, name), 'w', encoding='utf-8').write(text)
     print(name)
