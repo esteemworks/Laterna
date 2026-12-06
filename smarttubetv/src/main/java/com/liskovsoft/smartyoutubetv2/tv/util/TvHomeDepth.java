@@ -39,6 +39,8 @@ import static com.liskovsoft.smartyoutubetv2.tv.util.TvHomeScene.rect;
  * dark and sharp; the picture on the sheet is the one light, the lantern with its lanternist stands between the third
  * and the fourth row and throws its two beams through the haze. Each also comes as an OLED cut: the same layers in steps
  * of black with fine edges in the accent, only the lanterns, the windows or the picture in colour.
+ * In the light mode (TvHomeGlass.light()) the lanterns in depth show a hazy day by the lake instead, the sun high and
+ * white; the magic lantern and the OLED cuts keep their evening or night.
  * <p>
  * Drawn as the design (scene-depth.js) with the same random numbers. What stands is drawn once: the back, and for the
  * hall a front with the lantern and the two near rows. Each frame draws the stars and the glints, or the beams, the
@@ -84,9 +86,10 @@ final class TvHomeDepth {
         double[] edgeA;
     }
 
-    private static Pal palette(String accent, boolean night, boolean oled) {
+    private static Pal palette(String accent, boolean night, boolean day, boolean oled) {
         Pal P = new Pal();
-        TvHomeScene.Look L = oled ? TvHomeScene.Look.oled(accent, night) : new TvHomeScene.Look(accent, night);
+        TvHomeScene.Look L = oled ? TvHomeScene.Look.oled(accent, night) : day ? TvHomeScene.Look.day(accent)
+                : new TvHomeScene.Look(accent, night);
         P.L = L;
         P.oled = oled;
         if (oled) {
@@ -120,12 +123,28 @@ final class TvHomeDepth {
             P.win = L.flame;
             P.winA = 0.85;
         }
+        if (day && !oled) {
+            // the day of the light mode: a pale sky, the sun high and white, the ridges light in the haze, the
+            // water bright with the sky, the windows unlit
+            P.skyTop = L.base;
+            P.skyMid = L.air;
+            P.horizon = L.hor;
+            P.sun = new int[] {255, 250, 236};
+            P.glowA = 0.55;
+            P.far = mix(L.hor, L.base, 0.6);
+            P.near = mix(mix(L.w3, new int[] {86, 104, 92}, 0.45), L.w4, 0.85);
+            P.mist = WHITE;
+            P.mistA = 0.28;
+            P.water = mix(L.air, L.base, 0.45);
+            P.win = L.flame;
+            P.winA = 0.06;
+        }
         return P;
     }
 
     // ----- building -----
 
-    static void build(TvHomeScene.Built b, String accent, boolean night, boolean oled, boolean magica,
+    static void build(TvHomeScene.Built b, String accent, boolean night, boolean day, boolean oled, boolean magica,
                       TvHomeScene.Layers layers) {
         Depth d = new Depth();
         d.magica = magica;
@@ -141,17 +160,18 @@ final class TvHomeDepth {
         if (magica) {
             buildHall(b, d, accent, night, oled, layers);
         } else {
-            buildLake(b, d, accent, night, oled, layers);
+            buildLake(b, d, accent, night, day, oled, layers);
         }
     }
 
     /** The lanterns: a hill town across a lake, the festoon close in front. */
-    private static void buildLake(TvHomeScene.Built b, Depth d, String accent, boolean night, boolean oled,
-                                  TvHomeScene.Layers layers) {
-        Pal P = palette(accent, night, oled);
+    private static void buildLake(TvHomeScene.Built b, Depth d, String accent, boolean night, boolean day,
+                                  boolean oled, TvHomeScene.Layers layers) {
+        Pal P = palette(accent, night, day, oled);
         TvHomeScene.Look L = P.L;
         TvHomeScene.Rng rng = new TvHomeScene.Rng(oled ? 29 : 31);
-        float sx = 1210, sy = night ? 150 : 318;
+        // the light: the moon high by night, the sun high by day, by evening its glow low behind the ridges
+        float sx = 1210, sy = night || day ? 150 : 318;
         b.baseColor = argb(P.skyTop);
         d.sun = P.sun;
 
@@ -345,7 +365,7 @@ final class TvHomeDepth {
     /** The magic lantern: the hall in layers, from the lit sheet far off to the gallery rail close by. */
     private static void buildHall(TvHomeScene.Built b, Depth d, String accent, boolean night, boolean oled,
                                   TvHomeScene.Layers layers) {
-        Pal P = palette(accent, night, oled);
+        Pal P = palette(accent, night, false, oled);
         TvHomeScene.Look L = P.L;
         // the hall's tones as in the other magic lantern (TvHomeMagica.build), from the look of the hour
         TvHomeScene.Look N = new TvHomeScene.Look(accent, night);

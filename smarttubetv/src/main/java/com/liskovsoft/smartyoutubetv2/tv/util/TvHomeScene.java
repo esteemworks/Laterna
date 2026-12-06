@@ -39,6 +39,8 @@ import java.util.Random;
  * second is the magic lantern show (TvHomeMagica). Each also comes as an OLED cut: the same scene in steps of black,
  * fine edges in the accent, only its heart in colour. Both motifs also come in depth (TvHomeDepth), after the player's
  * sample picture: a lake town and the hall built as layers from far to near, the far ones soft, mist between them.
+ * In the light mode (TvHomeGlass.light()) the lanterns, in both forms, show the same place by day: a pale sky, walls
+ * and air warmed by the sun, the lanterns unlit paper, no lit windows. The magic lantern and the OLED cuts keep theirs.
  * <p>
  * The still parts are drawn once into two pictures (the sky, then hills, town and terrace with their shadows and the
  * grain of the paper); what moves is drawn each frame over them: the stars twinkle, the clouds drift, three swifts
@@ -178,7 +180,8 @@ public final class TvHomeScene extends Drawable {
             Layers layers = new Layers(context, key);
             Built built;
             try {
-                built = build(key, w, h, TvHomeGlass.night(), LaternaData.accent(), LaternaData.background(), layers);
+                String background = LaternaData.background();
+                built = build(key, w, h, TvHomeGlass.night(), day(background), LaternaData.accent(), background, layers);
             } finally {
                 android.os.Process.setThreadPriority(priority);
             }
@@ -301,8 +304,18 @@ public final class TvHomeScene extends Drawable {
         DisplayMetrics metrics = context.getResources().getDisplayMetrics();
         int w = Math.max(metrics.widthPixels, metrics.heightPixels);
         int h = Math.min(metrics.widthPixels, metrics.heightPixels);
-        return w + "x" + h + ":" + LaternaData.background() + ":" + LaternaData.accentKey() + ":"
-                + (TvHomeGlass.night() ? "night" : "evening");
+        String background = LaternaData.background();
+        return w + "x" + h + ":" + background + ":" + LaternaData.accentKey() + ":"
+                + (day(background) ? "day" : TvHomeGlass.night() ? "night" : "evening");
+    }
+
+    /**
+     * Whether the scene shows its day picture: in the light mode, and only the lanterns and the lanterns in depth have
+     * one. The magic lantern keeps its evening or night (a show needs the dark hall), the OLED cuts stay dark.
+     */
+    private static boolean day(String background) {
+        return TvHomeGlass.light() && (LaternaData.BACKGROUND_LANTERNS.equals(background)
+                || LaternaData.BACKGROUND_DEPTH_LANTERNS.equals(background));
     }
 
     /** The scene still, at the given width, for the blurred copy behind the glass. Blocks as prepare() does. */
@@ -939,6 +952,40 @@ public final class TvHomeScene extends Drawable {
             haloC = flame;
         }
 
+        /** The day picture of the light mode: set by day(), never with the OLED cut. */
+        boolean day;
+
+        /**
+         * The day of the light mode: the accent pulled towards a clear sky, the horizon hazy and near white, walls
+         * and air warmed by the sun, the lanterns unlit paper with no halo to speak of (the design's dayLook()).
+         */
+        static Look day(String accent) {
+            Look L = new Look(accent, false);
+            int[] t = tones(accent);
+            int[] sky = {128, 178, 228};
+            L.day = true;
+            L.g1 = mix(rgb(t[0]), sky, 0.5);
+            L.g2 = mix(rgb(t[1]), sky, 0.55);
+            int[] g3 = mix(rgb(t[2]), sky, 0.5);
+            L.base = mix(sky, L.g2, 0.72);
+            L.w1 = mix(WHITE, L.g1, 0.45);
+            L.w2 = mix(new int[] {255, 240, 222}, L.g2, 0.6);
+            L.w3 = mix(g3, new int[] {158, 100, 74}, 0.45);
+            L.w4 = mix(new int[] {250, 222, 206}, L.g1, 0.6);
+            L.shadow = 0.22;
+            L.flame = mix(WHITE, new int[] {255, 236, 200}, 0.55);
+            L.air = mix(WHITE, mix(L.base, new int[] {236, 200, 170}, 0.45), 0.4);
+            L.hor = mix(WHITE, L.w4, 0.55);
+            L.deep = mix(L.w3, BLACK, 0.62);
+            L.ink = mix(mix(g3, new int[] {60, 70, 80}, 0.5), WHITE, 0.85);
+            L.glow = mix(WHITE, L.hor, 0.5);
+            L.cord = mix(L.ink, L.air, 0.6);
+            L.cap = mix(L.ink, L.w3, 0.6);
+            L.swift = mix(L.ink, L.air, 0.7);
+            L.haloC = L.air;
+            return L;
+        }
+
         /** The OLED cut: the same look with black in a few steps, the accent itself for the lanterns and fine edges. */
         boolean oled;
         int[] edge, lite, haloC;
@@ -1070,12 +1117,13 @@ public final class TvHomeScene extends Drawable {
         return row;
     }
 
-    private static Built build(String key, int width, int height, boolean night, String accent, String background,
-                               Layers layers) {
+    private static Built build(String key, int width, int height, boolean night, boolean day, String accent,
+                               String background, Layers layers) {
         Built b = new Built();
         b.key = key;
         b.width = width;
         b.height = height;
+        night = night && !day;
         b.night = night;
         b.s = Math.max(width / (float) DESIGN_W, height / (float) DESIGN_H);
         b.ox = (width - DESIGN_W * b.s) / 2;
@@ -1083,14 +1131,14 @@ public final class TvHomeScene extends Drawable {
         boolean oled = LaternaData.BACKGROUND_LANTERNS_OLED.equals(background) || LaternaData.BACKGROUND_MAGICA_OLED.equals(background)
                 || LaternaData.BACKGROUND_DEPTH_LANTERNS_OLED.equals(background) || LaternaData.BACKGROUND_DEPTH_MAGICA_OLED.equals(background);
         if (background.startsWith("depth_")) {
-            TvHomeDepth.build(b, accent, night, oled, background.startsWith("depth_magica"), layers);
+            TvHomeDepth.build(b, accent, night, day && !oled, oled, background.startsWith("depth_magica"), layers);
             return b;
         }
         if (LaternaData.BACKGROUND_MAGICA.equals(background) || LaternaData.BACKGROUND_MAGICA_OLED.equals(background)) {
             TvHomeMagica.build(b, accent, night, oled, layers);
             return b;
         }
-        Look L = oled ? Look.oled(accent, night) : new Look(accent, night);
+        Look L = oled ? Look.oled(accent, night) : day ? Look.day(accent) : new Look(accent, night);
         b.baseColor = oled ? 0xFF000000 : argb(L.base);
         b.swiftInk = argb(L.swift);
         b.swifts = !oled;
@@ -1656,6 +1704,9 @@ public final class TvHomeScene extends Drawable {
             if (y > hide - 4) {
                 continue;
             }
+            if (L.day) {
+                continue; // by day no light shows on the hills
+            }
             light.setColor(argb(L.flame, o * 0.7));
             canvas.drawRect((float) x, (float) y, (float) x + 2.5f, (float) y + 2.5f, light);
         }
@@ -1746,7 +1797,8 @@ public final class TvHomeScene extends Drawable {
         fill(canvas, r.roofs, argb(roof));
         fill(canvas, r.roofLit, argb(mix(roof, L.flame, 0.75)));
         fill(canvas, r.dark, argb(mix(wall, BLACK, darkWindows)));
-        fill(canvas, r.lit, argb(L.flame));
+        // by day the lit windows are dark ones like the rest
+        fill(canvas, r.lit, L.day ? argb(mix(wall, BLACK, darkWindows)) : argb(L.flame));
         if (trees) {
             fill(canvas, r.trees, argb(mix(L.deep, BLACK, 0.55)));
             fill(canvas, r.treesLit, argb(mix(mix(L.deep, L.air, 0.5), BLACK, 0.85)));
