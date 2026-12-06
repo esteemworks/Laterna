@@ -2,6 +2,10 @@
 
 Laterna follows SmartTube's version numbers; each entry names the SmartTube version it is built on.
 
+## 32.87.6 (SmartTube 32.87)
+
+- Player: no more crashes on TVs with a Realtek chip (the TCL among them) while moving through the player. The glass of the buttons took its color from frames copied out of the playing video, and the driver of those TVs crashed in that copy; it now takes its color from the video's thumbnail, once per video
+
 ## 32.87.5 (SmartTube 32.87)
 
 - Signed out, the first start stays on Home, which shows the sign-in hint, instead of jumping to Music; Music is one step down the menu

@@ -2,86 +2,89 @@ package com.liskovsoft.smartyoutubetv2.tv.util;
 
 import android.animation.ArgbEvaluator;
 import android.animation.ValueAnimator;
+import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.InsetDrawable;
-import android.os.Build;
-import android.os.Handler;
-import android.os.Looper;
-import android.view.PixelCopy;
-import android.view.SurfaceView;
-import android.view.TextureView;
+import android.text.TextUtils;
 import android.view.View;
 import android.view.ViewGroup;
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import com.bumptech.glide.Glide;
+import com.bumptech.glide.request.RequestOptions;
+import com.bumptech.glide.request.target.CustomTarget;
+import com.bumptech.glide.request.transition.Transition;
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 
 /**
- * The player's glass takes a little of the picture's color: every few seconds, while the controls show and rest, the
- * video is read at 16 x 9 pixels, and the glass of the buttons moves slowly toward its dark base mixed with a quarter
- * of the frame's average. No live blur of the video, which the weaker TVs could not carry. Measured on a Chromecast:
- * a copy and a fade every second doubled the frame time while moving through the buttons, so the glass holds still
- * while focus moves and only follows a clear change of color. Protected videos refuse the copy; their glass keeps
- * its base.
+ * The player's glass takes a little of the video's color: once per video its thumbnail is read at 16 x 9 pixels, and
+ * the glass of the buttons moves slowly toward its dark base mixed with a quarter of the picture's average.
+ *
+ * Never from the playing video itself. Up to 32.87.5 a frame was copied every few seconds (PixelCopy on the video
+ * surface); the TCL's Realtek driver crashes in that copy (RenderThread, rtk_video_decompress_plane in libEGL), four
+ * times on 06.12.2026 while moving through the player. The thumbnail is a plain picture from the network, read as a
+ * software bitmap: nothing touches the video's buffers, on any TV.
  */
 public final class TvHomeVideoTint {
     /** The glass's own tint in the player: #16161C at 74 %. */
     public static final int BASE = 0xBD16161C;
     private static final float SHARE = 0.26f;
     private static final int FADE_MS = 900;
-    /** At most one copy in this time. */
-    private static final long EVERY_MS = 3000;
-    /** No copy while focus moved within this time: the buttons' own motion comes first. */
-    private static final long REST_MS = 2500;
-    private static long sLastCopy;
-    private static long sLastMove;
+    /** The video whose thumbnail was asked for, and the tint it gave (main thread only). */
     @Nullable
-    private static Bitmap sSmall;
-    private static boolean sBusy;
+    private static String sFor;
+    @Nullable
+    private static Integer sTint;
 
     private TvHomeVideoTint() {
     }
 
-    /** Reads the frame and starts the glass on its way to the new tint; called from the player's tick. */
-    static void sample(View root) {
-        if (sBusy || Build.VERSION.SDK_INT < 26) {
+    /**
+     * Called from the player's tick while the controls show: asks once per video for its thumbnail, and gives the
+     * glass of the buttons the tint it gave (cheap when nothing changed).
+     */
+    static void sample(View root, @Nullable Video video) {
+        if (video == null) {
             return;
         }
-        if (root.getTag(R.id.tvhome_video_tint) == null) {
-            root.setTag(R.id.tvhome_video_tint, Boolean.TRUE);
-            root.getViewTreeObserver().addOnGlobalFocusChangeListener((was, now) -> sLastMove = android.os.SystemClock.uptimeMillis());
-        }
-        long now = android.os.SystemClock.uptimeMillis();
-        if (now - sLastCopy < EVERY_MS || now - sLastMove < REST_MS) {
+        String key = !TextUtils.isEmpty(video.videoId) ? video.videoId : video.cardImageUrl;
+        if (key == null) {
             return;
         }
-        sLastCopy = now;
-        View surface = root.getRootView().findViewById(R.id.video_surface);
-        if (surface == null || surface.getWidth() == 0) {
+        if (!key.equals(sFor)) {
+            sFor = key;
+            sTint = null;
+            load(root.getContext().getApplicationContext(), key, video.cardImageUrl);
+        }
+        Integer tint = sTint;
+        if (tint != null) {
+            apply(root, tint);
+        }
+    }
+
+    private static void load(Context context, String key, @Nullable String url) {
+        if (TextUtils.isEmpty(url)) {
             return;
         }
-        if (sSmall == null) {
-            sSmall = Bitmap.createBitmap(16, 9, Bitmap.Config.ARGB_8888);
-        }
-        if (surface instanceof TextureView) {
-            Bitmap frame = ((TextureView) surface).getBitmap(sSmall);
-            if (frame != null) {
-                apply(root, average(frame));
-            }
-        } else if (surface instanceof SurfaceView && ((SurfaceView) surface).getHolder().getSurface().isValid()) {
-            sBusy = true;
-            try {
-                PixelCopy.request((SurfaceView) surface, sSmall, result -> {
-                    sBusy = false;
-                    if (result == PixelCopy.SUCCESS && sSmall != null) {
-                        apply(root, average(sSmall));
+        Glide.with(context)
+                .asBitmap()
+                .load(url)
+                .apply(new RequestOptions().override(16, 9).centerCrop().disallowHardwareConfig())
+                .into(new CustomTarget<Bitmap>() {
+                    @Override
+                    public void onResourceReady(@NonNull Bitmap resource, @Nullable Transition<? super Bitmap> transition) {
+                        if (key.equals(sFor)) {
+                            sTint = mix(average(resource));
+                        }
                     }
-                }, new Handler(Looper.getMainLooper()));
-            } catch (IllegalArgumentException e) {
-                sBusy = false;
-            }
-        }
+
+                    @Override
+                    public void onLoadCleared(@Nullable Drawable placeholder) {
+                    }
+                });
     }
 
     private static int average(Bitmap frame) {
@@ -116,8 +119,7 @@ public final class TvHomeVideoTint {
         return Color.argb(Color.alpha(BASE), r, g, b);
     }
 
-    private static void apply(View root, int frame) {
-        int target = mix(frame);
+    private static void apply(View root, int target) {
         View buttons = root.getRootView().findViewById(R.id.tvhome_player_buttons);
         if (!(buttons instanceof ViewGroup)) {
             return;

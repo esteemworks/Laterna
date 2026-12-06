@@ -53,7 +53,7 @@ public final class TvHomeChapter {
         if (!player.isControlsShown()) {
             return;
         }
-        TvHomeVideoTint.sample(root);
+        TvHomeVideoTint.sample(root, player.getVideo());
         Video video = player.getVideo();
         View found = root.findViewById(R.id.lb_details_description_subtitle);
         if (video == null || video.getSecondTitleFull() == null || !(found instanceof TextView)) {
