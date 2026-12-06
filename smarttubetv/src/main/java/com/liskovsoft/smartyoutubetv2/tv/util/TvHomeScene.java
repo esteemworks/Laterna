@@ -98,11 +98,14 @@ public final class TvHomeScene extends Drawable {
 
     /**
      * The scene for a window. Animated, it moves while it is shown and motion is on in Laterna's settings. Until the
-     * pictures are built it shows the theme's picture, the one the window starts with, and fades over to the scene.
+     * pictures are built it shows the same scene as it was last built (standIn()), or the night of the start window
+     * when there is none yet, and fades over to the scene. Never an older picture: that was the first thing seen
+     * after an update, for the seconds the new drawing took.
      */
     public TvHomeScene(@Nullable Context context, boolean animated) {
         mAnimated = animated;
-        mTheme = context != null ? androidx.core.content.ContextCompat.getDrawable(context, R.drawable.tvhome_backdrop) : null;
+        Bitmap standIn = context != null ? standIn(context) : null;
+        mTheme = standIn != null ? new android.graphics.drawable.BitmapDrawable(context.getResources(), standIn) : null;
         if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
             sScenes.add(new java.lang.ref.WeakReference<>(this));
         }
@@ -182,6 +185,68 @@ public final class TvHomeScene extends Drawable {
                     + layers.loaded + " pictures read from disk");
             published();
             layers.save();
+            if (layers.loaded == 0 || !standInFile(context, key).isFile()) {
+                keepStandIn(context, key);
+            }
+        }
+    }
+
+    /** The night of the start window (laterna_splash_night), shown when there is no picture of the scene yet. */
+    static final int NIGHT = 0xFF1B1027;
+    /** How wide the picture for the next start is kept: a quarter of the pixels of the screen is plenty for seconds. */
+    private static final int STAND_IN_WIDTH = 960;
+    /** How many looks keep their picture: one for each background, accent and cut used lately. */
+    private static final int STAND_INS = 4;
+    private static String sStandInKey;
+    @Nullable private static Bitmap sStandIn;
+
+    /**
+     * The scene for this look as it stood when it was last built, small, or null when it never was. Kept apart from
+     * the large pictures and without the stamp of the installed app, so it is there on the first start after an
+     * update too, while the new drawing is made.
+     */
+    @Nullable
+    static synchronized Bitmap standIn(Context context) {
+        String key = key(context);
+        if (!key.equals(sStandInKey)) {
+            sStandInKey = key;
+            File file = standInFile(context, key);
+            sStandIn = file.isFile() ? android.graphics.BitmapFactory.decodeFile(file.getPath()) : null;
+        }
+        return sStandIn;
+    }
+
+    private static File standInFile(Context context, String key) {
+        return new File(new File(context.getCacheDir(), "laterna-standin"), Integer.toHexString(key.hashCode()) + ".jpg");
+    }
+
+    /** Keeps the scene just built, small, for the next start; the oldest of the other looks give way. */
+    private static void keepStandIn(Context context, String key) {
+        File file = standInFile(context, key);
+        File dir = file.getParentFile();
+        if (dir == null || (!dir.isDirectory() && !dir.mkdirs())) {
+            return;
+        }
+        File part = new File(dir, file.getName() + ".part");
+        Bitmap still = still(context, STAND_IN_WIDTH);
+        try (java.io.FileOutputStream out = new java.io.FileOutputStream(part)) {
+            still.compress(Bitmap.CompressFormat.JPEG, 90, out);
+        } catch (java.io.IOException | RuntimeException e) {
+            part.delete();
+            return;
+        } finally {
+            still.recycle();
+        }
+        if (!part.renameTo(file)) {
+            part.delete();
+            return;
+        }
+        File[] all = dir.listFiles((d, name) -> name.endsWith(".jpg"));
+        if (all != null && all.length > STAND_INS) {
+            java.util.Arrays.sort(all, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
+            for (int i = STAND_INS; i < all.length; i++) {
+                all[i].delete();
+            }
         }
     }
 
@@ -365,19 +430,19 @@ public final class TvHomeScene extends Drawable {
             return;
         }
         if (b == null) {
-            // Not built yet: the theme's picture stands, as it did in the window before.
+            // Not built yet: the scene as it was last built stands, else the night of the start window.
             mShowedTheme = true;
             if (mTheme != null) {
                 mTheme.setBounds(bounds);
                 mTheme.draw(canvas);
             } else {
-                canvas.drawColor(0xFF17122B);
+                canvas.drawColor(NIGHT);
             }
             return;
         }
         long now = SystemClock.uptimeMillis();
         int fade = 255;
-        if (mShowedTheme && mTheme != null) {
+        if (mShowedTheme) {
             if (mFadeFrom == 0) {
                 mFadeFrom = now;
             }
@@ -385,9 +450,11 @@ public final class TvHomeScene extends Drawable {
             fade = Math.round(255 * u * u * (3 - 2 * u));
             if (u >= 1f) {
                 mShowedTheme = false;
-            } else {
+            } else if (mTheme != null) {
                 mTheme.setBounds(bounds);
                 mTheme.draw(canvas);
+            } else {
+                canvas.drawColor(NIGHT);
             }
         }
         boolean moving = running();

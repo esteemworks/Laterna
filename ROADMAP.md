@@ -20,6 +20,11 @@ the family's rules in EsteemWorks.Kit (`tv/STYLESHEET.md`) before any code. Done
   bar's choice editable right there.
 - **Chapters as a row.** The chapters of a video as cards above the suggestions, the current one lit.
 - **Search history in the glass.** Recent searches as chips under the field, removable one by one.
+- **The backup under Laterna's own name at Google too.** Google's consent screen still shows SmartTube's project,
+  because Laterna signs in to Drive with SmartTube's client. Waits for a Google Cloud project of Laterna's own; the
+  steps are in `docs/DRIVE-BACKUP.md`.
+- **A backup SmartTube can read as well.** One file that SmartTube's restore understands, so moving between the two
+  keeps the settings, also once Laterna has a Drive client of its own.
 
 ## Ideas without a plan yet
 

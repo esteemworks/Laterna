@@ -32,14 +32,14 @@
     <style name="App.Theme.TvHome.Browse" parent="App.Theme.Leanback.Browse">
         <item name="android:progressBarStyleLarge">@style/TvHome.Spinner</item>
         <item name="android:fontFamily" tools:targetApi="26">@font/bricolage_grotesque</item>
-        <!-- The dune scene of the approved design (Cherry, evening), drawn once as a picture. -->
-        <item name="android:windowBackground">@drawable/tvhome_backdrop</item>
+        <!-- The night of the start window; the scene itself is drawn in code (TvHomeScene), never an older picture. -->
+        <item name="android:windowBackground">@color/tvhome_night</item>
         <!-- The section list is a floating panel of glass (TvHomeLook.headersPanel), not a colored block. -->
         <item name="brandColor">@color/tvhome_clear</item>
         <item name="brandAccentColor">@color/tvhome_accent</item>
         <item name="cardProgressStyle">@style/ProgressBarHorizontal.TvHome</item>
         <!-- The background manager paints this over the window, so the scene goes here as well. -->
-        <item name="shelfBackground">@drawable/tvhome_backdrop</item>
+        <item name="shelfBackground">@color/tvhome_night</item>
         <!-- Title and channel stand free under the picture; focus is a ring around the picture, not a block. -->
         <item name="cardDefaultBackground">@color/tvhome_clear</item>
         <item name="cardSelectedBackground">@color/tvhome_clear</item>

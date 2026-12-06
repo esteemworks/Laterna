@@ -2,6 +2,14 @@
 
 Laterna follows SmartTube's version numbers; each entry names the SmartTube version it is built on.
 
+## 32.87.4 (SmartTube 32.87)
+
+- Signed out, the account row at the top of the menu lights up again when the focus comes to it; it stayed dark after a while (the light lost its link to the row)
+- The first start after an install or an update shows the right background at once: the scene as it was last built, or the plain night of the start window, never the older picture of the town
+- Sign in: the code to scan sits on a square card, centred on the code and the words beside it, and no longer higher than them
+- Backup: the folder on Google Drive and in Documents is called LaternaBackup, and Laterna's own settings (colors, background, glass, motion, the player's bar) are backed up and restored with the rest
+- Checks before every release keep the account row's light, the start background, the code's place and the backup's contents from going back
+
 ## 32.87.3 (SmartTube 32.87)
 
 - Player: the chapter that plays stands in the line of facts, beside the channel, and no longer as a line of its own

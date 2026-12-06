@@ -82,6 +82,7 @@ jobs:
       - name: Build
         run: |
           chmod +x gradlew
+          ./gradlew --console=plain :smarttubetv:testStlaternaDebugUnitTest --tests "com.liskovsoft.smartyoutubetv2.tv.util.TvHome*"
           ./gradlew --console=plain :smarttubetv:assembleStlaternaRelease
 
       - name: Check signature and collect

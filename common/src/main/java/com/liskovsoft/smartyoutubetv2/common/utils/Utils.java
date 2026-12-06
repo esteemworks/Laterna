@@ -118,6 +118,7 @@ public class Utils {
             "io.github.esteemworks.laterna",
     };
     public static final String[] BACKUP_PREFS = {
+            "laterna.xml", // TV Home: Laterna's own settings (LaternaData), backed up and restored with the rest
             "yt_service_prefs.xml",
             "com.liskovsoft.appupdatechecker2.preferences.xml",
             "com.liskovsoft.sharedutils.prefs.GlobalPreferences.xml",

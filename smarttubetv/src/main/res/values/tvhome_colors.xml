@@ -2,6 +2,8 @@
 <!-- Color scheme "TV Home": the colors of the TV Home launcher (Look.kt), world Cherry, evening light. -->
 <resources>
     <color name="tvhome_base">#17122B</color>
+    <!-- The night of the start window (laterna_splash_night): what stands until the scene is drawn. -->
+    <color name="tvhome_night">#1B1027</color>
     <color name="tvhome_shelf">#1F1A2E</color>
     <color name="tvhome_rail">#221C33</color>
     <color name="tvhome_card">#1F1A2E</color>

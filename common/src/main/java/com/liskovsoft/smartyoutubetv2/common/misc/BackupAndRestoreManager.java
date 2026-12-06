@@ -386,7 +386,7 @@ public class BackupAndRestoreManager implements MotherActivity.OnPermissions {
         File mediaDir = getExternalStorageDirectory();
         File dataDir = new File(mediaDir, "data");
         if (dataDir.exists()) {
-            File zipFile = new File(mediaDir,  "SmartTubeBackup.zip");
+            File zipFile = new File(mediaDir,  com.liskovsoft.smartyoutubetv2.common.utils.LaternaFamily.BACKUP_FOLDER + ".zip"); // TV Home
             ZipHelper2.zipDirectory(dataDir, zipFile);
         }
     }

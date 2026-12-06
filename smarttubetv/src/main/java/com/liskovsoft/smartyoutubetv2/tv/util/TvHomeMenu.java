@@ -981,7 +981,7 @@ public final class TvHomeMenu {
     }
 
     /** A drawable kept [start] and [end] in from its bounds' sides, which can change while it shows. */
-    private static final class Shifted extends android.graphics.drawable.Drawable {
+    static final class Shifted extends android.graphics.drawable.Drawable {
         private final android.graphics.drawable.Drawable mInner;
         private final int mTop;
         private final int mBottom;
@@ -996,7 +996,13 @@ public final class TvHomeMenu {
             mInner = inner;
             mTop = top;
             mBottom = bottom;
-            mInner.setCallback(new Callback() {
+            // Held here: a drawable keeps its callback only weakly. An anonymous one went with the next garbage
+            // collection, and from then on the plate's fade no longer reached the row (the account row stayed dark
+            // with the focus on it, seen on the Grundig and the Chromecast).
+            mInner.setCallback(mForward);
+        }
+
+        private final Callback mForward = new Callback() {
                 @Override
                 public void invalidateDrawable(@NonNull android.graphics.drawable.Drawable who) {
                     invalidateSelf();
@@ -1009,8 +1015,7 @@ public final class TvHomeMenu {
                 @Override
                 public void unscheduleDrawable(@NonNull android.graphics.drawable.Drawable who, @NonNull Runnable what) {
                 }
-            });
-        }
+            };
 
         void set(int start, int end) {
             if (start != mStart || end != mEnd) {

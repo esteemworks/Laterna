@@ -54,6 +54,12 @@ import java.util.Set;
 public final class LaternaFamily {
     public static final String ID = "laterna";
     public static final String MANAGER = "io.github.esteemworks.apps";
+
+    /**
+     * Where Laterna keeps its backups, on Google Drive and in Documents: under its own name, not SmartTube's. The
+     * backup inside (backup.zip, shared_prefs and files) stays as SmartTube writes it.
+     */
+    public static final String BACKUP_FOLDER = "LaternaBackup";
     private static final String MANAGER_REPO = "esteemworks/app-manager";
 
     /** How the family's apps and the manager find each other: an app answers it with its About page. */

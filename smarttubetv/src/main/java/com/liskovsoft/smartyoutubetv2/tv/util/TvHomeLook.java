@@ -2419,11 +2419,14 @@ public final class TvHomeLook {
         Context context = host.getContext();
         if (!TvHomeGlass.motion(context) || !host.isLaidOut()) {
             plate.setAlpha(target);
+            host.invalidate();
             return;
         }
         android.animation.ObjectAnimator fade = android.animation.ObjectAnimator.ofInt(plate, "alpha", plate.getAlpha(), target);
         fade.setDuration(TvHomeGlass.ms(context, show ? TvHomeGlass.FOCUS_IN : TvHomeGlass.FOCUS_OUT));
         fade.setInterpolator(TvHomeGlass.EASE_OUT);
+        // The host draws each step itself, so the fade never hangs on the plate's callback reaching it.
+        fade.addUpdateListener(a -> host.invalidate());
         host.setTag(R.id.tvhome_tile_focus, fade);
         fade.start();
     }
@@ -3140,7 +3143,51 @@ public final class TvHomeLook {
             icon.setBackground(card);
             icon.setPadding(pad, pad, pad, pad);
             icon.setClipToOutline(true);
+            if (icon instanceof ImageView) {
+                // The card as square as the code: without this the picture kept its own height at the card's width,
+                // and the card stood upright, twice as tall as wide.
+                ((ImageView) icon).setAdjustViewBounds(true);
+            }
+            View container = root.findViewById(R.id.guidance_container);
+            if (container != null) {
+                container.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> centerGuidanceIcon(v));
+            }
         }
+    }
+
+    /**
+     * The code to scan stands centred on the words beside it, the code and the lines below it, as one block. Leanback
+     * centres it on the title's baseline, so it stood higher than the text at its side.
+     */
+    static void centerGuidanceIcon(View container) {
+        View icon = container.findViewById(R.id.guidance_icon);
+        View title = container.findViewById(R.id.guidance_title);
+        if (icon == null || title == null || icon.getVisibility() != View.VISIBLE || icon.getHeight() == 0) {
+            return;
+        }
+        int top = title.getTop();
+        View breadcrumb = container.findViewById(R.id.guidance_breadcrumb);
+        if (shows(breadcrumb)) {
+            top = Math.min(top, breadcrumb.getTop());
+        }
+        int bottom = title.getBottom() - title.getPaddingBottom();
+        View description = container.findViewById(R.id.guidance_description);
+        if (shows(description)) {
+            bottom = Math.max(bottom, description.getBottom());
+        }
+        int want = guidanceIconTop(top, bottom, icon.getHeight());
+        if (want != icon.getTop()) {
+            icon.offsetTopAndBottom(want - icon.getTop());
+        }
+    }
+
+    /** The top of a picture of [height] centred on the text from [textTop] to [textBottom]. */
+    static int guidanceIconTop(int textTop, int textBottom, int height) {
+        return (textTop + textBottom - height) / 2;
+    }
+
+    private static boolean shows(@Nullable View view) {
+        return view instanceof TextView && view.getVisibility() == View.VISIBLE && ((TextView) view).length() > 0;
     }
 
     /** A row of a guided step: the settings row's lit plate and text. */

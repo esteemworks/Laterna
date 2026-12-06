@@ -194,8 +194,9 @@ public final class TvHomeGlass {
     }
 
     private static volatile Blur sBlur;
-    /** The theme's picture blurred, behind the glass until the scene is built (main thread only). */
+    /** What the window shows blurred, behind the glass until the scene is built, and of which picture (main thread only). */
     private static Bitmap sThemeBlur;
+    private static Bitmap sThemeBlurOf;
 
     /**
      * Whether the scene shows the night, as the launcher's fixed dark mode picks it (Look.kt, Sun and the phase of a
@@ -270,21 +271,21 @@ public final class TvHomeGlass {
             // The copy of a moment ago, while the new one is made: closer than the theme's picture.
             return blur.bitmap;
         }
-        if (sThemeBlur == null) {
-            android.graphics.BitmapFactory.Options options = new android.graphics.BitmapFactory.Options();
-            options.inSampleSize = 8;
-            Bitmap theme = android.graphics.BitmapFactory.decodeResource(context.getResources(),
-                    com.liskovsoft.smartyoutubetv2.tv.R.drawable.tvhome_backdrop, options);
+        Bitmap standIn = TvHomeScene.standIn(context);
+        if (sThemeBlur == null || sThemeBlurOf != standIn) {
+            // What the window shows until the scene stands: the scene as it was last built, or the plain night.
+            Bitmap theme = standIn;
             if (theme == null) {
                 theme = Bitmap.createBitmap(16, 9, Bitmap.Config.ARGB_8888);
-                theme.eraseColor(0xFF17122B);
+                theme.eraseColor(TvHomeScene.NIGHT);
             }
             int h = Math.max(9, Math.round(sBlurAcross * theme.getHeight() / (float) theme.getWidth()));
             Bitmap small = Bitmap.createScaledBitmap(theme, sBlurAcross, h, true);
-            if (small != theme) {
+            if (small != theme && theme != standIn) {
                 theme.recycle();
             }
             sThemeBlur = blur(small, sBlurRadius);
+            sThemeBlurOf = standIn;
         }
         return sThemeBlur;
     }
