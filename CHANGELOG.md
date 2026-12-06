@@ -2,6 +2,10 @@
 
 Laterna follows SmartTube's version numbers; each entry names the SmartTube version it is built on.
 
+## 32.87.5 (SmartTube 32.87)
+
+- Signed out, the first start stays on Home, which shows the sign-in hint, instead of jumping to Music; Music is one step down the menu
+
 ## 32.87.4 (SmartTube 32.87)
 
 - Signed out, the account row at the top of the menu lights up again when the focus comes to it; it stayed dark after a while (the light lost its link to the row)

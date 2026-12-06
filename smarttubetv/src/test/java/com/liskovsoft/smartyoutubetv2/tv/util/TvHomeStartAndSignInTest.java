@@ -51,6 +51,16 @@ public class TvHomeStartAndSignInTest {
                 look.substring(start, end).contains("setAdjustViewBounds(true)"));
     }
 
+    /** Signed out on a first start, SmartTube jumps to Music; Laterna stays on Home, where the sign-in hint stands. */
+    @Test
+    public void signedOutStartStaysOnHome() throws IOException {
+        String browse = read("../common/src/main/java/com/liskovsoft/smartyoutubetv2/common/app/presenters/BrowsePresenter.java");
+        int at = browse.indexOf("bootSectionId = MediaGroup.TYPE_MUSIC;");
+        assertTrue("SmartTube's jump to Music not found", at > 0);
+        String condition = browse.substring(browse.lastIndexOf("if (", at), at);
+        assertTrue("Laterna must not jump to Music when signed out", condition.contains("LaternaData.isOn(getContext())"));
+    }
+
     private static String read(String path) throws IOException {
         return new String(Files.readAllBytes(new File(path).toPath()), StandardCharsets.UTF_8);
     }

@@ -306,7 +306,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         int bootSectionId = getSidebarService().getBootSectionId();
 
         // Empty Home on first run fix. Switch to something non-empty.
-        if (!getSignInService().isSigned() && VideoStateService.instance(getContext()).isEmpty()) {
+        if (!com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.isOn(getContext()) && !getSignInService().isSigned() && VideoStateService.instance(getContext()).isEmpty()) { // TV Home: Laterna starts on Home, which shows the sign-in hint
             bootSectionId = MediaGroup.TYPE_MUSIC;
         }
 
