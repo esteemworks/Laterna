@@ -18,4 +18,7 @@
     <string name="laterna_motion">Motion</string>
     <string name="laterna_motion_on">On</string>
     <string name="laterna_motion_off">Off, everything changes at once</string>
+    <string name="laterna_group_player">Player</string>
+    <string name="laterna_bar">Buttons in the bar</string>
+    <string name="laterna_bar_count">%d in the bar</string>
 </resources>

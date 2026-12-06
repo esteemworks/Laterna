@@ -108,6 +108,7 @@ public class AppUpdatePresenter extends BasePresenter<Void> implements AppUpdate
     }
 
     private void pinUpdateSection(String versionName, List<String> changelog, String apkPath) {
+        if (com.liskovsoft.smartyoutubetv2.common.utils.LaternaFamily.waitAtBell(getContext(), versionName)) return; // TV Home: the update waits at the bell, not in the rail
         // Don't show update dialog if the player opened or the app is collapsed
         if (getContext() == null) {
             return;

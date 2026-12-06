@@ -178,7 +178,7 @@ public abstract class MaxControlsVideoPlayerGlue<T extends PlayerAdapter>
         }
         if (getDescriptionViewHolder() != null) { // the chapter title when show full ui
             getDescriptionViewHolder().getBody().setText(title);
-            getDescriptionViewHolder().getBody().setVisibility(title != null ? View.VISIBLE: View.GONE);
+            getDescriptionViewHolder().getBody().setVisibility(View.GONE); // TV Home: the chapter stands in the facts line
         }
     }
 

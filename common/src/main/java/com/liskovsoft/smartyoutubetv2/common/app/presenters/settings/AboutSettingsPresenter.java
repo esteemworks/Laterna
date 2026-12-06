@@ -137,7 +137,7 @@ public class AboutSettingsPresenter extends BasePresenter<Void> {
                 optionItem -> mUpdateChecker.setUpdateCheckEnabled(false),
                 !mUpdateChecker.isUpdateCheckEnabled()));
 
-        items.add(UiOptionItem.from(getContext().getString(R.string.sidebar_notification), optionItem -> {
+        items.add(UiOptionItem.from(com.liskovsoft.smartyoutubetv2.common.utils.LaternaFamily.noticeLabel(getContext(), getContext().getString(R.string.sidebar_notification)), optionItem -> { // TV Home: at the bell
             mUpdateChecker.setUpdateCheckEnabled(true);
             generalData.setOldUpdateNotificationsEnabled(false);
         }, mUpdateChecker.isUpdateCheckEnabled() && !generalData.isOldUpdateNotificationsEnabled()));

@@ -80,6 +80,7 @@ public final class LaternaData {
     @Nullable
     private static String sChosen;
     private static boolean sMotion = true;
+    private static int sBar = -1; // set from the preferences when the data is made
     private static String sGlass = GLASS_FROSTED;
     private static String sBackground = BACKGROUND_LANTERNS;
     /** The launcher's color as last read, kept; null until it was read once. */
@@ -93,6 +94,7 @@ public final class LaternaData {
         mPrefs = context.getApplicationContext().getSharedPreferences("laterna", Context.MODE_PRIVATE);
         sChosen = mPrefs.getString("accent", null);
         sMotion = mPrefs.getBoolean("motion", true);
+        sBar = mPrefs.getInt("bar", BAR_DEFAULT);
         sGlass = mPrefs.getString("glass", GLASS_FROSTED);
         sBackground = mPrefs.getString("background", BACKGROUND_LANTERNS);
         String tones = mPrefs.getString("launcherTones", null);
@@ -207,6 +209,27 @@ public final class LaternaData {
     public void setGlass(String glass) {
         sGlass = glass;
         mPrefs.edit().putString("glass", glass).apply();
+    }
+
+    /**
+     * The player's buttons that stand in the bar, as flags of PlayerTweaksData; every other button switched on in
+     * SmartTube's settings waits under More. By default the six one reaches for while watching.
+     */
+    public static final int BAR_DEFAULT = PlayerTweaksData.PLAYER_BUTTON_LIKE | PlayerTweaksData.PLAYER_BUTTON_DISLIKE
+            | PlayerTweaksData.PLAYER_BUTTON_OPEN_CHANNEL | PlayerTweaksData.PLAYER_BUTTON_SUBTITLES
+            | PlayerTweaksData.PLAYER_BUTTON_HIGH_QUALITY | PlayerTweaksData.PLAYER_BUTTON_VIDEO_SPEED;
+
+    public static int bar() {
+        return sBar == -1 ? BAR_DEFAULT : sBar;
+    }
+
+    public static boolean inBar(int button) {
+        return (bar() & button) != 0;
+    }
+
+    public void setInBar(int button, boolean inBar) {
+        sBar = inBar ? bar() | button : bar() & ~button;
+        mPrefs.edit().putInt("bar", sBar).apply();
     }
 
     public void setMotion(boolean motion) {

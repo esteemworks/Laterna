@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The tooltip's pointer, 14 x 7 at 1080p, down at its button; the plate's color. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="7dp"
+    android:height="3.5dp"
+    android:viewportWidth="14"
+    android:viewportHeight="7">
+    <path
+        android:fillColor="#EB0E0E12"
+        android:pathData="M0,0 L14,0 L7,7 Z" />
+</vector>

@@ -115,6 +115,48 @@ public final class LaternaFamily {
         selfInstall.run();
     }
 
+    @Nullable
+    private static volatile String sWaiting;
+    @Nullable
+    private static Runnable sWaitingShown;
+
+    /**
+     * A found update waits at the bell in the bar (a point on it, and the bell offers it first), not as a section of
+     * its own at the top of the rail, where SmartTube puts it. False outside Laterna, where SmartTube's way stays.
+     */
+    public static boolean waitAtBell(Context context, String version) {
+        if (!isOn(context)) {
+            return false;
+        }
+        sWaiting = version;
+        Runnable shown = sWaitingShown;
+        if (shown != null) {
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(shown);
+        }
+        return true;
+    }
+
+    /** The version that waits at the bell, or null. */
+    @Nullable
+    public static String waiting() {
+        return sWaiting;
+    }
+
+    /** The bell's offer: the update's dialog with its changes and the action that installs it. */
+    public static void offerWaiting(Context context) {
+        com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.AppUpdatePresenter.instance(context).start(true);
+    }
+
+    /** What shows the waiting update (the bell's point); run again whenever one is found. */
+    public static void onWaiting(@Nullable Runnable shown) {
+        sWaitingShown = shown;
+    }
+
+    /** The name of the quiet way to tell of an update: in Laterna the bell, not SmartTube's sidebar. */
+    public static String noticeLabel(Context context, String own) {
+        return isOn(context) ? context.getString(R.string.laterna_update_bell) : own;
+    }
+
     /** The label of the update's action, after [update]. */
     public static String updateLabel(Context context, String own) {
         return isOn(context) && managerInstalled(context) ? context.getString(R.string.laterna_update_open) : own;

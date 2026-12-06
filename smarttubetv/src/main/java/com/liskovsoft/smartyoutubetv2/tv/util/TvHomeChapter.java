@@ -14,7 +14,8 @@ import java.lang.ref.WeakReference;
 /**
  * The chapter that plays, beside the channel in the player's line of facts, as in the design ("Alpine Lines,
  * The first hut"). It follows playback and seeking while the controls show; nothing runs while they are hidden but a
- * check once a second. The chapters come from the player's first suggestion row, where SmartTube puts them.
+ * check once a second. The chapters come from the player's first suggestion row, where SmartTube puts them. The same
+ * tick lets the glass of the buttons follow the picture's color (TvHomeVideoTint).
  */
 public final class TvHomeChapter {
     private static final int TICK_MS = 1000;
@@ -52,6 +53,7 @@ public final class TvHomeChapter {
         if (!player.isControlsShown()) {
             return;
         }
+        TvHomeVideoTint.sample(root);
         Video video = player.getVideo();
         View found = root.findViewById(R.id.lb_details_description_subtitle);
         if (video == null || video.getSecondTitleFull() == null || !(found instanceof TextView)) {

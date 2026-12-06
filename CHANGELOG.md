@@ -2,6 +2,19 @@
 
 Laterna follows SmartTube's version numbers; each entry names the SmartTube version it is built on.
 
+## 32.87.3 (SmartTube 32.87)
+
+- Player: the chapter that plays stands in the line of facts, beside the channel, and no longer as a line of its own
+- Player: choose which buttons sit in the bar and which go under More, under Settings, Laterna, Player
+- Player: the glass of the buttons takes a little of the picture's color, slowly and without a live blur; it holds still while you move through the buttons
+- Player: a full layout pass ran in every frame for as long as the player was open; it no longer does, which saves the Chromecast about half of Laterna's processor time while a video plays
+- Player: the date is a plain readout at the right, no longer a plate that looked like a button
+- Tooltips as labels: a dark plate with a small pointer, above the group of buttons, after half a second of rest
+- Corners: no more pills; a corner is at most a third of the shorter side, on the player's groups, the microphone, the search field and the empty state's button
+- A found update waits at the bell in the top bar, marked with a point, and no longer as a section at the top of the menu; the bell offers it first
+- The round launcher icon of Google TV has no white corners any more (adaptive icon)
+- German for Laterna's own settings
+
 ## 32.87.2 (SmartTube 32.87)
 
 - Signed in, the menu shows the account's name beside its picture, not "Sign in"

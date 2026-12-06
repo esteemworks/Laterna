@@ -772,7 +772,10 @@ public final class TvHomeLook {
         int pill = TvHomeGlass.pxi(c, 7);
         for (View dock : new View[] {primary, secondary}) {
             dock.setPaddingRelative(pill, pill, pill, pill);
-            dock.setBackground(TvHomeGlass.glass(dock, TvHomeGlass.px(c, 52), 0xBD16161C, false, null, 0, 0, 0, 0));
+            // Rounded corners, not a pill: at most a third of its 104 (the plates' 24 plus their 7 and the cell's 7, less
+            // the air between); the family's rule for anything that takes the focus or looks as if it could.
+            dock.setBackground(TvHomeGlass.glass(dock, TvHomeGlass.px(c, 32), TvHomeVideoTint.BASE, false, null, 0, 0, 0, 0));
+            dock.setTag(R.id.tvhome_player_dock, Boolean.TRUE);
             buttons.addView(dock, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
         LinearLayout.LayoutParams buttonsParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -836,10 +839,11 @@ public final class TvHomeLook {
                 clock.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(c, 36));
                 clock.setTextColor(ContextCompat.getColor(c, R.color.tvhome_text));
                 clock.setIncludeFontPadding(false);
-                clock.setGravity(Gravity.CENTER);
+                // A readout, plain text on the veil: no glass of its own, which made it look like a button.
+                clock.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
                 clock.setMinHeight(TvHomeGlass.pxi(c, 80));
-                clock.setPaddingRelative(TvHomeGlass.pxi(c, 32), 0, TvHomeGlass.pxi(c, 32), 0);
-                clock.setBackground(TvHomeGlass.glass(clock, TvHomeGlass.px(c, 40), 0xBD16161C, false, null, 0, 0, 0, 0));
+                clock.setPaddingRelative(0, 0, TvHomeGlass.pxi(c, 32), 0);
+                clock.setBackground(null);
             }
             if (quality instanceof TextView) {
                 ((TextView) quality).setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(c, 24));
@@ -947,6 +951,7 @@ public final class TvHomeLook {
                     text.setIncludeFontPadding(false);
                     text.setLineSpacing(0, 1f);
                 }
+                ownParams(text, t);
                 topMargin(text, TvHomeGlass.pxi(c, 12));
                 if (text.getTag(R.id.tvhome_info_line) == null) {
                     text.setTag(R.id.tvhome_info_line, Boolean.TRUE);
@@ -1081,6 +1086,27 @@ public final class TvHomeLook {
         return out;
     }
 
+    /**
+     * Gives [view] layout params of its own when it shares one object with [other]. In the player the title and the
+     * line under it came with one object: a margin set on one moved the other, the two set each other back before
+     * every frame, and the player ran a full layout pass each frame for as long as it was open (40 ms on a Chromecast).
+     */
+    private static void ownParams(View view, @Nullable View other) {
+        ViewGroup.LayoutParams lp = view.getLayoutParams();
+        if (other == null || lp == null || lp != other.getLayoutParams()) {
+            return;
+        }
+        if (lp instanceof LinearLayout.LayoutParams) {
+            view.setLayoutParams(new LinearLayout.LayoutParams((LinearLayout.LayoutParams) lp));
+        } else if (lp instanceof FrameLayout.LayoutParams) {
+            view.setLayoutParams(new FrameLayout.LayoutParams((FrameLayout.LayoutParams) lp));
+        } else if (lp instanceof android.widget.RelativeLayout.LayoutParams) {
+            view.setLayoutParams(new android.widget.RelativeLayout.LayoutParams((android.widget.RelativeLayout.LayoutParams) lp));
+        } else if (lp instanceof ViewGroup.MarginLayoutParams) {
+            view.setLayoutParams(new ViewGroup.MarginLayoutParams((ViewGroup.MarginLayoutParams) lp));
+        }
+    }
+
     private static void topMargin(View view, int margin) {
         ViewGroup.LayoutParams lp = view.getLayoutParams();
         if (lp instanceof ViewGroup.MarginLayoutParams && ((ViewGroup.MarginLayoutParams) lp).topMargin != margin) {
@@ -1172,15 +1198,21 @@ public final class TvHomeLook {
     }
 
     /**
-     * A button's tooltip in the player: below the glass panel with a gap, not across its edge. [y] is where Leanback
-     * would put it, [appTop] the window's top on the screen.
+     * A button's tooltip in the player: a label above the glass its button sits in, 16 from its edge, over the picture,
+     * its pointer down at the button; never under the buttons, where it read as one more row of the menu. [y] is where
+     * Leanback would put it, [appTop] the window's top on the screen, [height] the tooltip's own with its pointer.
      */
-    public static int tooltipY(@Nullable View anchor, int y, int appTop) {
+    public static int tooltipY(@Nullable View anchor, int y, int appTop, int height) {
         if (anchor == null || !isOn(anchor.getContext())) {
             return y;
         }
-        // The buttons float in their pills near the screen's edge, no panel to clear: Leanback's place stands.
-        return y;
+        View glass = anchor;
+        while (glass != null && glass.getTag(R.id.tvhome_player_dock) == null) {
+            glass = glass.getParent() instanceof View ? (View) glass.getParent() : null;
+        }
+        int[] at = new int[2];
+        (glass != null ? glass : anchor).getLocationOnScreen(at);
+        return at[1] - appTop - TvHomeGlass.pxi(anchor.getContext(), 16) - height;
     }
 
     /**
@@ -1277,7 +1309,7 @@ public final class TvHomeLook {
         // rail (red is for where one is, not for a button). Searching is the keyboard's own key: no button of its own.
         View mic = bar.findViewById(R.id.lb_search_bar_speech_orb);
         if (mic instanceof SearchOrbView) {
-            glassOrb((SearchOrbView) mic, 0x2EFFFFFF, MIC_DISC, 13, ROUND);
+            glassOrb((SearchOrbView) mic, 0x2EFFFFFF, MIC_DISC, 13, TILE_CORNER); // a rounded square, not a disc
         }
         View filter = bar.findViewById(R.id.search_settings_orb);
         if (filter instanceof SearchOrbView) {
@@ -2091,6 +2123,20 @@ public final class TvHomeLook {
         disc.addView(bell, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
         barOrb(bell);
+        // A found update waits here: a point in the accent at the bell's upper right, not a section in the rail.
+        View point = new View(context);
+        android.graphics.drawable.GradientDrawable dot = new android.graphics.drawable.GradientDrawable();
+        dot.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        dot.setColor(accentLight(context));
+        point.setBackground(dot);
+        int size = TvHomeGlass.pxi(context, 14);
+        FrameLayout.LayoutParams pointParams = new FrameLayout.LayoutParams(size, size, Gravity.TOP | Gravity.END);
+        pointParams.topMargin = TvHomeGlass.pxi(context, 12);
+        pointParams.setMarginEnd(TvHomeGlass.pxi(context, 12));
+        disc.addView(point, pointParams);
+        Runnable shown = () -> point.setVisibility(com.liskovsoft.smartyoutubetv2.common.utils.LaternaFamily.waiting() != null ? View.VISIBLE : View.GONE);
+        shown.run();
+        com.liskovsoft.smartyoutubetv2.common.utils.LaternaFamily.onWaiting(shown);
         return disc;
     }
 
@@ -2133,10 +2179,36 @@ public final class TvHomeLook {
     /** The notifications as a grid of their own; without an account YouTube has none, so the bell leads to signing in. */
     private static void openNotifications(Context context) {
         com.liskovsoft.mediaserviceinterfaces.ServiceManager youTube = com.liskovsoft.youtubeapi.service.YouTubeServiceManager.instance();
+        String waiting = com.liskovsoft.smartyoutubetv2.common.utils.LaternaFamily.waiting();
+        if (waiting != null) {
+            // The update first: alone without an account, beside the notifications with one.
+            if (!youTube.getSignInService().isSigned()) {
+                com.liskovsoft.smartyoutubetv2.common.utils.LaternaFamily.offerWaiting(context);
+                return;
+            }
+            com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter dialog =
+                    com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter.instance(context);
+            dialog.appendSingleButton(com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.UiOptionItem.from(
+                    context.getString(R.string.laterna_update_ready, waiting), item -> {
+                        dialog.closeDialog();
+                        com.liskovsoft.smartyoutubetv2.common.utils.LaternaFamily.offerWaiting(context);
+                    }));
+            dialog.appendSingleButton(com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.UiOptionItem.from(
+                    context.getString(R.string.header_notifications), item -> {
+                        dialog.closeDialog();
+                        youTubeNotifications(context, youTube);
+                    }));
+            dialog.showDialog(context.getString(R.string.header_notifications));
+            return;
+        }
         if (!youTube.getSignInService().isSigned()) {
             com.liskovsoft.smartyoutubetv2.common.app.presenters.SignInPresenter.instance(context).start();
             return;
         }
+        youTubeNotifications(context, youTube);
+    }
+
+    private static void youTubeNotifications(Context context, com.liskovsoft.mediaserviceinterfaces.ServiceManager youTube) {
         com.liskovsoft.smartyoutubetv2.common.app.presenters.ChannelUploadsPresenter uploads =
                 com.liskovsoft.smartyoutubetv2.common.app.presenters.ChannelUploadsPresenter.instance(context);
         com.liskovsoft.sharedutils.rx.RxHelper.execute(youTube.getNotificationsService().getNotificationItemsObserve(),
@@ -2166,7 +2238,7 @@ public final class TvHomeLook {
     private static final int BAR_RADIUS = 32;
     /** A tile in the bar takes the rail's corner of 16; a corner this big makes a disc. */
     private static final int TILE_CORNER = 16;
-    /** The microphone in the search field: a disc as big as the account's picture. */
+    /** The microphone in the search field: a plate as big as the account's picture, with the rail's corner. */
     private static final int MIC_DISC = 56;
     private static final int ROUND = 999;
 
@@ -2878,6 +2950,23 @@ public final class TvHomeLook {
         }
     }
 
+    /**
+     * The empty screen's action: a plate of glass 72 high with a corner of 20, not a pill; with the focus the plate of
+     * light every control in Laterna has, not a fill of its own.
+     */
+    private static android.graphics.drawable.Drawable errorButton(Context context) {
+        float radius = TvHomeGlass.px(context, 20);
+        GradientDrawable calm = new GradientDrawable();
+        calm.setCornerRadius(radius);
+        calm.setColor(0x8F1A1A1E);
+        calm.setStroke(TvHomeGlass.pxi(context, 2), 0x24FFFFFF);
+        android.graphics.drawable.StateListDrawable states = new android.graphics.drawable.StateListDrawable();
+        states.addState(new int[] {android.R.attr.state_focused}, new android.graphics.drawable.LayerDrawable(
+                new android.graphics.drawable.Drawable[] {calm, new TvHomeGlass.FocusPlate(context, radius).strong()}));
+        states.addState(new int[] {}, calm);
+        return states;
+    }
+
     public static void errorScreen(@Nullable TextView message, @Nullable TextView button) {
         Context context = message != null ? message.getContext() : null;
         if (context == null || !isOn(context)) {
@@ -2889,7 +2978,7 @@ public final class TvHomeLook {
         message.setLetterSpacing(-0.01f);
         message.setShadowLayer(0, 0, 0, 0);
         if (button != null) {
-            button.setBackgroundResource(R.drawable.tvhome_error_button);
+            button.setBackground(errorButton(context));
             button.setStateListAnimator(null);
             button.setElevation(0);
             button.setAllCaps(false);

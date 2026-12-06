@@ -24,4 +24,6 @@
     <string name="laterna_family_refused">Not installed: %s</string>
     <string name="laterna_update_open">Open EsteemWorks</string>
     <string name="laterna_update_unreachable">Laterna\'s releases could not be reached. Try again later.</string>
+    <string name="laterna_update_ready">Laterna %s is ready</string>
+    <string name="laterna_update_bell">On the bell at the top</string>
 </resources>

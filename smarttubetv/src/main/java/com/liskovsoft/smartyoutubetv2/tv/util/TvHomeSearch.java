@@ -39,7 +39,7 @@ public final class TvHomeSearch {
     static final int FIELD_IN = 56;
     static final int FIELD_TOP = 36;
     static final int FIELD_HEIGHT = 100;
-    static final int FIELD_CORNER = 32;
+    static final int FIELD_CORNER = 28; // a field, not a pill: under a third of its 100
     /** The tile in the bar it grows out of. */
     private static final int TILE_CORNER = 16;
     /** Results that scroll up end this far below the field. */

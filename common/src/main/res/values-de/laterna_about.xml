@@ -20,4 +20,6 @@
     <string name="laterna_family_refused">Nicht installiert: %s</string>
     <string name="laterna_update_open">EsteemWorks öffnen</string>
     <string name="laterna_update_unreachable">Laternas Releases waren nicht erreichbar. Versuch es später noch einmal.</string>
+    <string name="laterna_update_ready">Laterna %s ist bereit</string>
+    <string name="laterna_update_bell">An der Glocke oben</string>
 </resources>

@@ -11,6 +11,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.UiOptionItem
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.base.BasePresenter;
 import com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData;
+import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -61,7 +62,79 @@ public class LaternaSettingsPresenter extends BasePresenter<Void> {
         appendGlass(settings);
         settings.appendCategory(OptionCategory.header(getContext().getString(R.string.laterna_motion)));
         appendMotion(settings);
+        settings.appendCategory(OptionCategory.header(getContext().getString(R.string.laterna_group_player)));
+        appendBar(settings);
         settings.showDialog(getContext().getString(R.string.laterna_settings));
+    }
+
+    /** The player's buttons that can stand in the bar, in the bar's order; play, back and next always do. */
+    private static final int[][] BAR_BUTTONS = {
+            {R.string.action_like, PlayerTweaksData.PLAYER_BUTTON_LIKE},
+            {R.string.action_dislike, PlayerTweaksData.PLAYER_BUTTON_DISLIKE},
+            {R.string.action_channel, PlayerTweaksData.PLAYER_BUTTON_OPEN_CHANNEL},
+            {R.string.action_subtitles, PlayerTweaksData.PLAYER_BUTTON_SUBTITLES},
+            {R.string.playback_settings, PlayerTweaksData.PLAYER_BUTTON_HIGH_QUALITY},
+            {R.string.action_video_speed, PlayerTweaksData.PLAYER_BUTTON_VIDEO_SPEED},
+            {R.string.action_repeat_mode, PlayerTweaksData.PLAYER_BUTTON_REPEAT_MODE},
+            {R.string.action_playlist_add, PlayerTweaksData.PLAYER_BUTTON_ADD_TO_PLAYLIST},
+            {R.string.action_subscribe, PlayerTweaksData.PLAYER_BUTTON_SUBSCRIBE},
+            {R.string.action_search, PlayerTweaksData.PLAYER_BUTTON_SEARCH},
+            {R.string.action_video_info, PlayerTweaksData.PLAYER_BUTTON_VIDEO_INFO},
+            {R.string.action_playback_queue, PlayerTweaksData.PLAYER_BUTTON_PLAYBACK_QUEUE},
+            {R.string.run_in_background, PlayerTweaksData.PLAYER_BUTTON_PIP},
+            {R.string.screen_dimming, PlayerTweaksData.PLAYER_BUTTON_SCREEN_DIMMING},
+            {R.string.share_link, PlayerTweaksData.PLAYER_BUTTON_SHARE},
+            {R.string.content_block_provider, PlayerTweaksData.PLAYER_BUTTON_CONTENT_BLOCK},
+            {R.string.seek_interval, PlayerTweaksData.PLAYER_BUTTON_SEEK_INTERVAL},
+            {R.string.action_video_zoom, PlayerTweaksData.PLAYER_BUTTON_VIDEO_ZOOM},
+            {R.string.video_rotate, PlayerTweaksData.PLAYER_BUTTON_VIDEO_ROTATE},
+            {R.string.video_flip, PlayerTweaksData.PLAYER_BUTTON_VIDEO_FLIP},
+            {R.string.action_sound_off, PlayerTweaksData.PLAYER_BUTTON_SOUND_OFF},
+            {R.string.auto_frame_rate, PlayerTweaksData.PLAYER_BUTTON_AFR},
+            {R.string.action_debug_info, PlayerTweaksData.PLAYER_BUTTON_VIDEO_STATS},
+    };
+
+    /** A row with how many buttons stand in the bar, leading to the page that chooses them. */
+    private void appendBar(AppDialogPresenter settings) {
+        settings.appendSingleButton(UiOptionItem.from(getContext().getString(R.string.laterna_bar), option -> showBar(),
+                false, new RowLook(0, null) {
+                    @Override
+                    public CharSequence value() {
+                        return getContext().getString(R.string.laterna_bar_count, barCount());
+                    }
+                }));
+    }
+
+    private int barCount() {
+        PlayerTweaksData tweaks = PlayerTweaksData.instance(getContext());
+        int count = 0;
+        for (int[] button : BAR_BUTTONS) {
+            if (LaternaData.inBar(button[1]) && tweaks.isPlayerButtonEnabled(button[1])) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /**
+     * The bar's page: a switch for every button the player has (SmartTube's player buttons decide which it has at all).
+     * On, the button stands in the bar; off, it waits under More.
+     */
+    private void showBar() {
+        AppDialogPresenter page = AppDialogPresenter.instance(getContext());
+        PlayerTweaksData tweaks = PlayerTweaksData.instance(getContext());
+        for (int[] button : BAR_BUTTONS) {
+            if (!tweaks.isPlayerButtonEnabled(button[1])) {
+                continue;
+            }
+            int flag = button[1];
+            page.appendSingleSwitch(UiOptionItem.from(getContext().getString(button[0]), option -> {
+                if (option.isSelected() != LaternaData.inBar(flag)) {
+                    mData.setInBar(flag, option.isSelected());
+                }
+            }, LaternaData.inBar(flag)));
+        }
+        page.showDialog(getContext().getString(R.string.laterna_bar));
     }
 
     /** The accent as a row that shows its color and name and leads to the accent's own page. */

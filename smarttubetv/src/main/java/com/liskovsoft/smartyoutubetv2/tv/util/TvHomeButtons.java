@@ -10,15 +10,17 @@ import androidx.leanback.widget.ArrayObjectAdapter;
 import androidx.leanback.widget.PlaybackControlsRow;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.UiOptionItem;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter;
+import com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 
 import java.util.Map;
 
 /**
- * The player's buttons in Laterna (review H4, design B): the bar keeps at most eleven, the main pill with play, back,
- * next and the live chat, the other with like, dislike, channel, subtitles, quality, speed and More. Every other button
- * the user switched on in SmartTube's settings waits under More, a list in the glass of the dialogs.
+ * The player's buttons in Laterna (review H4, design B): the main group with play, back, next and the live chat, the
+ * other with the buttons chosen for the bar (Laterna's settings, Player; by default like, dislike, channel, subtitles,
+ * quality, speed) and More. Every other button switched on in SmartTube's settings waits under More, a list in the
+ * glass of the dialogs.
  */
 public final class TvHomeButtons {
     /** A button of SmartTube's settings and the action it stands for. */
@@ -69,16 +71,25 @@ public final class TvHomeButtons {
         add(adapter, actions, tweaks, PlayerTweaksData.PLAYER_BUTTON_CHAT, R.id.action_chat);
     }
 
-    /** The other pill: like, dislike, channel, subtitles, quality, speed, then More if anything waits there. */
+    /**
+     * The other group: the buttons chosen for the bar on Laterna's page of the settings (by default like, dislike,
+     * channel, subtitles, quality, speed), in this order, then More if anything waits there.
+     */
     public static void secondary(Context context, ArrayObjectAdapter adapter, Map<Integer, Action> actions,
                                  PlayerTweaksData tweaks) {
-        for (int[] button : SECOND) {
-            add(adapter, actions, tweaks, button[0], button[1]);
+        for (int[][] group : new int[][][] {SECOND, REST}) {
+            for (int[] button : group) {
+                if (LaternaData.inBar(button[0])) {
+                    add(adapter, actions, tweaks, button[0], button[1]);
+                }
+            }
         }
-        for (int[] button : REST) {
-            if (tweaks.isPlayerButtonEnabled(button[0]) && actions.get(button[1]) != null) {
-                adapter.add(new MoreAction(context));
-                return;
+        for (int[][] group : new int[][][] {SECOND, REST}) {
+            for (int[] button : group) {
+                if (!LaternaData.inBar(button[0]) && tweaks.isPlayerButtonEnabled(button[0]) && actions.get(button[1]) != null) {
+                    adapter.add(new MoreAction(context));
+                    return;
+                }
             }
         }
     }
@@ -94,7 +105,15 @@ public final class TvHomeButtons {
         }
         AppDialogPresenter dialog = AppDialogPresenter.instance(context);
         Handler main = new Handler(Looper.getMainLooper());
-        for (int[] button : REST) {
+        java.util.List<int[]> left = new java.util.ArrayList<>();
+        for (int[][] group : new int[][][] {SECOND, REST}) {
+            for (int[] button : group) {
+                if (!LaternaData.inBar(button[0])) {
+                    left.add(button);
+                }
+            }
+        }
+        for (int[] button : left) {
             Action rest = actions.get(button[1]);
             CharSequence title = rest == null ? null : rest.getLabel1();
             if (title == null && rest instanceof PlaybackControlsRow.MultiAction) {

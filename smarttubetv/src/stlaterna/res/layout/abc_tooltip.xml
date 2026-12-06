@@ -15,31 +15,40 @@
   ~ limitations under the License.
   -->
 
-<!-- Laterna: the tooltip as a pill of dark glass in the launcher's font; compact, so that it fits under the player's panel. -->
+<!-- Laterna: the tooltip as a label, not a control: a small dark plate, text 24 in 600, 16 / 8 inside, and a pointer down
+     at its button. TvHomeLook.tooltipY puts it above the button's glass, over the picture. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
               android:layout_width="wrap_content"
               android:layout_height="wrap_content"
+              android:gravity="center_horizontal"
               android:orientation="vertical">
 
     <TextView
         android:id="@+id/message"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_margin="4dp"
-        android:paddingLeft="12dp"
-        android:paddingStart="12dp"
-        android:paddingRight="12dp"
-        android:paddingEnd="12dp"
-        android:paddingTop="5dp"
-        android:paddingBottom="5dp"
+        android:paddingLeft="8dp"
+        android:paddingStart="8dp"
+        android:paddingRight="8dp"
+        android:paddingEnd="8dp"
+        android:paddingTop="4dp"
+        android:paddingBottom="4dp"
         android:background="@drawable/tvhome_tooltip"
         android:textAppearance="@style/TextAppearance.AppCompat.Tooltip"
         android:textColor="@color/tvhome_text"
         android:fontFamily="@font/bricolage_grotesque"
-        android:textStyle="bold"
-        android:textSize="12sp"
+        android:textFontWeight="600"
+        android:textSize="12dp"
+        android:includeFontPadding="false"
         android:maxLines="1"
         android:ellipsize="end"
+    />
+
+    <ImageView
+        android:layout_width="7dp"
+        android:layout_height="3.5dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/tvhome_tooltip_pointer"
     />
 
 </LinearLayout>

@@ -3,6 +3,8 @@
     <item name="tvhome_section_title" type="id" />
     <item name="tvhome_rail" type="id" />
     <item name="tvhome_chapter" type="id" />
+    <item name="tvhome_player_dock" type="id" />
+    <item name="tvhome_video_tint" type="id" />
     <item name="tvhome_tile_focus" type="id" />
     <item name="tvhome_channel_header" type="id" />
     <item name="tvhome_channel_initials" type="id" />

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Laterna's page of the settings, in German. -->
+<resources>
+    <string name="laterna_group_look">Aussehen</string>
+    <string name="laterna_animations">Animationen</string>
+    <string name="laterna_accent">Akzent</string>
+    <string name="laterna_background">Hintergrund</string>
+    <string name="laterna_background_lanterns">Laternen</string>
+    <string name="laterna_background_lanterns_oled">Laternen, OLED</string>
+    <string name="laterna_background_magica">Laterna magica</string>
+    <string name="laterna_background_magica_oled">Laterna magica, OLED</string>
+    <string name="laterna_glass">Glas</string>
+    <string name="laterna_glass_frosted">Matt</string>
+    <string name="laterna_glass_soft">Weich</string>
+    <string name="laterna_glass_clear">Klar</string>
+    <string name="laterna_motion">Bewegung</string>
+    <string name="laterna_motion_on">An</string>
+    <string name="laterna_motion_off">Aus, alles wechselt sofort</string>
+    <string name="laterna_group_player">Player</string>
+    <string name="laterna_bar">Knöpfe in der Leiste</string>
+    <string name="laterna_bar_count">%d in der Leiste</string>
+</resources>
