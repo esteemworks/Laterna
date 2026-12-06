@@ -68,6 +68,19 @@ public final class TvHomeNotch {
         clock.setAlpha(on ? 0f : 1f);
         notch.choose(LaternaData.notchLeft(), LaternaData.notchRight(), LaternaData.notchLine());
         notch.time(clockText(clock.getContext()));
+        notch.date(dateText(clock.getContext()));
+    }
+
+    /**
+     * Whether the notch shows the time, so the clock in the player's controls stays away: SmartTube shows it again each
+     * time the controls come up, and hiding it on the next tick let it flash for a moment.
+     */
+    public static boolean showing(@Nullable View view) {
+        if (view == null || !TvHomeLook.isOn(view.getContext())) {
+            return false;
+        }
+        View notch = view.getRootView().findViewById(R.id.tvhome_notch);
+        return notch != null && notch.getVisibility() == View.VISIBLE;
     }
 
     /** The channel's picture, when the player has it (SmartTube's real channel icon); null takes it away. */
@@ -110,6 +123,7 @@ public final class TvHomeNotch {
         Context context = root.getContext();
         notch.choose(LaternaData.notchLeft(), LaternaData.notchRight(), LaternaData.notchLine());
         notch.time(clockText(context));
+        notch.date(dateText(context));
         long length = player.getDurationMs();
         long at = player.getPositionMs();
         notch.progress(length > 0 ? Math.max(0f, Math.min(1f, at / (float) length)) : -1f);
@@ -176,6 +190,13 @@ public final class TvHomeNotch {
         long sec = s % 60;
         return h > 0 ? String.format(java.util.Locale.ROOT, "%d:%02d:%02d", h, m, sec)
                 : String.format(java.util.Locale.ROOT, "%d:%02d", m, sec);
+    }
+
+    /** The day, short and in the device's language: "Sun, 6 Dec", "So., 6. Dez.". */
+    static String dateText(Context context) {
+        java.util.Locale locale = context.getResources().getConfiguration().locale;
+        String pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "EEEdMMM");
+        return new java.text.SimpleDateFormat(pattern, locale).format(new Date());
     }
 
     static String clockText(Context context) {
@@ -254,6 +275,8 @@ public final class TvHomeNotch {
         @Nullable
         private String mEnds;
         @Nullable
+        private String mDate;
+        @Nullable
         private String mLikes;
         @Nullable
         private String mChapterText;
@@ -312,6 +335,13 @@ public final class TvHomeNotch {
         void time(String time) {
             if (!TextUtils.equals(time, mTime)) {
                 mTime = time;
+                changed();
+            }
+        }
+
+        void date(@Nullable String date) {
+            if (!TextUtils.equals(date, mDate)) {
+                mDate = date;
                 changed();
             }
         }
@@ -389,6 +419,8 @@ public final class TvHomeNotch {
                     return mTimeLeft != null ? mSoft.measureText(mTimeLeft) : 0f;
                 case LaternaData.NOTCH_ENDS:
                     return mEnds != null ? mSoft.measureText(mEnds) : 0f;
+                case LaternaData.NOTCH_DATE:
+                    return mDate != null ? mSoft.measureText(mDate) : 0f;
                 case LaternaData.NOTCH_LIKES:
                     return mLikes != null && mThumb != null ? mThumb.getBounds().width() + mSmallGap + mSoft.measureText(mLikes) : 0f;
                 case LaternaData.NOTCH_CHAPTER:
@@ -606,6 +638,12 @@ public final class TvHomeNotch {
                     if (mEnds != null) {
                         mSoft.setAlpha(alpha);
                         canvas.drawText(mEnds, x, softBase, mSoft);
+                    }
+                    break;
+                case LaternaData.NOTCH_DATE:
+                    if (mDate != null) {
+                        mSoft.setAlpha(alpha);
+                        canvas.drawText(mDate, x, softBase, mSoft);
                     }
                     break;
                 case LaternaData.NOTCH_LIKES:

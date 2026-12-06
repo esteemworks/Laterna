@@ -40,6 +40,7 @@
     <string name="laterna_notch_ends">Ends at</string>
     <string name="laterna_notch_likes">Likes</string>
     <string name="laterna_notch_chapter">Chapter number</string>
+    <string name="laterna_notch_date">Date</string>
     <!-- The player's More: the settings that act on the player, reachable from it. -->
     <string name="laterna_player_settings">Settings for the player</string>
     <string name="laterna_all_player_settings">All player settings</string>

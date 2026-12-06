@@ -2,6 +2,13 @@
 
 Laterna follows SmartTube's version numbers; each entry names the SmartTube version it is built on.
 
+## 32.87.10 (SmartTube 32.87)
+
+- Player: the veil lies lightly over the whole picture and is a step darker under the title and the buttons, so the words read on a bright video
+- Player: with the notch on, the clock beside the title no longer flashes up each time the controls come up
+- Notch: the date can stand beside the time, left or right
+- Comments: no grey box beside the picture when moving between comments, only the focus plate. The fades lie on the list's own edges, no comment shows on past them, and the comment with the focus stands clear of them
+
 ## 32.87.9 (SmartTube 32.87)
 
 - Menus: every action in the menu of a video, a channel or the rail has its symbol before its name

@@ -16,10 +16,10 @@ import androidx.recyclerview.widget.RecyclerView;
 
 /**
  * The veil behind the player's controls and the suggestions under them: one layer for the whole overlay, so it never
- * ends in a hard edge. Clear above the controls, it darkens down through the title, bar and buttons and reaches its
- * deepest at the end of the controls' row; from there it simply goes on, flat, under every row of suggestions, also
- * once the controls have scrolled out of sight. Its deepest is 70 percent: the picture stays a picture, bright light
- * text still reads on a bright video.
+ * ends in a hard edge. A light dim over the whole picture (14 percent), then it darkens down through the title, bar
+ * and buttons and reaches its deepest at the end of the controls' row; from there it simply goes on, flat, under every
+ * row of suggestions, also once the controls have scrolled out of sight. Its deepest is 78 percent: the picture stays
+ * a picture, and light text still reads on a bright video (70 percent was too little there, Leon 06.12.2026).
  * <p>
  * It stands in for SmartTube's two backgrounds (controls and suggestions) on the fragment's background view, so
  * Leanback's fade of the overlay fades it too (setAlpha).
@@ -27,11 +27,11 @@ import androidx.recyclerview.widget.RecyclerView;
 public final class TvHomeVeil extends Drawable {
     /** Laterna's night, the colour of the glass. */
     private static final int NIGHT = 0x090710;
-    /** The deepest, under the buttons and below: 70 percent. */
-    private static final int DEEPEST = 0xB3;
+    /** The deepest, under the buttons and below: 78 percent. */
+    private static final int DEEPEST = 0xC7;
     /** Eased down the controls' row: most of the darkening lies under the title and the bar. */
     private static final float[] STOPS = {0f, 0.3f, 0.6f, 0.85f, 1f};
-    private static final int[] ALPHAS = {0x00, 0x40, 0x80, 0xA6, DEEPEST};
+    private static final int[] ALPHAS = {0x24, 0x58, 0x8C, 0xB3, DEEPEST};
 
     private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final View mHost;
@@ -113,8 +113,8 @@ public final class TvHomeVeil extends Drawable {
             mShaderBottom = bottom;
         }
         mPaint.setAlpha(mAlpha);
-        // The gradient clamps: clear above the row, its deepest from the row's end down to the screen's edge.
-        canvas.drawRect(0, Math.max(0, top), width, height, mPaint);
+        // The gradient clamps: the light dim above the row, its deepest from the row's end down to the screen's edge.
+        canvas.drawRect(0, 0, width, height, mPaint);
     }
 
     /** The player's rows, found once beside the background view; the veil follows them as they scroll. */

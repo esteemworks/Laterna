@@ -268,8 +268,9 @@ public final class LaternaData {
     public static final int NOTCH_ENDS = 4;
     public static final int NOTCH_LIKES = 5;
     public static final int NOTCH_CHAPTER = 6;
+    public static final int NOTCH_DATE = 7;
     public static final int[] NOTCH_ITEMS = {NOTCH_OFF, NOTCH_CHANNEL, NOTCH_RING, NOTCH_TIME_LEFT, NOTCH_ENDS, NOTCH_LIKES,
-            NOTCH_CHAPTER};
+            NOTCH_CHAPTER, NOTCH_DATE};
 
     public static int notchLeft() {
         return sNotchLeft;

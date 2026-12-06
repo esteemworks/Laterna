@@ -166,7 +166,7 @@ public class LaternaSettingsPresenter extends BasePresenter<Void> {
     /** The names of what the notch can show, in the order of LaternaData.NOTCH_ITEMS. */
     private static final int[] NOTCH_NAMES = {R.string.laterna_notch_off, R.string.laterna_notch_channel,
             R.string.laterna_notch_ring, R.string.laterna_notch_left_time, R.string.laterna_notch_ends,
-            R.string.laterna_notch_likes, R.string.laterna_notch_chapter};
+            R.string.laterna_notch_likes, R.string.laterna_notch_chapter, R.string.laterna_notch_date};
 
     private String notchName(int item) {
         for (int i = 0; i < LaternaData.NOTCH_ITEMS.length; i++) {

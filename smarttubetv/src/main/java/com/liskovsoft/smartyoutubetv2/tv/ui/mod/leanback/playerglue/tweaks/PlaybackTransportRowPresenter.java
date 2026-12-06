@@ -794,7 +794,7 @@ public class PlaybackTransportRowPresenter extends PlaybackRowPresenter {
 
         void setDateVisibility(boolean isVisible) {
             if (mPlayerData.isClockEnabled()) {
-                mDateTime.setVisibility(View.VISIBLE);
+                mDateTime.setVisibility(com.liskovsoft.smartyoutubetv2.tv.util.TvHomeNotch.showing(mDateTime) ? View.GONE : View.VISIBLE); // TV Home: the notch says the time
             } else {
                 mDateTime.setVisibility(View.GONE);
             }

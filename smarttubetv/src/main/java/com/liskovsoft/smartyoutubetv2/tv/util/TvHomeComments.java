@@ -97,14 +97,43 @@ public final class TvHomeComments {
         }
         Context c = root.getContext();
         int side = TvHomeGlass.pxi(c, 20);
-        list.setPaddingRelative(side, TvHomeGlass.pxi(c, 4), side, TvHomeGlass.pxi(c, 32));
-        list.setClipToPadding(false);
+        // The fades lie on the list's own edges: with room inside them (padding without clipping) a comment went on
+        // past the fade, plain. The room before the first and after the last comment is an offset of those rows.
+        list.setPaddingRelative(side, 0, side, 0);
+        list.setClipToPadding(true);
         list.setVerticalFadingEdgeEnabled(true);
         list.setFadingEdgeLength(TvHomeGlass.pxi(c, 56));
         if (list.getTag(R.id.tvhome_sheet_rows) != null) {
             return;
         }
         list.setTag(R.id.tvhome_sheet_rows, Boolean.TRUE);
+        int before = TvHomeGlass.pxi(c, 12);
+        int after = TvHomeGlass.pxi(c, 40);
+        list.addItemDecoration(new RecyclerView.ItemDecoration() {
+            @Override
+            public void getItemOffsets(@NonNull android.graphics.Rect out, @NonNull View child, @NonNull RecyclerView parent,
+                                       @NonNull RecyclerView.State state) {
+                int position = parent.getChildAdapterPosition(child);
+                int count = state.getItemCount();
+                // Chatkit lists the newest first from the bottom (reversed): the ends are the ends on screen.
+                boolean reversed = parent.getLayoutManager() instanceof androidx.recyclerview.widget.LinearLayoutManager
+                        && ((androidx.recyclerview.widget.LinearLayoutManager) parent.getLayoutManager()).getReverseLayout();
+                int top = reversed ? count - 1 : 0;
+                int bottom = reversed ? 0 : count - 1;
+                out.top = position == top ? before : 0;
+                out.bottom = position == bottom ? after : 0;
+            }
+        });
+        // When the list's own scroll to the focus ends, the comment with the focus is moved clear of the fades.
+        list.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override
+            public void onScrollStateChanged(@NonNull RecyclerView recyclerView, int newState) {
+                View focused = recyclerView.getFocusedChild();
+                if (newState == RecyclerView.SCROLL_STATE_IDLE && focused != null) {
+                    clearOfFades(recyclerView, focused);
+                }
+            }
+        });
         list.addOnChildAttachStateChangeListener(new RecyclerView.OnChildAttachStateChangeListener() {
             @Override
             public void onChildViewAttachedToWindow(@NonNull View child) {
@@ -161,15 +190,69 @@ public final class TvHomeComments {
                 bubble.setLayoutParams(lp);
             }
         }
-        // Chatkit sets its bubble again with each new holder: kept clear each time.
+        // Chatkit sets its bubble again with each new holder, and its focus listener lays its grey bubble back on
+        // each focus change (a box beside the picture, out of line with the plate): kept clear each time.
         bubble.setBackground(null);
         bubble.setPadding(0, 0, 0, 0);
+        View.OnFocusChangeListener focus = row.getOnFocusChangeListener();
+        if (!(focus instanceof ClearBubble)) {
+            row.setOnFocusChangeListener(new ClearBubble(focus, bubble));
+        }
         text.setTypeface(TvHomeGlass.text(c, 500, 29));
         text.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(c, 29));
         text.setTextColor(0xFFF1EFF4);
         text.setLinkTextColor(TvHomeLook.accentLight(c));
         text.setLineSpacing(TvHomeGlass.px(c, 8), 1f);
         text.setIncludeFontPadding(false);
+    }
+
+    /** Chatkit's focus listener first (it tells the list which comment has the focus), then the bubble clear again. */
+    private static final class ClearBubble implements View.OnFocusChangeListener {
+        @Nullable
+        private final View.OnFocusChangeListener mInner;
+        private final View mBubble;
+
+        ClearBubble(@Nullable View.OnFocusChangeListener inner, View bubble) {
+            mInner = inner;
+            mBubble = bubble;
+        }
+
+        @Override
+        public void onFocusChange(View v, boolean hasFocus) {
+            if (mInner != null) {
+                mInner.onFocusChange(v, hasFocus);
+            }
+            mBubble.setBackground(null);
+            mBubble.setPadding(0, 0, 0, 0);
+            if (hasFocus && v.getParent() instanceof RecyclerView) {
+                RecyclerView list = (RecyclerView) v.getParent();
+                list.postDelayed(() -> clearOfFades(list, v), 120);
+            }
+        }
+    }
+
+    /**
+     * The comment with the focus stands clear of the fades: the list only scrolls it just into sight, which left it
+     * half under the fade at the bottom. A comment taller than the room between the fades shows its start.
+     */
+    static void clearOfFades(RecyclerView list, View row) {
+        if (row.getParent() != list || !row.hasFocus() && !row.isFocused()) {
+            return;
+        }
+        int fade = list.getVerticalFadingEdgeLength();
+        int top = row.getTop() - fade;
+        int bottom = row.getBottom() - (list.getHeight() - fade);
+        int by = 0;
+        if (top < 0) {
+            by = top;
+        } else if (bottom > 0) {
+            by = Math.min(bottom, top);
+        }
+        // Only while the list can still move that way: at its end a scroll that cannot move would end at once and
+        // call for another.
+        if (by != 0 && list.canScrollVertically(by > 0 ? 1 : -1)) {
+            list.smoothScrollBy(0, by);
+        }
     }
 
     private static void append(SpannableStringBuilder out, CharSequence part, Object span) {

@@ -37,6 +37,7 @@
     <string name="laterna_notch_ends">Endet um</string>
     <string name="laterna_notch_likes">Likes</string>
     <string name="laterna_notch_chapter">Kapitelnummer</string>
+    <string name="laterna_notch_date">Datum</string>
     <string name="laterna_player_settings">Einstellungen für den Player</string>
     <string name="laterna_all_player_settings">Alle Player-Einstellungen</string>
 </resources>
