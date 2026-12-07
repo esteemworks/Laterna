@@ -54,11 +54,22 @@ public final class TvHomeVeil extends Drawable {
      * view wears the veil (it already did, or it does now), false to leave SmartTube's background as it is.
      */
     public static boolean take(@Nullable View background) {
+        return take(background, null);
+    }
+
+    /**
+     * As above, with Leanback's own fade value (its mBgAlpha). The drawable's alpha is not that: Leanback's light
+     * background is a colour with a low alpha of its own, and a veil laid on after the fade in had finished kept that
+     * low value until the next fade, so the veil was faint and the pane clear the first time the controls came up
+     * (Leon 07.12.2026).
+     */
+    public static boolean take(@Nullable View background, @Nullable Object fade) {
         if (background == null || !TvHomeLook.isOn(background.getContext())) {
             return false;
         }
         if (!(background.getBackground() instanceof TvHomeVeil)) {
-            int alpha = background.getBackground() != null ? background.getBackground().getAlpha() : 255;
+            int alpha = fade instanceof Integer ? (Integer) fade
+                    : background.getBackground() != null ? background.getBackground().getAlpha() : 255;
             TvHomeVeil veil = new TvHomeVeil(background);
             veil.setAlpha(alpha);
             background.setBackground(veil);
