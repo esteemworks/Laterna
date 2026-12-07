@@ -30,9 +30,9 @@ import com.liskovsoft.smartyoutubetv2.tv.R;
  * when the focus returns to the controls. With motion off it simply is there, or not.
  * <p>
  * Over a video there is no scene to blur, and the player's dark tint on the dark veil could not be told from the veil:
- * the pane read as clear. So it carries milk, white over the tint, as much as Laterna's milk setting asks, and the
- * light from above that floating glass has. It is then lighter than the veil around it, as frosted glass over a dim
- * room is.
+ * the pane read as clear, and white over the tint did not change that on the TCL. So it shows the video's thumbnail,
+ * small and blurred, through its glass, as Home's glass shows its scene, with the tint and the light from above:
+ * frosted glass, not a darker window onto the moving picture. Until the thumbnail has come, milk over the tint.
  * <p>
  * Its top follows the first row, 24 above its heading, and stops 40 below the screen's top edge; the pane runs past
  * the screen's foot. What scrolls past its top is cut at the glass and fades into it, rows sink into its sides as on
@@ -374,13 +374,19 @@ final class TvHomePane extends RecyclerView.ItemDecoration {
         mGlass.setBounds(Math.round(mLeft), Math.round(mTop), Math.round(mRight),
                 Math.round(mFoot + TvHomeGlass.px(c, RADIUS)));
         mGlass.setAlpha(alpha);
+        android.graphics.Bitmap frost = TvHomeVideoTint.frost();
+        mGlass.setBehind(frost);
         mGlass.draw(canvas);
-        float milk = Color.alpha(TvHomeGlass.GLASS_TINT) / (float) 0xA8;
-        mMilk.setColor(Color.WHITE);
-        mMilk.setAlpha(Math.round(255 * MILK * (0.55f + 0.45f * Math.min(1f, milk)) * alpha / 255f));
-        mRect.set(mGlass.getBounds());
-        float radius = TvHomeGlass.px(c, RADIUS);
-        canvas.drawRoundRect(mRect, radius, radius, mMilk);
+        if (frost == null) {
+            // Until the thumbnail has come: milk over the tint, and a look again soon.
+            float milk = Color.alpha(TvHomeGlass.GLASS_TINT) / (float) 0xA8;
+            mMilk.setColor(Color.WHITE);
+            mMilk.setAlpha(Math.round(255 * MILK * (0.55f + 0.45f * Math.min(1f, milk)) * alpha / 255f));
+            mRect.set(mGlass.getBounds());
+            float radius = TvHomeGlass.px(c, RADIUS);
+            canvas.drawRoundRect(mRect, radius, radius, mMilk);
+            list.postInvalidateDelayed(400);
+        }
         if (mTopFade > 0f || mBottomFade > 0f) {
             // The rows are drawn into a layer of their own, so the fades can erase over them and not the glass. The
             // layer spans the whole list: a layer clips, and one of the pane's size hid the controls above it.

@@ -299,8 +299,17 @@ public final class TvHomeGlass {
         return sThemeBlur;
     }
 
+    /** How many pixels across the blurred copies are, and the blur's radius in them (by the milk setting). */
+    static int blurAcross() {
+        return sBlurAcross;
+    }
+
+    static int blurRadius() {
+        return sBlurRadius;
+    }
+
     /** Three box blurs over a small picture, which it gives up for the result. */
-    private static Bitmap blur(Bitmap small, int radius) {
+    static Bitmap blur(Bitmap small, int radius) {
         int w = small.getWidth();
         int h = small.getHeight();
         int[] pixels = new int[w * h];
@@ -360,6 +369,7 @@ public final class TvHomeGlass {
         private int mShown = 255;
         private int mTintColor;
         @Nullable private ColorFilter mTintFilter;
+        @Nullable private Bitmap mBehind;
 
         public Glass(View host, float radius, int tint, boolean sheen, @Nullable SoftShadow shadow) {
             mHost = host;
@@ -390,7 +400,7 @@ public final class TvHomeGlass {
                 mShadow.draw(canvas, b.left, b.top, b.right, b.bottom, mShown / 255f);
             }
             mBox.set(b);
-            Bitmap blurred = mSceneBehind ? blurredNow(mHost.getContext()) : null;
+            Bitmap blurred = mBehind != null ? mBehind : mSceneBehind ? blurredNow(mHost.getContext()) : null;
             if (blurred == null) {
                 // Over a video there is no scene to see through: the glass is its tint alone.
                 drawTop(canvas);
@@ -436,6 +446,14 @@ public final class TvHomeGlass {
             mBox.inset(half, half);
             mEdge.setAlpha(Color.alpha(GLASS_LINE) * mShown / 255);
             canvas.drawRoundRect(mBox, mRadius - half, mRadius - half, mEdge);
+        }
+
+        /**
+         * A blurred picture to show through the glass where no scene lies behind it (over a video: its thumbnail),
+         * laid over the whole screen as the scene is. Null: the tint alone.
+         */
+        public void setBehind(@Nullable Bitmap behind) {
+            mBehind = behind;
         }
 
         public void setTint(int tint) {

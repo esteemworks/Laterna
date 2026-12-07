@@ -38,6 +38,9 @@ public final class TvHomeVideoTint {
     private static String sFor;
     @Nullable
     private static Integer sTint;
+    /** The thumbnail small and blurred, for the frosted pane under the rows (main thread only). */
+    @Nullable
+    private static Bitmap sFrost;
 
     private TvHomeVideoTint() {
     }
@@ -57,6 +60,7 @@ public final class TvHomeVideoTint {
         if (!key.equals(sFor)) {
             sFor = key;
             sTint = null;
+            sFrost = null;
             load(root.getContext().getApplicationContext(), key, video.cardImageUrl);
         }
         Integer tint = sTint;
@@ -66,9 +70,14 @@ public final class TvHomeVideoTint {
     }
 
     private static void load(Context context, String key, @Nullable String url) {
+        if (TextUtils.isEmpty(url) && key.length() == 11) {
+            // A video opened from a link has no card and so no picture: YouTube's own thumbnail for its id.
+            url = "https://i.ytimg.com/vi/" + key + "/mqdefault.jpg";
+        }
         if (TextUtils.isEmpty(url)) {
             return;
         }
+        frost(context, key, url);
         Glide.with(context)
                 .asBitmap()
                 .load(url)
@@ -78,6 +87,37 @@ public final class TvHomeVideoTint {
                     public void onResourceReady(@NonNull Bitmap resource, @Nullable Transition<? super Bitmap> transition) {
                         if (key.equals(sFor)) {
                             sTint = mix(average(resource));
+                        }
+                    }
+
+                    @Override
+                    public void onLoadCleared(@Nullable Drawable placeholder) {
+                    }
+                });
+    }
+
+    /**
+     * The video's thumbnail small and blurred, as Home's glass shows its scene, or null until it has come. The pane
+     * under the player's rows shows it through its glass: over a video there is nothing to blur, and glass that only
+     * dims the moving picture reads as clear, not frosted.
+     */
+    @Nullable
+    static Bitmap frost() {
+        return sFrost;
+    }
+
+    private static void frost(Context context, String key, String url) {
+        int across = TvHomeGlass.blurAcross();
+        Glide.with(context)
+                .asBitmap()
+                .load(url)
+                .apply(new RequestOptions().override(across, Math.round(across * 9 / 16f)).centerCrop().disallowHardwareConfig())
+                .into(new CustomTarget<Bitmap>() {
+                    @Override
+                    public void onResourceReady(@NonNull Bitmap resource, @Nullable Transition<? super Bitmap> transition) {
+                        if (key.equals(sFor)) {
+                            // A copy: the blur gives up its picture, and this one is Glide's.
+                            sFrost = TvHomeGlass.blur(resource.copy(Bitmap.Config.ARGB_8888, true), TvHomeGlass.blurRadius());
                         }
                     }
 
