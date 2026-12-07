@@ -2,6 +2,10 @@
 
 Laterna follows SmartTube's version numbers; each entry names the SmartTube version it is built on.
 
+## 32.87.13 (SmartTube 32.87)
+
+- Player: the pane behind the rows reads as milky glass, a step lighter than the veil, with light from above and its edge line. Over a video it had looked like the veil itself
+
 ## 32.87.12 (SmartTube 32.87)
 
 - Player: Down from the controls brings up a pane of glass behind the suggestions and the other rows, as on Home; it goes again on Up. The rows start where Home's do, long rows run to the edge, short ones spread over the width, the rows fade at the pane's edges and a thin track shows where one is. The controls stay as they are
