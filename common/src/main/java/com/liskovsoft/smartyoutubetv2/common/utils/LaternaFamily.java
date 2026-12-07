@@ -262,7 +262,7 @@ public final class LaternaFamily {
     }
 
     /** The file for this TV's processor, else one for every processor, else the first. */
-    private static JSONObject pick(JSONArray files) throws JSONException {
+    static JSONObject pick(JSONArray files) throws JSONException {
         for (String abi : Build.SUPPORTED_ABIS) {
             for (int i = 0; i < files.length(); i++) {
                 if (abi.equals(files.getJSONObject(i).optString("abi"))) {
@@ -278,7 +278,7 @@ public final class LaternaFamily {
         return files.getJSONObject(0);
     }
 
-    private static byte[] fetch(String address, @Nullable File into) throws IOException {
+    static byte[] fetch(String address, @Nullable File into) throws IOException {
         URL url = new URL(address);
         // GitHub answers a release download with a redirect to its storage, on another host.
         for (int hop = 0; hop < 5; hop++) {
@@ -330,7 +330,7 @@ public final class LaternaFamily {
         return text.toString();
     }
 
-    private static String sha256(File file) throws IOException {
+    static String sha256(File file) throws IOException {
         try (InputStream in = new FileInputStream(file)) {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             byte[] buffer = new byte[64 * 1024];
@@ -345,7 +345,7 @@ public final class LaternaFamily {
     }
 
     /** SHA-256 of the certificates an APK file is signed with. */
-    private static Set<String> certs(Context context, File apk) {
+    static Set<String> certs(Context context, File apk) {
         Set<String> result = new HashSet<>();
         PackageInfo info = context.getPackageManager().getPackageArchiveInfo(apk.getPath(), PackageManager.GET_SIGNING_CERTIFICATES);
         SigningInfo signing = info != null ? info.signingInfo : null;

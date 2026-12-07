@@ -66,6 +66,15 @@ public class LaternaSettingsPresenter extends BasePresenter<Void> {
         settings.appendCategory(OptionCategory.header(getContext().getString(R.string.laterna_group_player)));
         appendBar(settings);
         appendNotch(settings);
+        // Without the family's manager Laterna updates itself; with it, the manager does, and this switch would say nothing.
+        if (!com.liskovsoft.smartyoutubetv2.common.utils.LaternaFamily.managerInstalled(getContext())) {
+            settings.appendCategory(OptionCategory.header(getContext().getString(R.string.laterna_group_updates)));
+            settings.appendSingleSwitch(UiOptionItem.from(getContext().getString(R.string.laterna_update_auto), option -> {
+                if (option.isSelected() != mData.autoUpdate()) {
+                    mData.setAutoUpdate(option.isSelected());
+                }
+            }, mData.autoUpdate()));
+        }
         settings.showDialog(getContext().getString(R.string.laterna_settings));
     }
 
@@ -235,7 +244,7 @@ public class LaternaSettingsPresenter extends BasePresenter<Void> {
                 false, new RowLook(0, null) {
                     @Override
                     public CharSequence value() {
-                        return LaternaData.accentName();
+                        return LaternaData.accentName(getContext());
                     }
 
                     @Override
@@ -246,18 +255,18 @@ public class LaternaSettingsPresenter extends BasePresenter<Void> {
     }
 
     /**
-     * The accent's page, as the launcher's: while TV Home is the home screen, its color first, set apart; then Laterna's
+     * The accent's page, as the launcher's: while Andito is the home screen, its color first, set apart; then Laterna's
      * colors, each shown by its tones. Without the launcher only Laterna's. The check moves at once; the new color shows
      * when the settings close and the app starts anew.
      */
     private void showAccent() {
         AppDialogPresenter page = AppDialogPresenter.instance(getContext());
         if (LaternaData.launcherInUse()) {
-            page.appendSingleButton(UiOptionItem.from("Like TV Home", option -> choose(LaternaData.ACCENT_LAUNCHER), false,
+            page.appendSingleButton(UiOptionItem.from(getContext().getString(R.string.laterna_accent_andito), option -> choose(LaternaData.ACCENT_LAUNCHER), false,
                     new RowLook(R.drawable.settings_tv_home, null) {
                         @Override
                         public CharSequence words() {
-                            return LaternaData.launcherName() + ", as on the home screen right now";
+                            return getContext().getString(R.string.laterna_accent_andito_words, LaternaData.launcherName());
                         }
 
                         @Override

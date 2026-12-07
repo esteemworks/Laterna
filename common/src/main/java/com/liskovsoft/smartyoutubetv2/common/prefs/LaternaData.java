@@ -86,6 +86,7 @@ public final class LaternaData {
     @Nullable
     private static String sChosen;
     private static boolean sMotion = true;
+    private static boolean sAutoUpdate = true;
     private static int sBar = -1; // set from the preferences when the data is made
     private static String sGlass = GLASS_FROSTED;
     private static String sBackground = BACKGROUND_LANTERNS;
@@ -104,6 +105,7 @@ public final class LaternaData {
         mPrefs = context.getApplicationContext().getSharedPreferences("laterna", Context.MODE_PRIVATE);
         sChosen = mPrefs.getString("accent", null);
         sMotion = mPrefs.getBoolean("motion", true);
+        sAutoUpdate = mPrefs.getBoolean("autoUpdate", true);
         sBar = mPrefs.getInt("bar", BAR_DEFAULT);
         sGlass = mPrefs.getString("glass", GLASS_FROSTED);
         sBackground = mPrefs.getString("background", BACKGROUND_LANTERNS);
@@ -142,7 +144,7 @@ public final class LaternaData {
         return context != null && context.getResources().getBoolean(R.bool.laterna);
     }
 
-    /** True while TV Home is the TV's home screen and tells its color: only then is "Like TV Home" offered. */
+    /** True while Andito is the TV's home screen and tells its color: only then is "Like Andito" offered. */
     public static boolean launcherInUse() {
         return sLauncherInUse && sLauncherTones != null;
     }
@@ -172,10 +174,10 @@ public final class LaternaData {
     }
 
     /** The name of the accent in effect, as the settings show it. */
-    public static String accentName() {
+    public static String accentName(Context context) {
         String accent = accent();
         if (ACCENT_LAUNCHER.equals(accent)) {
-            return "Like TV Home";
+            return context.getString(R.string.laterna_accent_andito);
         }
         return ACCENT_NAMES[Math.max(0, indexOf(accent))];
     }
@@ -308,6 +310,16 @@ public final class LaternaData {
     public void setNotchChapters(boolean chapters) {
         sNotchChapters = chapters;
         mPrefs.edit().putBoolean("notchChapters", chapters).apply();
+    }
+
+    /** Whether Laterna updates itself in the background where the family's manager is missing (LaternaSelfUpdate). */
+    public boolean autoUpdate() {
+        return sAutoUpdate;
+    }
+
+    public void setAutoUpdate(boolean auto) {
+        sAutoUpdate = auto;
+        mPrefs.edit().putBoolean("autoUpdate", auto).apply();
     }
 
     public void setMotion(boolean motion) {

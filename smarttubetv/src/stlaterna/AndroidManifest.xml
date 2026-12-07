@@ -23,5 +23,21 @@
         <receiver
             android:name="com.liskovsoft.smartyoutubetv2.common.utils.LaternaFamily$InstallResult"
             android:exported="false" />
+        <!-- Laterna updates itself in the background where the family's manager is missing (LaternaSelfUpdate). -->
+        <service
+            android:name="com.liskovsoft.smartyoutubetv2.common.utils.LaternaSelfUpdate$Job"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <receiver
+            android:name="com.liskovsoft.smartyoutubetv2.common.utils.LaternaSelfUpdate$Quiet"
+            android:exported="false" />
+        <receiver
+            android:name="com.liskovsoft.smartyoutubetv2.common.utils.LaternaSelfUpdate$Wake"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

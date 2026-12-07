@@ -44,4 +44,10 @@
     <!-- The player's More: the settings that act on the player, reachable from it. -->
     <string name="laterna_player_settings">Settings for the player</string>
     <string name="laterna_all_player_settings">All player settings</string>
+    <!-- The accent taken from the family's launcher, offered while it is the home screen. -->
+    <string name="laterna_accent_andito">Like Andito</string>
+    <string name="laterna_accent_andito_words">%1$s, as on the home screen right now</string>
+    <!-- Without the family's manager: Laterna updates itself in the background (LaternaSelfUpdate). -->
+    <string name="laterna_group_updates">Updates</string>
+    <string name="laterna_update_auto">Update automatically</string>
 </resources>

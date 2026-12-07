@@ -189,9 +189,13 @@ public final class TvHomeMenu {
         if (empty != null) {
             return empty;
         }
-        View orb = sAccount.get();
         HeadersSupportFragment headers = browse.getHeadersSupportFragment();
         View root = headers != null ? headers.getView() : null;
+        // The orb in the account row, not the last one a title handed over: the search page's own title hands over its
+        // orb too, and after a search Up from Home then went to the search instead of the account (07.12.2026).
+        View row = root != null ? root.findViewById(R.id.tvhome_account_row) : null;
+        View inRow = row != null ? row.findViewById(R.id.account_orb) : null;
+        View orb = inRow != null ? inRow : sAccount.get();
         if (orb == null || root == null || orb.getParent() == null || !isInside(orb, root) || orb.getVisibility() != View.VISIBLE) {
             return null;
         }

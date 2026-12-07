@@ -2,6 +2,15 @@
 
 Laterna follows SmartTube's version numbers; each entry names the SmartTube version it is built on.
 
+## 32.87.11 (SmartTube 32.87)
+
+- Account: Up from Home in the rail reaches the account again after a search. The search page had taken its place, so Up went to the search
+- Search: the suggestion with the focus shows it, with the light plate and its ring
+- Search: the field with the focus is lit evenly and calmly, without the glare over its upper half
+- Settings, menus, notices and choice pages fade into the glass at the top and the bottom while more lies past them, and a thin track shows where one is. The settings used to be cut hard at the bottom
+- Accent: the choice that follows the home screen is called Like Andito
+- Updates: without the EsteemWorks app manager, Laterna updates itself in the background, never while it is shown or plays, on Android 12 and later. Where Android wants to ask, the update keeps waiting at the bell
+
 ## 32.87.10 (SmartTube 32.87)
 
 - Player: the veil lies lightly over the whole picture and is a step darker under the title and the buttons, so the words read on a bright video

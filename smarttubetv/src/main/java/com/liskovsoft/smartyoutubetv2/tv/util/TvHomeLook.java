@@ -1387,7 +1387,7 @@ public final class TvHomeLook {
         int text = ContextCompat.getColor(context, R.color.tvhome_text);
         int soft = ContextCompat.getColor(context, R.color.tvhome_text_soft);
         View field = bar.findViewById(R.id.lb_search_bar_items);
-        TvHomeGlass.FocusPlate plate = new TvHomeGlass.FocusPlate(context, TvHomeGlass.px(context, TvHomeSearch.FIELD_CORNER));
+        TvHomeGlass.FocusPlate plate = new TvHomeGlass.FocusPlate(context, TvHomeGlass.px(context, TvHomeSearch.FIELD_CORNER)).calm();
         plate.setAlpha(0);
         if (field != null) {
             float radius = TvHomeGlass.px(context, TvHomeSearch.FIELD_CORNER);
@@ -1636,7 +1636,13 @@ public final class TvHomeLook {
             return false;
         }
         Context c = chip.getContext();
-        chip.setBackgroundResource(R.drawable.tvhome_chip); // a selector: the focus follows the selected state
+        // Not a selector: BaseCardView filters focused and selected out of its drawable state, so a selector never
+        // showed which suggestion had the focus (07.12.2026). The plate follows the selected state Leanback sets.
+        GradientDrawable plate = new GradientDrawable();
+        plate.setCornerRadius(TvHomeGlass.px(c, 16));
+        plate.setColor(selected ? 0x40FFFFFF : 0x8F1A1A1E);
+        plate.setStroke(TvHomeGlass.pxi(c, selected ? 3 : 2), selected ? 0xEBFFFFFF : 0x24FFFFFF);
+        chip.setBackground(plate);
         // A tile 64 high with the rail's corner of 16, the words 30 bold, 26 in from its sides.
         chip.setPadding(TvHomeGlass.pxi(c, 16), 0, TvHomeGlass.pxi(c, 16), 0);
         chip.setMinimumHeight(TvHomeGlass.pxi(c, 64));
@@ -1747,12 +1753,23 @@ public final class TvHomeLook {
                 // The rows sit in cards 40 from the glass's edges.
                 int side = TvHomeGlass.pxi(context, 40 + Cards.OUT);
                 grid.setPaddingRelative(side, 0, side, TvHomeGlass.pxi(context, 32));
-                // Rows fade out at the sheet's top and bottom instead of being cut hard at its edge.
-                grid.setVerticalFadingEdgeEnabled(true);
-                grid.setFadingEdgeLength(TvHomeGlass.pxi(context, 40));
                 if (grid.getTag(R.id.tvhome_sheet_cards) == null) {
                     grid.setTag(R.id.tvhome_sheet_cards, Boolean.TRUE);
                     grid.addItemDecoration(new Cards(context));
+                    // Rows fade into the glass at the sheet's top and bottom while more lies past them, and a track shows
+                    // where one is. Android's own fading edge stayed at nothing here: Leanback's layout manager tells no
+                    // scroll range, so the settings were cut hard at the bottom (Leon, 07.12.2026).
+                    TvHomeTrack.attach(grid, new TvHomeTrack.Window() {
+                        @Override
+                        public int top(androidx.recyclerview.widget.RecyclerView view) {
+                            return view.getClipToPadding() ? view.getPaddingTop() : 0;
+                        }
+
+                        @Override
+                        public int bottom(androidx.recyclerview.widget.RecyclerView view) {
+                            return view.getClipToPadding() ? view.getHeight() - view.getPaddingBottom() : view.getHeight();
+                        }
+                    }, TvHomeGlass.pxi(context, 16), 0, true);
                 }
             }
         }

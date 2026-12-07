@@ -40,4 +40,8 @@
     <string name="laterna_notch_date">Datum</string>
     <string name="laterna_player_settings">Einstellungen für den Player</string>
     <string name="laterna_all_player_settings">Alle Player-Einstellungen</string>
+    <string name="laterna_accent_andito">Wie Andito</string>
+    <string name="laterna_accent_andito_words">%1$s, wie gerade auf dem Startbildschirm</string>
+    <string name="laterna_group_updates">Updates</string>
+    <string name="laterna_update_auto">Automatisch aktualisieren</string>
 </resources>

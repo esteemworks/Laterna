@@ -61,7 +61,8 @@ final class TvHomeTrack extends RecyclerView.ItemDecoration {
      */
     static TvHomeTrack attach(RecyclerView list, Window window, int insetEnd, int trackPad, boolean fade) {
         TvHomeTrack track = new TvHomeTrack(list, window, insetEnd, trackPad, fade);
-        list.addItemDecoration(track);
+        // First of the decorations: what the others draw under the entries (cards, group lines) fades with them.
+        list.addItemDecoration(track, 0);
         list.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
             public void onScrolled(@NonNull RecyclerView view, int dx, int dy) {

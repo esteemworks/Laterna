@@ -58,6 +58,7 @@ public class MainApplication extends MultiDexApplication implements Configuratio
     @Override
     public void onCreate() {
         super.onCreate();
+        com.liskovsoft.smartyoutubetv2.common.utils.LaternaSelfUpdate.plan(this); // TV Home: Laterna updates itself in the background where the manager is missing
 
         // ByeByeDPI fix
         // https://android-review.googlesource.com/c/platform/external/conscrypt/+/89408/

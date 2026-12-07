@@ -643,6 +643,10 @@ public final class TvHomeGlass {
                 new float[] {0f, corner, 0.27f, 0.5f - corner, 0.5f + corner, 1f - corner, 1f});
     }
 
+    /** The calm plate's veil and ring (FocusPlate.calm). */
+    private static final int CALM_FILL = 0x14FFFFFF;
+    private static final int CALM_EDGE = 0x9EFFFFFF;
+
     /** The focus on a row or a button: a plate lit from above, with an edge of light. Fade it with setAlpha. */
     public static final class FocusPlate extends Drawable {
         private final float mRadius;
@@ -654,6 +658,7 @@ public final class TvHomeGlass {
         private int mFillBottom = FOCUS_FILL_END;
         private int mCut;
         private boolean mStale;
+        private boolean mCalm;
 
         public FocusPlate(Context context, float radius) {
             mRadius = radius;
@@ -665,6 +670,17 @@ public final class TvHomeGlass {
         public FocusPlate strong() {
             mFillTop = 0x5CFFFFFF;
             mFillBottom = 0x33FFFFFF;
+            onBoundsChange(getBounds());
+            return this;
+        }
+
+        /**
+         * A calm plate for a wide field (the search): an even veil of light and an even ring, no light from above and
+         * no sweep along the edge. On a field 1500 wide the row's plate read as a glare over its upper half with a
+         * hot spot at one corner (Leon, 07.12.2026: "zu doll ... ein bisschen zu billig").
+         */
+        public FocusPlate calm() {
+            mCalm = true;
             onBoundsChange(getBounds());
             return this;
         }
@@ -686,6 +702,12 @@ public final class TvHomeGlass {
         @Override
         protected void onBoundsChange(@NonNull Rect b) {
             int right = Math.max(b.left, b.right - mCut);
+            if (mCalm) {
+                mFill.setShader(null);
+                mEdge.setShader(null);
+                mStale = false;
+                return;
+            }
             mFill.setShader(new LinearGradient(0, b.top, 0, b.bottom, mFillTop, mFillBottom, Shader.TileMode.CLAMP));
             mEdge.setShader(glassEdge(b.left, b.top, right, b.bottom));
             mStale = false;
@@ -701,8 +723,15 @@ public final class TvHomeGlass {
                 onBoundsChange(b);
             }
             float half = mEdge.getStrokeWidth() / 2;
-            mFill.setAlpha(mShown);
-            mEdge.setAlpha(mShown);
+            if (mCalm) {
+                mFill.setColor(CALM_FILL);
+                mFill.setAlpha(Color.alpha(CALM_FILL) * mShown / 255);
+                mEdge.setColor(CALM_EDGE);
+                mEdge.setAlpha(Color.alpha(CALM_EDGE) * mShown / 255);
+            } else {
+                mFill.setAlpha(mShown);
+                mEdge.setAlpha(mShown);
+            }
             mBox.set(b.left, b.top, Math.max(b.left, b.right - mCut), b.bottom);
             canvas.drawRoundRect(mBox, mRadius, mRadius, mFill);
             mBox.inset(half, half);
