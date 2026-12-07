@@ -9,7 +9,9 @@ import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.text.TextPaint;
 import android.text.TextUtils;
+import android.view.Display;
 import android.view.Gravity;
+import android.view.SurfaceView;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -66,6 +68,7 @@ public final class TvHomeNotch {
         boolean on = clock.getVisibility() == View.VISIBLE;
         notch.setVisibility(on ? View.VISIBLE : View.GONE);
         clock.setAlpha(on ? 0f : 1f);
+        edge(root, on);
         notch.choose(LaternaData.notchLeft(), LaternaData.notchRight(), LaternaData.notchLine());
         notch.time(clockText(clock.getContext()));
         notch.date(dateText(clock.getContext()));
@@ -201,6 +204,38 @@ public final class TvHomeNotch {
 
     static String clockText(Context context) {
         return android.text.format.DateFormat.getTimeFormat(context).format(new Date());
+    }
+
+    /**
+     * Where the interface is drawn smaller than the screen and scaled up (the TCL draws it at 1920 x 1080 and its chip
+     * scales it to 4K), the scaler blends the top row of pixels with the nothing above it, and the video shines through
+     * right above the notch. While the notch shows, the video starts one pixel lower, so nothing is under that row.
+     */
+    static void edge(ViewGroup root, boolean on) {
+        ViewGroup frame = root.findViewById(R.id.surface_root);
+        View surface = frame != null && frame.getChildCount() > 0 ? frame.getChildAt(0) : null;
+        if (!(surface instanceof SurfaceView) || !(surface.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)) {
+            return;
+        }
+        int top = on && scaledUp(root) ? 1 : 0;
+        ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) surface.getLayoutParams();
+        if (params.topMargin != top) {
+            params.topMargin = top;
+            surface.setLayoutParams(params);
+        }
+    }
+
+    /** Whether the screen has more rows than the interface, so the interface is scaled up to it. */
+    private static boolean scaledUp(View view) {
+        Display display = view.getDisplay() != null ? view.getDisplay()
+                : ((android.view.WindowManager) view.getContext().getSystemService(Context.WINDOW_SERVICE)).getDefaultDisplay();
+        if (display == null || android.os.Build.VERSION.SDK_INT < 23) {
+            return false;
+        }
+        android.graphics.Point size = new android.graphics.Point();
+        display.getRealSize(size);
+        Display.Mode mode = display.getMode();
+        return Math.max(mode.getPhysicalWidth(), mode.getPhysicalHeight()) > Math.max(size.x, size.y);
     }
 
     /** The player's root: the first frame up from the view that holds [child] (the video's frame) itself. */
