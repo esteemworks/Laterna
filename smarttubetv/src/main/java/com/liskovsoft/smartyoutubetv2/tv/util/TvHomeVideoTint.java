@@ -99,7 +99,8 @@ public final class TvHomeVideoTint {
         if (TextUtils.isEmpty(url)) {
             return;
         }
-        frost(context, key, url);
+        // The frost from YouTube's small thumbnail for the id, quick and always there; the card's picture if that fails.
+        frost(context, key, key.length() == 11 ? "https://i.ytimg.com/vi/" + key + "/mqdefault.jpg" : url, url);
         Glide.with(context)
                 .asBitmap()
                 .load(url)
@@ -128,18 +129,27 @@ public final class TvHomeVideoTint {
         return sFrost;
     }
 
-    private static void frost(Context context, String key, String url) {
+    private static void frost(Context context, String key, String url, @Nullable String otherwise) {
         int across = TvHomeGlass.blurAcross();
         Glide.with(context)
                 .asBitmap()
                 .load(url)
-                .apply(new RequestOptions().override(across, Math.round(across * 9 / 16f)).centerCrop().disallowHardwareConfig())
+                // Before the rows' many card pictures: the glass waits for this one (it came seconds late on the TCL).
+                .apply(new RequestOptions().override(across, Math.round(across * 9 / 16f)).centerCrop().disallowHardwareConfig()
+                        .priority(com.bumptech.glide.Priority.IMMEDIATE))
                 .into(new CustomTarget<Bitmap>() {
                     @Override
                     public void onResourceReady(@NonNull Bitmap resource, @Nullable Transition<? super Bitmap> transition) {
                         if (key.equals(sFor)) {
                             // A copy: the blur gives up its picture, and this one is Glide's.
                             sFrost = dim(TvHomeGlass.blur(resource.copy(Bitmap.Config.ARGB_8888, true), TvHomeGlass.blurRadius()));
+                        }
+                    }
+
+                    @Override
+                    public void onLoadFailed(@Nullable Drawable errorDrawable) {
+                        if (key.equals(sFor) && otherwise != null && !otherwise.equals(url)) {
+                            frost(context, key, otherwise, null);
                         }
                     }
 

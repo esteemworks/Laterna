@@ -46,6 +46,8 @@ public final class TvHomeGlass {
 
     /** Glass of bar and shelf, frosted. */
     public static int GLASS_TINT = 0xA81A1A1E;
+    /** Glass over a video before its frost has come: dark enough to hide the picture as the frost does. */
+    static final int NIGHT_GLASS = 0xE01A1820;
     /** Glass of a menu: a little milkier, so its few words stay easy to read. */
     public static int GLASS_MENU = 0xC21A1A1E;
     /** Glass of the sheets (settings): milkier again, for what is read on them. */
@@ -404,6 +406,13 @@ public final class TvHomeGlass {
             // player's glass is frosted as Home's is (TvHomeVideoTint.frost()).
             Bitmap blurred = mBehind != null ? mBehind : mSceneBehind ? blurredNow(mHost.getContext()) : TvHomeVideoTint.frost();
             if (blurred == null) {
+                if (!mSceneBehind) {
+                    // Until the thumbnail has come: dark glass that hides the video as the frost will, not a light
+                    // tint the moving picture shows clear through (Leon 07.12.2026).
+                    mTint.setColor(NIGHT_GLASS);
+                    mTint.setAlpha(Color.alpha(NIGHT_GLASS) * mShown / 255);
+                    canvas.drawRoundRect(mBox, mRadius, mRadius, mTint);
+                }
                 // Until the thumbnail has come: the tint alone.
                 drawTop(canvas);
                 return;

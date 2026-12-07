@@ -65,7 +65,8 @@ final class TvHomePane extends RecyclerView.ItemDecoration {
     private static final int OUT_MS = 300;
 
     private final RecyclerView mList;
-    private final TvHomeVeil mVeil;
+    /** The veil the pane fades with: the one on the background view now (Leanback puts a new one there on a restart). */
+    private TvHomeVeil mVeil;
     private final TvHomeGlass.Glass mGlass;
     private final Paint mErase = new Paint();
     private final Paint mMilk = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -125,7 +126,13 @@ final class TvHomePane extends RecyclerView.ItemDecoration {
 
     /** Lays the pane under the player's rows, once. */
     static void attach(RecyclerView list, TvHomeVeil veil) {
-        if (list.getTag(R.id.tvhome_player_pane) != null) {
+        Object was = list.getTag(R.id.tvhome_player_pane);
+        if (was instanceof TvHomePane) {
+            // A new veil after the player started again (Leanback swaps the background on onStart, Laterna lays its
+            // veil anew): the pane follows it. Bound to the old one, it took that one's last alpha, often almost
+            // none, and the pane was nearly clear over the video (Leon 07.12.2026).
+            ((TvHomePane) was).mVeil = veil;
+            list.invalidate();
             return;
         }
         TvHomePane pane = new TvHomePane(list, veil);
