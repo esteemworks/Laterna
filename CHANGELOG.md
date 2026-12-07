@@ -8,6 +8,7 @@ Laterna follows SmartTube's version numbers; each entry names the SmartTube vers
 - Search: the suggestion with the focus shows it, with the light plate and its ring
 - Search: the field with the focus is lit evenly and calmly, without the glare over its upper half
 - Settings, menus, notices and choice pages fade into the glass at the top and the bottom while more lies past them, and a thin track shows where one is. The settings used to be cut hard at the bottom
+- Player: on a TV that draws its interface smaller and scales it up to 4K, no line of video shines through above the notch any more
 - Accent: the choice that follows the home screen is called Like Andito
 - Updates: without the EsteemWorks app manager, Laterna updates itself in the background every six hours on Android 12 and later, never while it is shown or plays (with the screen off it may). Settings, Laterna, Update automatically turns it off. Where Android wants to ask, the update keeps waiting at the bell
 
