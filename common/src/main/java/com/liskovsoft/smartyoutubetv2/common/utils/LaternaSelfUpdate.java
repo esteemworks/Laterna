@@ -85,7 +85,10 @@ public final class LaternaSelfUpdate {
             }
         });
         JobScheduler scheduler = app.getSystemService(JobScheduler.class);
-        if (scheduler == null || scheduler.getPendingJob(JOB) != null) {
+        JobInfo planned = scheduler != null ? scheduler.getPendingJob(JOB) : null;
+        // Planned again only when the plan changed (an earlier build checked every four hours on a free network only).
+        if (scheduler == null || (planned != null && planned.getIntervalMillis() == EVERY
+                && planned.getNetworkType() == JobInfo.NETWORK_TYPE_ANY)) {
             return;
         }
         try {
