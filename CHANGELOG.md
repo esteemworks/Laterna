@@ -2,6 +2,10 @@
 
 Laterna follows SmartTube's version numbers; each entry names the SmartTube version it is built on.
 
+## 32.87.15 (SmartTube 32.87)
+
+- Player: the frosted glass is darker, as dark as Home's over its night scene, and frosted the first time the controls come up
+
 ## 32.87.14 (SmartTube 32.87)
 
 - Player: all its glass is frosted, the pane under the rows, the button groups, tooltips and menus. Over a video there is nothing to blur, so the video's thumbnail, blurred, shows through the glass, as Home's glass shows its scene. The pane used to dim the moving picture only and read as clear glass
