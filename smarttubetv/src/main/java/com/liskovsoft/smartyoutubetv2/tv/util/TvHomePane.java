@@ -26,8 +26,13 @@ import com.liskovsoft.smartyoutubetv2.tv.R;
  * The pane of glass under the player's rows (suggestions, chapters, the channel's videos and whatever else SmartTube
  * adds below the controls). While the focus is on the controls there is none: the controls and the veil stay as they
  * are. As soon as the focus goes down into the rows, the pane slides up from the screen's foot behind them, the same
- * glass as Home's shelf (over a video there is nothing to blur, so it is the player's tint), and it slides back down
+ * glass as Home's shelf, and it slides back down
  * when the focus returns to the controls. With motion off it simply is there, or not.
+ * <p>
+ * Over a video there is no scene to blur, and the player's dark tint on the dark veil could not be told from the veil:
+ * the pane read as clear. So it carries milk, white over the tint, as much as Laterna's milk setting asks, and the
+ * light from above that floating glass has. It is then lighter than the veil around it, as frosted glass over a dim
+ * room is.
  * <p>
  * Its top follows the first row, 24 above its heading, and stops 40 below the screen's top edge; the pane runs past
  * the screen's foot. What scrolls past its top is cut at the glass and fades into it, rows sink into its sides as on
@@ -44,6 +49,8 @@ final class TvHomePane extends RecyclerView.ItemDecoration {
     /** Between cards at least, as on Home. */
     private static final int GAP = 24;
     private static final int RADIUS = 44;
+    /** White over the tint at full milk; less milk, less white, by the menus' rule (TvHomeGlass.glass). */
+    private static final float MILK = 0.14f;
     /** What scrolls past the top fades over this much, what runs past the foot over the lower one. */
     private static final int FADE_TOP = 40;
     private static final int FADE_BOTTOM = 48;
@@ -61,6 +68,7 @@ final class TvHomePane extends RecyclerView.ItemDecoration {
     private final TvHomeVeil mVeil;
     private final TvHomeGlass.Glass mGlass;
     private final Paint mErase = new Paint();
+    private final Paint mMilk = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint mTrack = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint mGrip = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF mRect = new RectF();
@@ -99,7 +107,7 @@ final class TvHomePane extends RecyclerView.ItemDecoration {
         mVeil = veil;
         Context c = list.getContext();
         float radius = TvHomeGlass.px(c, RADIUS);
-        mGlass = new TvHomeGlass.Glass(list, radius, tint(list), false, TvHomeGlass.SoftShadow.panel(c, radius));
+        mGlass = new TvHomeGlass.Glass(list, radius, tint(list), true, TvHomeGlass.SoftShadow.panel(c, radius));
         mErase.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_OUT));
         mTrack.setColor(0x1FFFFFFF);
         mGrip.setColor(0x8CFFFFFF);
@@ -367,6 +375,12 @@ final class TvHomePane extends RecyclerView.ItemDecoration {
                 Math.round(mFoot + TvHomeGlass.px(c, RADIUS)));
         mGlass.setAlpha(alpha);
         mGlass.draw(canvas);
+        float milk = Color.alpha(TvHomeGlass.GLASS_TINT) / (float) 0xA8;
+        mMilk.setColor(Color.WHITE);
+        mMilk.setAlpha(Math.round(255 * MILK * (0.55f + 0.45f * Math.min(1f, milk)) * alpha / 255f));
+        mRect.set(mGlass.getBounds());
+        float radius = TvHomeGlass.px(c, RADIUS);
+        canvas.drawRoundRect(mRect, radius, radius, mMilk);
         if (mTopFade > 0f || mBottomFade > 0f) {
             // The rows are drawn into a layer of their own, so the fades can erase over them and not the glass. The
             // layer spans the whole list: a layer clips, and one of the pane's size hid the controls above it.
