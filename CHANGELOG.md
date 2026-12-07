@@ -2,6 +2,10 @@
 
 Laterna follows SmartTube's version numbers; each entry names the SmartTube version it is built on.
 
+## 32.87.18 (SmartTube 32.87)
+
+- Player: the glass is frosted and the video dimmed the first time the controls come up, not only after they were hidden and shown again
+
 ## 32.87.17 (SmartTube 32.87)
 
 - Player: the glass is never clear over the video. Its frost loads first, and until it has come the glass is dark instead of a light tint
