@@ -22,7 +22,8 @@ import androidx.recyclerview.widget.RecyclerView;
  * a picture, and light text still reads on a bright video (70 percent was too little there, Leon 06.12.2026).
  * <p>
  * It stands in for SmartTube's two backgrounds (controls and suggestions) on the fragment's background view, so
- * Leanback's fade of the overlay fades it too (setAlpha).
+ * Leanback's fade of the overlay fades it too (setAlpha). The pane of glass under the rows hangs on it (TvHomePane)
+ * and fades with it.
  */
 public final class TvHomeVeil extends Drawable {
     /** Laterna's night, the colour of the glass. */
@@ -129,6 +130,7 @@ public final class TvHomeVeil extends Drawable {
         }
         mRows = find(root);
         if (mRows != null) {
+            TvHomePane.attach(mRows, this);
             mRows.addOnScrollListener(new RecyclerView.OnScrollListener() {
                 @Override
                 public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
@@ -173,6 +175,9 @@ public final class TvHomeVeil extends Drawable {
         if (mAlpha != alpha) {
             mAlpha = alpha;
             invalidateSelf();
+            if (mRows != null) {
+                mRows.invalidate(); // the pane under the rows fades with the veil
+            }
         }
     }
 

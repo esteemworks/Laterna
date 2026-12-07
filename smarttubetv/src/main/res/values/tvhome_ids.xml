@@ -17,6 +17,7 @@
     <item name="tvhome_menu_row" type="id" />
     <item name="tvhome_seek_shader" type="id" />
     <item name="tvhome_glass_fade" type="id" />
+    <item name="tvhome_player_pane" type="id" />
     <item name="tvhome_menu_open" type="id" />
     <item name="tvhome_menu_anim" type="id" />
     <item name="tvhome_menu_on" type="id" />
