@@ -2,8 +2,9 @@
 
 Laterna follows SmartTube's version numbers; each entry names the SmartTube version it is built on.
 
-## 32.87.11 (SmartTube 32.87)
+## 32.87.12 (SmartTube 32.87)
 
+- Player: Down from the controls brings up a pane of glass behind the suggestions and the other rows, as on Home; it goes again on Up. The rows start where Home's do, long rows run to the edge, short ones spread over the width, the rows fade at the pane's edges and a thin track shows where one is. The controls stay as they are
 - Account: Up from Home in the rail reaches the account again after a search. The search page had taken its place, so Up went to the search
 - Search: the suggestion with the focus shows it, with the light plate and its ring
 - Search: the field with the focus is lit evenly and calmly, without the glare over its upper half
