@@ -2,6 +2,10 @@
 
 Laterna follows SmartTube's version numbers; each entry names the SmartTube version it is built on.
 
+## 32.87.16 (SmartTube 32.87)
+
+- Player: the button groups are frosted the first time the controls come up, and stay frosted while they are small with the focus on the bar
+
 ## 32.87.15 (SmartTube 32.87)
 
 - Player: the frosted glass is darker, as dark as Home's over its night scene, and frosted the first time the controls come up
