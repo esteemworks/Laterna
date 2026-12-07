@@ -80,7 +80,7 @@ public class TvHomeNotchTest {
     public void theVeilGoesOnUnderTheSuggestions() throws IOException {
         String surface = read("src/main/java/com/liskovsoft/smartyoutubetv2/tv/ui/playback/mod/surface/SurfacePlaybackFragment.java");
         String look = read("src/main/java/com/liskovsoft/smartyoutubetv2/tv/util/TvHomeLook.java");
-        assertTrue("One veil stands in for SmartTube's two backgrounds", surface.contains("TvHomeVeil.take(backgroundView)"));
+        assertTrue("One veil stands in for SmartTube's two backgrounds", surface.contains("TvHomeVeil.take(backgroundView, Helpers.getField(this, \"mBgAlpha\"))"));
         assertTrue("The controls' row has no veil of its own that ends in an edge", look.contains("row.setBackground(null);"));
     }
 
