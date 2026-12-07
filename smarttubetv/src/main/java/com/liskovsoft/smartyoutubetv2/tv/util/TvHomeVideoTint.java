@@ -130,7 +130,7 @@ public final class TvHomeVideoTint {
                     public void onResourceReady(@NonNull Bitmap resource, @Nullable Transition<? super Bitmap> transition) {
                         if (key.equals(sFor)) {
                             // A copy: the blur gives up its picture, and this one is Glide's.
-                            sFrost = TvHomeGlass.blur(resource.copy(Bitmap.Config.ARGB_8888, true), TvHomeGlass.blurRadius());
+                            sFrost = dim(TvHomeGlass.blur(resource.copy(Bitmap.Config.ARGB_8888, true), TvHomeGlass.blurRadius()));
                         }
                     }
 
@@ -138,6 +138,29 @@ public final class TvHomeVideoTint {
                     public void onLoadCleared(@Nullable Drawable placeholder) {
                     }
                 });
+    }
+
+    /** A share of the frost's light that stays: Home's glass lies on a night scene, a thumbnail is a day picture. */
+    private static final float FROST_LIGHT = 0.42f;
+
+    /**
+     * The blurred thumbnail dimmed toward Laterna's night, so the glass over it is as dark as Home's over its scene
+     * (Leon 07.12.2026: the frosted glass was too light).
+     */
+    private static Bitmap dim(Bitmap frost) {
+        int w = frost.getWidth();
+        int h = frost.getHeight();
+        int[] px = new int[w * h];
+        frost.getPixels(px, 0, w, 0, 0, w, h);
+        for (int i = 0; i < px.length; i++) {
+            int c = px[i];
+            int r = Math.round(((c >> 16) & 0xFF) * FROST_LIGHT + 0x09 * (1 - FROST_LIGHT));
+            int g = Math.round(((c >> 8) & 0xFF) * FROST_LIGHT + 0x07 * (1 - FROST_LIGHT));
+            int b = Math.round((c & 0xFF) * FROST_LIGHT + 0x10 * (1 - FROST_LIGHT));
+            px[i] = 0xFF000000 | r << 16 | g << 8 | b;
+        }
+        frost.setPixels(px, 0, w, 0, 0, w, h);
+        return frost;
     }
 
     private static int average(Bitmap frame) {

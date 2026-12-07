@@ -51,10 +51,11 @@ public final class TvHomeChapter {
     }
 
     private static void update(PlaybackFragment player, View root) {
+        // Before the controls show: the thumbnail and its frost are there when they come up, not a moment later.
+        TvHomeVideoTint.sample(root, player.getVideo());
         if (!player.isControlsShown()) {
             return;
         }
-        TvHomeVideoTint.sample(root, player.getVideo());
         Video video = player.getVideo();
         View found = root.findViewById(R.id.lb_details_description_subtitle);
         if (video == null || video.getSecondTitleFull() == null || !(found instanceof TextView)) {
