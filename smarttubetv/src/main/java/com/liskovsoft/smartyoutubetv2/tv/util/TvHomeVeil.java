@@ -18,8 +18,9 @@ import androidx.recyclerview.widget.RecyclerView;
  * The veil behind the player's controls and the suggestions under them: one layer for the whole overlay, so it never
  * ends in a hard edge. A light dim over the whole picture (14 percent), then it darkens down through the title, bar
  * and buttons and reaches its deepest at the end of the controls' row; from there it simply goes on, flat, under every
- * row of suggestions, also once the controls have scrolled out of sight. Its deepest is 78 percent: the picture stays
- * a picture, and light text still reads on a bright video (70 percent was too little there, Leon 06.12.2026).
+ * row of suggestions, also once the controls have scrolled out of sight. Its deepest is 82 percent: the picture stays
+ * a picture, and light text still reads on a bright video (70 percent was too little there, Leon 06.12.2026; 78 still
+ * a little too little, and the light top a step deeper too, Leon 07.12.2026).
  * <p>
  * It stands in for SmartTube's two backgrounds (controls and suggestions) on the fragment's background view, so
  * Leanback's fade of the overlay fades it too (setAlpha). The pane of glass under the rows hangs on it (TvHomePane)
@@ -28,11 +29,11 @@ import androidx.recyclerview.widget.RecyclerView;
 public final class TvHomeVeil extends Drawable {
     /** Laterna's night, the colour of the glass. */
     private static final int NIGHT = 0x090710;
-    /** The deepest, under the buttons and below: 78 percent. */
-    private static final int DEEPEST = 0xC7;
+    /** The deepest, under the buttons and below: 82 percent. */
+    private static final int DEEPEST = 0xD1;
     /** Eased down the controls' row: most of the darkening lies under the title and the bar. */
     private static final float[] STOPS = {0f, 0.3f, 0.6f, 0.85f, 1f};
-    private static final int[] ALPHAS = {0x24, 0x58, 0x8C, 0xB3, DEEPEST};
+    private static final int[] ALPHAS = {0x30, 0x66, 0x9A, 0xBF, DEEPEST};
 
     private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final View mHost;

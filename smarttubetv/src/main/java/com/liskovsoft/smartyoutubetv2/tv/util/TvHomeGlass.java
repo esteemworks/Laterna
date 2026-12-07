@@ -400,9 +400,11 @@ public final class TvHomeGlass {
                 mShadow.draw(canvas, b.left, b.top, b.right, b.bottom, mShown / 255f);
             }
             mBox.set(b);
-            Bitmap blurred = mBehind != null ? mBehind : mSceneBehind ? blurredNow(mHost.getContext()) : null;
+            // Over a video there is no scene to blur: the video's thumbnail, blurred, stands in for it, so the
+            // player's glass is frosted as Home's is (TvHomeVideoTint.frost()).
+            Bitmap blurred = mBehind != null ? mBehind : mSceneBehind ? blurredNow(mHost.getContext()) : TvHomeVideoTint.frost();
             if (blurred == null) {
-                // Over a video there is no scene to see through: the glass is its tint alone.
+                // Until the thumbnail has come: the tint alone.
                 drawTop(canvas);
                 return;
             }
@@ -449,8 +451,8 @@ public final class TvHomeGlass {
         }
 
         /**
-         * A blurred picture to show through the glass where no scene lies behind it (over a video: its thumbnail),
-         * laid over the whole screen as the scene is. Null: the tint alone.
+         * A blurred picture to show through the glass in place of the scene, laid over the whole screen as the scene
+         * is. Null: the scene, or over a video its blurred thumbnail.
          */
         public void setBehind(@Nullable Bitmap behind) {
             mBehind = behind;

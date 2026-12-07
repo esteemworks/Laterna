@@ -41,6 +41,8 @@ public final class TvHomeVideoTint {
     /** The thumbnail small and blurred, for the frosted pane under the rows (main thread only). */
     @Nullable
     private static Bitmap sFrost;
+    /** Whether the player's glass has been drawn anew since the frost came. */
+    private static boolean sFrostShown;
 
     private TvHomeVideoTint() {
     }
@@ -61,11 +63,22 @@ public final class TvHomeVideoTint {
             sFor = key;
             sTint = null;
             sFrost = null;
+            sFrostShown = false;
             load(root.getContext().getApplicationContext(), key, video.cardImageUrl);
         }
         Integer tint = sTint;
         if (tint != null) {
             apply(root, tint);
+        }
+        if (sFrost != null && !sFrostShown) {
+            sFrostShown = true;
+            View buttons = root.getRootView().findViewById(R.id.tvhome_player_buttons);
+            if (buttons instanceof ViewGroup) {
+                // The groups' glass draws the frost from now on: once anew.
+                for (int i = 0; i < ((ViewGroup) buttons).getChildCount(); i++) {
+                    ((ViewGroup) buttons).getChildAt(i).invalidate();
+                }
+            }
         }
     }
 
