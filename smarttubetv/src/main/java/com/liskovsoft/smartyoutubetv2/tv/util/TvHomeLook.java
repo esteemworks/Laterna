@@ -786,6 +786,8 @@ public final class TvHomeLook {
         buttonsParams.setMarginEnd(-2 * pill);
         transport.addView(buttons, transport.indexOfChild(bar) + 1, buttonsParams);
         compactWhileAway(buttons, primary, secondary);
+        // The groups' glass takes the video's frost in the first frame they show (TvHomeVideoTint.frostShown).
+        preDraw(buttons, () -> TvHomeVideoTint.frostShown(buttons));
         preDraw(row, () -> {
             View play = firstButton(primary);
             if (play != null && play.getTag(R.id.tvhome_play_plate) == null) {
@@ -1266,13 +1268,27 @@ public final class TvHomeLook {
                 dock.setPivotX(dock == primary ^ dock.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL ? 0f : dock.getWidth());
                 dock.setPivotY(0f);
                 dock.animate().cancel();
-                if (TvHomeGlass.motion(c) && dock.isLaidOut()) {
-                    dock.animate().scaleX(scale).scaleY(scale).alpha(alpha).setDuration(TvHomeGlass.ms(c, 200))
+                boolean move = TvHomeGlass.motion(c) && dock.isLaidOut();
+                if (move) {
+                    dock.animate().scaleX(scale).scaleY(scale).setDuration(TvHomeGlass.ms(c, 200))
                             .setInterpolator(TvHomeGlass.EASE_OUT).start();
                 } else {
                     dock.setScaleX(scale);
                     dock.setScaleY(scale);
-                    dock.setAlpha(alpha);
+                }
+                // Fainter are the buttons, not the glass: glass made see-through showed the video clear through it,
+                // not frosted (Leon 07.12.2026).
+                if (dock instanceof ViewGroup) {
+                    for (int i = 0; i < ((ViewGroup) dock).getChildCount(); i++) {
+                        View child = ((ViewGroup) dock).getChildAt(i);
+                        child.animate().cancel();
+                        if (move) {
+                            child.animate().alpha(alpha).setDuration(TvHomeGlass.ms(c, 200))
+                                    .setInterpolator(TvHomeGlass.EASE_OUT).start();
+                        } else {
+                            child.setAlpha(alpha);
+                        }
+                    }
                 }
             }
         };

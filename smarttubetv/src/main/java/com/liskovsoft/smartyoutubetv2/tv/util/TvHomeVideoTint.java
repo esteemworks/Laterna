@@ -70,15 +70,24 @@ public final class TvHomeVideoTint {
         if (tint != null) {
             apply(root, tint);
         }
-        if (sFrost != null && !sFrostShown) {
-            sFrostShown = true;
-            View buttons = root.getRootView().findViewById(R.id.tvhome_player_buttons);
-            if (buttons instanceof ViewGroup) {
-                // The groups' glass draws the frost from now on: once anew.
-                for (int i = 0; i < ((ViewGroup) buttons).getChildCount(); i++) {
-                    ((ViewGroup) buttons).getChildAt(i).invalidate();
-                }
-            }
+    }
+
+    /**
+     * Called while the controls show: once the frost has come, the button groups' glass is drawn anew with it. Only
+     * while they show: a hidden view takes no redraw and kept its frostless picture, so the glass was frosted only
+     * from the second time the controls came up (Leon 07.12.2026).
+     */
+    static void frostShown(View root) {
+        if (sFrost == null || sFrostShown) {
+            return;
+        }
+        View buttons = root.getRootView().findViewById(R.id.tvhome_player_buttons);
+        if (!(buttons instanceof ViewGroup) || !buttons.isShown() || shown(buttons) < 0.5f) {
+            return;
+        }
+        sFrostShown = true;
+        for (int i = 0; i < ((ViewGroup) buttons).getChildCount(); i++) {
+            ((ViewGroup) buttons).getChildAt(i).invalidate();
         }
     }
 
@@ -138,6 +147,15 @@ public final class TvHomeVideoTint {
                     public void onLoadCleared(@Nullable Drawable placeholder) {
                     }
                 });
+    }
+
+    /** How visible a view is on the screen: its alpha times its parents'. */
+    private static float shown(View view) {
+        float alpha = 1f;
+        for (View v = view; v != null; v = v.getParent() instanceof View ? (View) v.getParent() : null) {
+            alpha *= v.getAlpha();
+        }
+        return alpha;
     }
 
     /** A share of the frost's light that stays: Home's glass lies on a night scene, a thumbnail is a day picture. */
