@@ -348,6 +348,7 @@ public class SearchSupportFragment extends Fragment {
         mSearchTextEditor = mSearchBar.findViewById(R.id.lb_search_text_editor);
         mSearchTextEditor.setSelectAllOnFocus(true); // Select all on focus (easy clear previous search)
         mSearchTextEditor.setOnFocusChangeListener((v, focused) -> {
+            if (focused && com.liskovsoft.smartyoutubetv2.tv.util.TvHomeSearch.fellIn(v)) return; // TV Home: a chosen suggestion's search goes on
             Log.d(TAG, "on search field focused");
 
             // User clicked on tag and tries to edit search query

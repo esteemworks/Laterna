@@ -240,7 +240,7 @@ public class SearchTagsFragment extends SearchTagsFragmentBase {
         if (item instanceof Video) {
             mSearchPresenter.onVideoItemClicked((Video) item);
         } else if (item instanceof Tag) {
-            startSearch(((Tag) item).tag, false);
+            com.liskovsoft.smartyoutubetv2.tv.util.TvHomeSearch.chose(); startSearch(((Tag) item).tag, false); // TV Home: the field does not stop a chosen suggestion's search
         }
     }
 

@@ -622,6 +622,47 @@ public final class TvHomeSearch {
         return v < 0f ? 0f : (v > 1f ? 1f : v);
     }
 
+    /** When a suggestion was last chosen, in uptime ms. */
+    private static long sChose;
+    /** How long after a suggestion is chosen the field may not take the focus. */
+    private static final long CHOSE_MS = 1500;
+
+    /** OK on a suggestion: its search starts at once (SmartTube's startSearch), and the field must not stop it. */
+    public static void chose() {
+        sChose = android.os.SystemClock.uptimeMillis();
+    }
+
+    /**
+     * True when the search field got the focus only because the chosen suggestion's row was emptied for the new
+     * search: SmartTube takes focus on a field with text for the wish to edit it and stops the search under way, and
+     * shows the keyboard. Then neither happens, and the focus goes back into the rows as soon as there are any (Leon,
+     * 08.12.2026: a suggestion, from the history too, never searched after a first search).
+     */
+    public static boolean fellIn(View field) {
+        if (!TvHomeLook.isOn(field.getContext()) || android.os.SystemClock.uptimeMillis() - sChose > CHOSE_MS) {
+            return false;
+        }
+        View frame = null;
+        for (View v = field; v != null && frame == null; v = v.getParent() instanceof View ? (View) v.getParent() : null) {
+            frame = v.findViewById(R.id.lb_results_frame);
+        }
+        if (frame != null) {
+            toRows(field, frame, 20);
+        }
+        return true;
+    }
+
+    private static void toRows(View field, View rows, int tries) {
+        field.postDelayed(() -> {
+            if (!field.isFocused() || !field.isAttachedToWindow()) {
+                return;
+            }
+            if (!rows.requestFocus() && tries > 0) {
+                toRows(field, rows, tries - 1);
+            }
+        }, 100);
+    }
+
     private static boolean isInside(View view, View ancestor) {
         for (View v = view; v != null; v = v.getParent() instanceof View ? (View) v.getParent() : null) {
             if (v == ancestor) {
