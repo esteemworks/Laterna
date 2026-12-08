@@ -72,6 +72,20 @@ public final class TvHomeMenu {
             hookOrb(orb, row, (TvHomeGlass.FocusPlate) row.getTag(R.id.tvhome_menu_row), root);
             return;
         }
+        if (row instanceof ViewGroup && ((ViewGroup) row).getChildAt(0) instanceof FrameLayout
+                && row.getTag(R.id.tvhome_menu_row) instanceof TvHomeGlass.FocusPlate
+                && activityOf(orb.getContext()) == activityOf(root.getContext())) {
+            // The window built anew (the look changed): the row may hold the orb of the window before, styled in
+            // the old look. The new title's orb takes its place.
+            FrameLayout slot = (FrameLayout) ((ViewGroup) row).getChildAt(0);
+            if (orb.getParent() instanceof ViewGroup) {
+                ((ViewGroup) orb.getParent()).removeView(orb);
+            }
+            slot.removeAllViews();
+            slot.addView(orb, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+            hookOrb(orb, row, (TvHomeGlass.FocusPlate) row.getTag(R.id.tvhome_menu_row), root);
+            return;
+        }
         adopt();
     }
 
@@ -79,6 +93,10 @@ public final class TvHomeMenu {
         View orb = sAccount.get();
         View root = sRoot.get();
         if (orb == null || !(root instanceof ViewGroup) || root.findViewById(R.id.tvhome_account_row) != null) {
+            return;
+        }
+        if (activityOf(orb.getContext()) != activityOf(root.getContext())) {
+            // The orb of a window before (the look changed and the window was built anew): the new title brings its own.
             return;
         }
         Context c = root.getContext();
@@ -228,6 +246,13 @@ public final class TvHomeMenu {
         View message = root.findViewById(R.id.error_frame);
         View button = message != null && message.isShown() ? message.findViewById(R.id.button) : null;
         return button != null && button.isShown() && button.isFocusable() ? button : null;
+    }
+
+    private static Context activityOf(Context context) {
+        while (context instanceof android.content.ContextWrapper && !(context instanceof android.app.Activity)) {
+            context = ((android.content.ContextWrapper) context).getBaseContext();
+        }
+        return context;
     }
 
     private static boolean isInside(View view, View ancestor) {
@@ -590,7 +615,7 @@ public final class TvHomeMenu {
         if (page != null) {
             // Moved and dimmed as a whole, not drawn again each frame: the shelves' veils off, the layer's paint dims.
             veil(page, 0);
-            page.setLayerType(View.LAYER_TYPE_HARDWARE, dim(Math.round(255 * DIM * from)));
+            page.setLayerType(View.LAYER_TYPE_HARDWARE, dim(c, Math.round(255 * DIM * from)));
         }
         ValueAnimator anim = ValueAnimator.ofFloat(from, to);
         // The launcher's bar: 280 ms on its curve.
@@ -688,7 +713,7 @@ public final class TvHomeMenu {
             dock.setTranslationX(shift);
             int dim = Math.round(255 * DIM * f);
             if (dock.getLayerType() == View.LAYER_TYPE_HARDWARE && root.getTag(R.id.tvhome_menu_anim) != null) {
-                dock.setLayerPaint(dim(dim));
+                dock.setLayerPaint(dim(c, dim));
             } else {
                 veil(dock, dim);
             }
@@ -721,12 +746,13 @@ public final class TvHomeMenu {
     }
 
     /**
-     * The paint the moving page is put on the screen with: black over it as far as it is dimmed, the same as the
-     * shelves' veils over their glass, without drawing the page again.
+     * The paint the moving page is put on the screen with: the veil's colour over it as far as it is dimmed, the same
+     * as the shelves' veils over their glass, without drawing the page again.
      */
-    private static Paint dim(int alpha) {
+    private static Paint dim(Context context, int alpha) {
         Paint paint = new Paint();
-        paint.setColorFilter(new android.graphics.PorterDuffColorFilter(android.graphics.Color.argb(alpha, 0, 0, 0),
+        int veil = TvHomeGlass.veilColor(context);
+        paint.setColorFilter(new android.graphics.PorterDuffColorFilter((veil & 0x00FFFFFF) | (alpha << 24),
                 android.graphics.PorterDuff.Mode.SRC_ATOP));
         return paint;
     }

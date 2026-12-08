@@ -3086,7 +3086,8 @@ public final class TvHomeLook {
             column.addView(code, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
         text.setFocusable(false);
-        io.github.esteemworks.tv.ReadingPane pane = new io.github.esteemworks.tv.ReadingPane(context).scale(TvHomeGlass.px(context, 1));
+        io.github.esteemworks.tv.ReadingPane pane = new io.github.esteemworks.tv.ReadingPane(context).scale(TvHomeGlass.px(context, 1))
+                .ink(TvHomeGlass.of(context).text); // the link plate and the track in the look's text colour
         pane.addView(column, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         // A text to read takes the focus when the sheet opens, so the first Down already reads on. The pane decides
         // after its layout whether it can be reached; this runs after that.
@@ -3796,7 +3797,7 @@ public final class TvHomeLook {
                 TvHomeGlass.SoftShadow.panel(c, radius), startInset, top, end, -dp(c, 40)));
         if (VERSION.SDK_INT >= 23) {
             // Over the glass and its rows, in its shape: how the page steps back behind the open rail (TvHomeMenu).
-            view.setForeground(new android.graphics.drawable.InsetDrawable(new TvHomeGlass.Veil(radius), startInset, top, end, -dp(c, 40)));
+            view.setForeground(new android.graphics.drawable.InsetDrawable(new TvHomeGlass.Veil(radius, TvHomeGlass.veilColor(c)), startInset, top, end, -dp(c, 40)));
             view.getForeground().setAlpha(TvHomeMenu.veilNow());
             view.setTag(R.id.tvhome_shelf_veil, Boolean.TRUE);
         }

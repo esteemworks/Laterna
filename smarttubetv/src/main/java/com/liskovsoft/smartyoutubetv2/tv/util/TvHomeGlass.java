@@ -196,6 +196,14 @@ public final class TvHomeGlass {
         return com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.light(context) ? LIGHT : DARK;
     }
 
+    /**
+     * What the page steps back under while the rail is open: black in the dark look; in the light one a soft white,
+     * as black there turned the glass a muddy grey.
+     */
+    public static int veilColor(@Nullable Context context) {
+        return of(context).light ? 0xFFF4F1F2 : Color.BLACK;
+    }
+
     // ----- motion (Motion.kt) -----
 
     /** Fast at first, then settling. Never easing in, that delays the answer to a key. */
@@ -659,8 +667,12 @@ public final class TvHomeGlass {
         private final RectF mBox = new RectF();
 
         public Veil(float radius) {
+            this(radius, Color.BLACK);
+        }
+
+        public Veil(float radius, int color) {
             mRadius = radius;
-            mPaint.setColor(Color.BLACK);
+            mPaint.setColor(color);
             mPaint.setAlpha(0);
         }
 
