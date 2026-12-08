@@ -2,6 +2,11 @@
 
 Laterna follows SmartTube's version numbers; each entry names the SmartTube version it is built on.
 
+## 32.87.19 (SmartTube 32.87)
+
+- Long texts (a video's description, Privacy and notices) are read to their end: Down and Up scroll by a page, the scroll track shows where you are, and OK opens the topmost link or time code in sight. Text that fits takes no focus
+- Kit piece `ReadingPane` version 1
+
 ## 32.87.18 (SmartTube 32.87)
 
 - Player: the glass is frosted and the video dimmed the first time the controls come up, not only after they were hidden and shown again
