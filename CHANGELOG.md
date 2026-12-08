@@ -2,6 +2,11 @@
 
 Laterna follows SmartTube's version numbers; each entry names the SmartTube version it is built on.
 
+## 32.87.23 (SmartTube 32.87)
+
+- Player: the likes, the dislikes and the channel's subscribers are back, on a quiet line of their own under channel, chapter, views and date, the likes and dislikes behind the thin thumbs of the buttons
+- Comments: the thumb, the reply arrow and the heart stand level with their numbers instead of hanging below them
+
 ## 32.87.22 (SmartTube 32.87)
 
 - Light mode: light glass and dark text as in Andito, with a day picture behind it. Under Settings, Laterna, "Light and dark" chooses Like Andito (the default while Andito is installed), With the sun, Light or Dark. The change shows at once, the old look fading into the new one

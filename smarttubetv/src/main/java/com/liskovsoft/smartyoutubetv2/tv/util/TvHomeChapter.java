@@ -64,7 +64,7 @@ public final class TvHomeChapter {
         }
         TextView line = (TextView) found;
         String chapter = chapter(player.getSuggestionsByIndex(0), player.getPositionMs());
-        CharSequence want = TvHomeLook.playerFacts(root.getContext(), video.getSecondTitleFull(), video.isLive, chapter);
+        CharSequence want = TvHomeLook.playerFacts(root.getContext(), video, chapter);
         if (!TextUtils.equals(want.toString(), line.getText().toString())) {
             line.setText(want);
         }

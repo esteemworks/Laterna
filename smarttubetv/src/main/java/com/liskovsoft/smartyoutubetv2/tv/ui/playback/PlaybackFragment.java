@@ -863,7 +863,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
 
     private CharSequence createSubtitle(Video video) {
         CharSequence result = video.getSecondTitleFull();
-        if (getContext() != null && com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook.isOn(getContext())) return com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook.playerFacts(getContext(), result, video.isLive); // TV Home: channel, views and date with commas, no likes, no bullets
+        if (getContext() != null && com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook.isOn(getContext())) return com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook.playerFacts(getContext(), video, null); // TV Home: channel, views, date, likes, dislikes and subscribers with commas, no bullets
 
         if (getContext() != null && video.isLive) {
             result = TextUtils.concat( result, " ", Video.TERTIARY_TEXT_DELIM, " ", Utils.color(getContext().getString(R.string.badge_live), com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook.markedText(getContext())));

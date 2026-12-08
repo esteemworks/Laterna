@@ -11,7 +11,6 @@ import android.text.Spanned;
 import android.text.TextPaint;
 import android.text.TextUtils;
 import android.text.style.ForegroundColorSpan;
-import android.text.style.ImageSpan;
 import android.text.style.MetricAffectingSpan;
 import android.util.TypedValue;
 import android.view.View;
@@ -272,7 +271,45 @@ public final class TvHomeComments {
         icon.setBounds(0, 0, size, size);
         int start = out.length();
         out.append(" ");
-        out.setSpan(new ImageSpan(icon, ImageSpan.ALIGN_BOTTOM), start, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        // Centred on the digits of the foot beside it: at the bottom of the line (ALIGN_BOTTOM) the symbol hung
+        // below the count, as the line is as high as the words' larger type.
+        out.setSpan(new Mark(icon, Mark.lift(TvHomeGlass.text(context, 700, 24), TvHomeGlass.px(context, 24))),
+                start, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+    }
+
+    /** A symbol in the text whose middle stands [lift] above the baseline, as high as the middle of the digits. */
+    static final class Mark extends android.text.style.ReplacementSpan {
+        /** How far above the baseline the middle of a digit stands in [face] at [size]. */
+        static float lift(Typeface face, float size) {
+            Paint digits = new Paint(Paint.ANTI_ALIAS_FLAG);
+            digits.setTypeface(face);
+            digits.setTextSize(size);
+            android.graphics.Rect box = new android.graphics.Rect();
+            digits.getTextBounds("0", 0, 1, box);
+            return -box.exactCenterY();
+        }
+
+        private final Drawable mIcon;
+        private final float mLift;
+
+        Mark(Drawable icon, float lift) {
+            mIcon = icon;
+            mLift = lift;
+        }
+
+        @Override
+        public int getSize(@NonNull Paint paint, CharSequence text, int start, int end, @Nullable Paint.FontMetricsInt fm) {
+            return mIcon.getBounds().width();
+        }
+
+        @Override
+        public void draw(@NonNull android.graphics.Canvas canvas, CharSequence text, int start, int end, float x, int top,
+                         int y, int bottom, @NonNull Paint paint) {
+            canvas.save();
+            canvas.translate(x, y - mLift - mIcon.getBounds().height() / 2f);
+            mIcon.draw(canvas);
+            canvas.restore();
+        }
     }
 
     /** A cut of the family's face, its size and color for a part of the text (TypefaceSpan takes a face only on 28). */

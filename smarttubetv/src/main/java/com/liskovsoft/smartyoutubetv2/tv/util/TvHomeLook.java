@@ -1095,6 +1095,51 @@ public final class TvHomeLook {
         return playerFacts(c, line, live, null);
     }
 
+    /**
+     * The player's line for [video]: channel, chapter, views and date as above; under it, in the softer colour, the
+     * likes and dislikes behind the thin thumbs of the buttons and the channel's subscribers, as far as they are
+     * known. In one line with commas between everything it read as one long list, and the counts broke at random.
+     */
+    public static CharSequence playerFacts(Context c, com.liskovsoft.smartyoutubetv2.common.app.models.data.Video video,
+                                           @Nullable String chapter) {
+        SpannableStringBuilder out = (SpannableStringBuilder) playerFacts(c, video.getSecondTitleFull(), video.isLive, chapter);
+        int soft = ContextCompat.getColor(c, R.color.tvhome_text_soft);
+        int size = TvHomeGlass.pxi(c, 28);
+        String[][] counts = {{video.likeCount, "up"}, {video.dislikeCount, "down"}, {video.subscriberCount, null}};
+        boolean first = true;
+        for (String[] count : counts) {
+            String value = count[0] != null ? count[0].trim() : "";
+            if (value.isEmpty()) {
+                continue;
+            }
+            if (out.length() > 0) {
+                // The counts on a line of their own, gaps between them, no commas.
+                out.append(first ? String.valueOf((char) 10) : "      ");
+            }
+            first = false;
+            int from = out.length();
+            if (count[1] != null) {
+                android.graphics.drawable.Drawable thumb = ContextCompat.getDrawable(c, "up".equals(count[1])
+                        ? R.drawable.lb_ic_thumb_up_outline : R.drawable.lb_ic_thumb_down_outline);
+                int at = out.length();
+                out.append((char) 0xFFFC);
+                if (thumb != null) {
+                    thumb = thumb.mutate();
+                    thumb.setTint(soft);
+                    thumb.setBounds(0, 0, size, size);
+                    // Centred on the digits, as the symbols under a comment; on the baseline the thumb stood above
+                    // them like an exponent.
+                    out.setSpan(new TvHomeComments.Mark(thumb, TvHomeComments.Mark.lift(TvHomeGlass.text(c, 600, 26),
+                            TvHomeGlass.px(c, 26))), at, at + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                }
+                out.append(' ');
+            }
+            out.append(value.replace(' ', (char) 0x00A0));
+            out.setSpan(new ForegroundColorSpan(soft), from, out.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        return out;
+    }
+
     /** As above, with the chapter that plays right after the channel, in full white (TvHomeChapter keeps it up). */
     public static CharSequence playerFacts(Context c, @Nullable CharSequence line, boolean live, @Nullable String chapter) {
         SpannableStringBuilder out = new SpannableStringBuilder();
