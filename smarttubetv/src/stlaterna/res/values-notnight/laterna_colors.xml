@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Laterna in the light mode: the window behind a screen is light, so a screen that opens never flashes dark. -->
+    <color name="shelf_background_dark">#FFEEEAEE</color>
+    <!-- SmartTube's symbol on a disc without a picture (the account): dark on the light glass. -->
+    <color name="orb_icon_color">#FF282828</color>
+</resources>

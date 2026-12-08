@@ -61,6 +61,8 @@ final class TvHomeDepth {
     /** All that a background in depth draws each frame, built with it. */
     static final class Depth {
         boolean magica, oled;
+        /** The matinee of the magic lantern in the light mode: its beams faint in the lit hall. */
+        boolean day;
         Bitmap back, front;
         RectF frontAt;
         /** x, y, radius, alpha, breath (0 to 2). */
@@ -158,7 +160,8 @@ final class TvHomeDepth {
         b.cloudAt = new RectF[0];
         b.lanterns = new TvHomeScene.Lantern[0];
         if (magica) {
-            buildHall(b, d, accent, night, oled, layers);
+            d.day = day;
+            buildHall(b, d, accent, night, day, oled, layers);
         } else {
             buildLake(b, d, accent, night, day, oled, layers);
         }
@@ -363,7 +366,7 @@ final class TvHomeDepth {
     }
 
     /** The magic lantern: the hall in layers, from the lit sheet far off to the gallery rail close by. */
-    private static void buildHall(TvHomeScene.Built b, Depth d, String accent, boolean night, boolean oled,
+    private static void buildHall(TvHomeScene.Built b, Depth d, String accent, boolean night, boolean day, boolean oled,
                                   TvHomeScene.Layers layers) {
         Pal P = palette(accent, night, false, oled);
         TvHomeScene.Look L = P.L;
@@ -378,8 +381,23 @@ final class TvHomeDepth {
         int[] mBrass = mix(mix(N.w1, new int[] {214, 170, 96}, 0.4), N.deep, 0.5);
         int[] mTin = mix(mix(N.deep, N.base, 0.5), BLACK, 0.55);
         int[] mWood = mix(mix(N.w3, new int[] {90, 52, 30}, 0.5), BLACK, 0.55);
-        // in the dark hall the far rows are lit only by what the sheet throws back: dimmer than the hazy hills outside
-        if (!oled) {
+        if (day) {
+            // the matinee, as in the other magic lantern (TvHomeMagica.build): the house lights up
+            mLamp = mix(WHITE, new int[] {255, 232, 196}, 0.55);
+            mWallTop = mix(new int[] {240, 232, 226}, N.g2, 0.92);
+            mWall = mix(WHITE, mWallTop, 0.4);
+            mCurtain = TvHomeScene.deepen(N.g2, 0.3);
+            mCloth = mix(WHITE, mWall, 0.75);
+            mBrass = mix(new int[] {214, 170, 96}, WHITE, 0.85);
+            mTin = mix(new int[] {118, 116, 124}, N.g2, 0.85);
+            mWood = mix(new int[] {170, 120, 84}, WHITE, 0.85);
+            P.far = mix(mix(mCurtain, mWall, 0.3), mWall, 0.5);
+            // the near rows in the lit hall: a dusty rose of the upholstery, not the dark of the evening
+            P.near = mix(mix(mCurtain, new int[] {90, 70, 76}, 0.6), WHITE, 0.75);
+            P.mist = mix(WHITE, mWall, 0.6);
+            P.mistA = 0.18;
+        } else if (!oled) {
+            // in the dark hall the far rows are lit only by what the sheet throws back: dimmer than the hazy hills outside
             P.far = mix(mix(mWall, BLACK, 0.35), mLamp, 0.86);
             P.mist = mix(mLamp, WHITE, 0.6);
             P.mistA = 0.1;
@@ -387,14 +405,14 @@ final class TvHomeDepth {
         int[] lamp = oled ? mix(L.lite, L.edge, 0.5) : mLamp;
         d.sun = lamp;
         d.pal = TvHomeMagica.palette(N, mLamp);
-        b.baseColor = oled ? 0xFF000000 : argb(mix(mWallTop, BLACK, 0.35));
+        b.baseColor = oled ? 0xFF000000 : argb(day ? mWallTop : mix(mWallTop, BLACK, 0.35));
 
         float lx = 1040, ly = 600;
         d.lens = new float[][] {{lx - 8, ly - 86}, {lx + 8, ly - 86}};
         for (int i = 0; i < 2; i++) {
             beam(b, d, i, lamp);
             Paint glow = new Paint(Paint.ANTI_ALIAS_FLAG);
-            glow.setShader(new RadialGradient(d.lens[i][0], d.lens[i][1], 40, new int[] {argb(lamp, 0.95), argb(lamp, 0.4), argb(lamp, 0)},
+            glow.setShader(new RadialGradient(d.lens[i][0], d.lens[i][1], 40, new int[] {argb(lamp, day ? 0.6 : 0.95), argb(lamp, day ? 0.2 : 0.4), argb(lamp, 0)},
                     new float[] {0f, 0.3f, 1f}, Shader.TileMode.CLAMP));
             glow.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SCREEN));
             d.lensGlow[i] = glow;
@@ -425,11 +443,12 @@ final class TvHomeDepth {
 
         // the end wall in the dark, the sheet lit by the picture on it: the one light of the hall
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        int[] wall = oled ? k(4) : mix(mWallTop, BLACK, 0.35), wall2 = oled ? k(8) : mix(mWall, BLACK, 0.45);
+        int[] wall = oled ? k(4) : day ? mWallTop : mix(mWallTop, BLACK, 0.35);
+        int[] wall2 = oled ? k(8) : day ? mix(mWall, BLACK, 0.9) : mix(mWall, BLACK, 0.45);
         paint.setShader(new LinearGradient(0, 0, 0, 700, argb(wall), argb(wall2), Shader.TileMode.CLAMP));
         c.drawRect(L0, T0, R0, B0, paint);
-        paint.setShader(new RadialGradient(DISC_X, DISC_Y, 0.45f * 1920, new int[] {argb(lamp, oled ? 0.3 : 0.75),
-                argb(lamp, oled ? 0.16 : 0.42), argb(lamp, oled ? 0.04 : 0.1), argb(lamp, 0)}, new float[] {0f, 0.08f, 0.4f, 1f},
+        paint.setShader(new RadialGradient(DISC_X, DISC_Y, 0.45f * 1920, new int[] {argb(lamp, oled ? 0.3 : day ? 0.3 : 0.75),
+                argb(lamp, oled ? 0.16 : day ? 0.12 : 0.42), argb(lamp, oled ? 0.04 : day ? 0.02 : 0.1), argb(lamp, 0)}, new float[] {0f, 0.08f, 0.4f, 1f},
                 Shader.TileMode.CLAMP));
         c.drawRect(L0, T0, R0, B0, paint);
         paint.setShader(null);
@@ -437,21 +456,21 @@ final class TvHomeDepth {
         // the far layer, soft: the stage with the sheet between drapes, the pelmet, the pilasters of the side walls
         Path cloth = new Path();
         rect(cloth, 770, 40, 1310, 370);
-        soft(c, b, cloth, argb(oled ? k(20) : mix(mCloth, BLACK, 0.25)), 6);
-        int[] curtain = oled ? k(10) : mix(mCurtain, BLACK, 0.5);
+        soft(c, b, cloth, argb(oled ? k(20) : day ? mCloth : mix(mCloth, BLACK, 0.25)), 6);
+        int[] curtain = oled ? k(10) : day ? mix(mCurtain, WHITE, 0.85) : mix(mCurtain, BLACK, 0.5);
         layer(c, b, drape(560, 820, 790), curtain, P.edge, P.edgeA[0], 6);
         layer(c, b, drape(1520, 1260, 1290), curtain, P.edge, P.edgeA[0], 6);
         Path pelmet = new Path();
         rect(pelmet, 520, 0, 1560, 52);
-        soft(c, b, pelmet, argb(oled ? k(7) : mix(mCurtain, BLACK, 0.3)), 6);
+        soft(c, b, pelmet, argb(oled ? k(7) : day ? mix(mCurtain, BLACK, 0.85) : mix(mCurtain, BLACK, 0.3)), 6);
         Path stage = new Path();
         rect(stage, 540, 392, 1540, 414);
-        soft(c, b, stage, argb(oled ? k(9) : mix(mWood, BLACK, 0.1)), 6);
+        soft(c, b, stage, argb(oled ? k(9) : day ? mix(mWood, BLACK, 0.8) : mix(mWood, BLACK, 0.1)), 6);
         Path pilasters = new Path();
         for (float x : new float[] {380, 1660, 160, 1880}) {
             rect(pilasters, x - 24, 0, x + 24, 600);
         }
-        soft(c, b, pilasters, argb(oled ? k(7) : mix(mWall, BLACK, 0.5)), 6);
+        soft(c, b, pilasters, argb(oled ? k(7) : day ? mix(mWall, WHITE, 0.8) : mix(mWall, BLACK, 0.5)), 6);
         mist(c, 400, P.mist, P.mistA * 0.8, 200);
 
         // the audience, row by row from far to near: smaller, paler and softer far off, dark and sharp close by. The
@@ -471,7 +490,7 @@ final class TvHomeDepth {
             }
         }
         // the gallery rail at the bottom, nearest of all
-        paint.setColor(argb(oled ? k(2) : mix(P.near, BLACK, 0.4)));
+        paint.setColor(argb(oled ? k(2) : day ? mix(mWood, BLACK, 0.7) : mix(P.near, BLACK, 0.4)));
         f.drawRect(L0, 952, R0, B0, paint);
         paint.setColor(argb(oled ? L.edge : mBrass, oled ? 0.35 : 0.5));
         f.drawRect(L0, 952, R0, 954, paint);
@@ -699,7 +718,8 @@ final class TvHomeDepth {
             canvas.drawBitmap(d.back, null, mDst, mBitmap);
             if (d.magica) {
                 float upper = TvHomeMagica.Drawer.upperAt(t), flick = TvHomeMagica.Drawer.flick(t);
-                float[] powers = {upper * flick, (1 - upper) * flick};
+                float power = d.day ? 0.45f : 1f;
+                float[] powers = {upper * flick * power, (1 - upper) * flick * power};
                 for (int i = 0; i < 2; i++) {
                     if (powers[i] > 0.01f) {
                         mScreen.setAlpha(Math.round(255 * Math.min(1, powers[i])));

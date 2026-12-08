@@ -60,7 +60,7 @@ public final class TvHomeMenuHead {
             }
         });
         picture.setClipToOutline(true);
-        picture.setBackgroundColor(0x14FFFFFF);
+        picture.setBackgroundColor(TvHomeGlass.of(c).layer);
         head.addView(picture, new LinearLayout.LayoutParams(TvHomeGlass.pxi(c, 240), TvHomeGlass.pxi(c, 135)));
         String url = video.getCardImageUrl();
         if (!TextUtils.isEmpty(url)) {

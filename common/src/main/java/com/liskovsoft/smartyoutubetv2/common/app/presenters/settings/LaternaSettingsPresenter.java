@@ -58,6 +58,7 @@ public class LaternaSettingsPresenter extends BasePresenter<Void> {
     public void show() {
         AppDialogPresenter settings = AppDialogPresenter.instance(getContext());
         settings.appendCategory(OptionCategory.header(getContext().getString(R.string.laterna_group_look)));
+        appendMode(settings);
         appendBackground(settings);
         appendAccent(settings);
         appendGlass(settings);
@@ -300,13 +301,101 @@ public class LaternaSettingsPresenter extends BasePresenter<Void> {
         }
     }
 
+    /** The modes in the page's order, with their names. Like Andito only while Andito answers. */
+    private static final String[] MODES = {LaternaData.MODE_ANDITO, LaternaData.MODE_SUN, LaternaData.MODE_LIGHT,
+            LaternaData.MODE_DARK};
+    private static final int[] MODE_NAMES = {R.string.laterna_mode_andito, R.string.laterna_mode_sun,
+            R.string.laterna_mode_light, R.string.laterna_mode_dark};
+
+    private String modeName(String mode) {
+        for (int i = 0; i < MODES.length; i++) {
+            if (MODES[i].equals(mode)) {
+                return getContext().getString(MODE_NAMES[i]);
+            }
+        }
+        return getContext().getString(R.string.laterna_mode_sun);
+    }
+
+    /** Light and dark as a row with the mode in effect, leading to its page (design L5). */
+    private void appendMode(AppDialogPresenter settings) {
+        settings.appendSingleButton(UiOptionItem.from(getContext().getString(R.string.laterna_mode), option -> showMode(),
+                false, new RowLook(0, null) {
+                    @Override
+                    public CharSequence value() {
+                        return modeName(LaternaData.mode());
+                    }
+                }));
+    }
+
+    /**
+     * The page of light and dark: like Andito (while Andito answers), with the sun, light, dark, each with what it means
+     * right now, and why the player and an OLED background stay dark. The check moves at once; the screens behind take
+     * the new mode when they come back to the front.
+     */
+    private void showMode() {
+        AppDialogPresenter page = AppDialogPresenter.instance(getContext());
+        for (int i = 0; i < MODES.length; i++) {
+            String mode = MODES[i];
+            if (LaternaData.MODE_ANDITO.equals(mode) && !LaternaData.launcherAnswers()) {
+                continue;
+            }
+            page.appendSingleButton(UiOptionItem.from(getContext().getString(MODE_NAMES[i]), option -> {
+                if (!mode.equals(LaternaData.mode())) {
+                    mData.setMode(mode);
+                }
+            }, false, new RowLook(0, null) {
+                @Override
+                public CharSequence words() {
+                    return modeWords(mode);
+                }
+
+                @Override
+                public Boolean chosen() {
+                    return mode.equals(LaternaData.mode());
+                }
+            }));
+        }
+        page.appendCategory(OptionCategory.header(getContext().getString(R.string.laterna_mode_stays_dark)));
+        page.showDialog(getContext().getString(R.string.laterna_mode));
+    }
+
+    /** What a mode means right now: Andito's state, or today's times of the sun. */
+    private CharSequence modeWords(String mode) {
+        if (LaternaData.MODE_ANDITO.equals(mode)) {
+            String andito = LaternaData.launcherMode();
+            if ("light".equals(andito)) {
+                return getContext().getString(R.string.laterna_mode_andito_light);
+            }
+            if ("dark".equals(andito)) {
+                return getContext().getString(R.string.laterna_mode_andito_dark);
+            }
+            return getContext().getString(LaternaData.daylight() ? R.string.laterna_mode_andito_light_sun
+                    : R.string.laterna_mode_andito_dark_sun);
+        }
+        if (LaternaData.MODE_SUN.equals(mode)) {
+            int[] turns = LaternaData.sunTurns(java.util.Calendar.getInstance());
+            return getContext().getString(R.string.laterna_mode_sun_words, clock(turns[0]), clock(turns[1]));
+        }
+        return null;
+    }
+
+    /** Minutes after midnight as the TV writes a time. */
+    private String clock(int minutes) {
+        java.util.Calendar at = java.util.Calendar.getInstance();
+        at.set(java.util.Calendar.HOUR_OF_DAY, minutes / 60);
+        at.set(java.util.Calendar.MINUTE, minutes % 60);
+        // As the clock in the bar writes the time (SmartTube's 24 hour setting).
+        return com.liskovsoft.sharedutils.helpers.DateHelper.toShortTime(at.getTimeInMillis());
+    }
+
     /** The background: the lanterns or the magic lantern, each also in depth, and each of those as its OLED cut. */
     private void appendBackground(AppDialogPresenter settings) {
         List<OptionItem> options = new ArrayList<>();
         int[] names = {R.string.laterna_background_lanterns, R.string.laterna_background_lanterns_oled,
                 R.string.laterna_background_magica, R.string.laterna_background_magica_oled,
                 R.string.laterna_background_depth_lanterns, R.string.laterna_background_depth_lanterns_oled,
-                R.string.laterna_background_depth_magica, R.string.laterna_background_depth_magica_oled};
+                R.string.laterna_background_depth_magica, R.string.laterna_background_depth_magica_oled,
+                R.string.laterna_background_plain, R.string.laterna_background_plain_oled};
         for (int i = 0; i < LaternaData.BACKGROUND_IDS.length; i++) {
             String id = LaternaData.BACKGROUND_IDS[i];
             options.add(UiOptionItem.from(getContext().getString(names[i]), option -> {

@@ -40,7 +40,9 @@ import java.util.Random;
  * fine edges in the accent, only its heart in colour. Both motifs also come in depth (TvHomeDepth), after the player's
  * sample picture: a lake town and the hall built as layers from far to near, the far ones soft, mist between them.
  * In the light mode (TvHomeGlass.light()) the lanterns, in both forms, show the same place by day: a pale sky, walls
- * and air warmed by the sun, the lanterns unlit paper, no lit windows. The magic lantern and the OLED cuts keep theirs.
+ * and air warmed by the sun, the lanterns unlit paper, no lit windows. The magic lantern, in both forms, plays a
+ * matinee with the house lights up (TvHomeMagica.hallDay); the plain background turns almost white. The OLED cuts
+ * keep theirs.
  * <p>
  * The still parts are drawn once into two pictures (the sky, then hills, town and terrace with their shadows and the
  * grain of the paper); what moves is drawn each frame over them: the stars twinkle, the clouds drift, three swifts
@@ -295,6 +297,12 @@ public final class TvHomeScene extends Drawable {
         return b != null ? b.key : "";
     }
 
+    /** Whether the pictures that stand are those of the look now (not those of a moment ago). */
+    static boolean current(Context context) {
+        Built b = sBuilt;
+        return b != null && b.key.equals(key(context));
+    }
+
     /** Whether pictures stand at all; they may be those of a moment ago while the new ones are built. */
     public static boolean built() {
         return sBuilt != null;
@@ -310,12 +318,18 @@ public final class TvHomeScene extends Drawable {
     }
 
     /**
-     * Whether the scene shows its day picture: in the light mode, and only the lanterns and the lanterns in depth have
-     * one. The magic lantern keeps its evening or night (a show needs the dark hall), the OLED cuts stay dark.
+     * Whether the scene shows its day picture: in the light mode every background has one (the lanterns by day, the
+     * magic lantern as a matinee with the house lights up, plain almost white); the OLED cuts stay dark.
      */
     private static boolean day(String background) {
         return TvHomeGlass.light() && (LaternaData.BACKGROUND_LANTERNS.equals(background)
-                || LaternaData.BACKGROUND_DEPTH_LANTERNS.equals(background));
+                || LaternaData.BACKGROUND_DEPTH_LANTERNS.equals(background) || LaternaData.BACKGROUND_PLAIN.equals(background)
+                || LaternaData.BACKGROUND_MAGICA.equals(background) || LaternaData.BACKGROUND_DEPTH_MAGICA.equals(background));
+    }
+
+    /** The colour the window shows before the scene stands: the light grey of the day picture, or the night. */
+    static int standInColor() {
+        return day(LaternaData.background()) ? 0xFFEEEAEE : NIGHT;
     }
 
     /** The scene still, at the given width, for the blurred copy behind the glass. Blocks as prepare() does. */
@@ -493,7 +507,9 @@ public final class TvHomeScene extends Drawable {
         }
         canvas.translate(b.ox, b.oy);
         canvas.scale(b.s, b.s);
-        if (b.show != null) {
+        if (b.plain) {
+            // Nothing moves on the plain background.
+        } else if (b.show != null) {
             mMagica.drawQuick(canvas, b, t);
         } else {
             if (b.depth != null) {
@@ -538,6 +554,9 @@ public final class TvHomeScene extends Drawable {
             canvas.translate(b.ox, b.oy);
             canvas.scale(b.s, b.s);
             mDepth.drawSlow(canvas, b, t);
+        } else if (b.plain) {
+            mDst.set(0, 0, b.width, b.height);
+            canvas.drawBitmap(b.base, null, mDst, mBitmapPaint);
         } else {
             mDst.set(0, 0, b.width, b.height);
             canvas.drawBitmap(b.base, null, mDst, mBitmapPaint);
@@ -584,7 +603,9 @@ public final class TvHomeScene extends Drawable {
     }
 
     private boolean running() {
-        return mAnimated && LaternaData.motion() && sHeldAt == 0 && isVisible() && getCallback() != null;
+        Built b = sBuilt;
+        return mAnimated && LaternaData.motion() && sHeldAt == 0 && isVisible() && getCallback() != null
+                && (b == null || !b.plain);
     }
 
     /** The scene's own time in seconds: it does not run on while the scene holds still. */
@@ -823,6 +844,8 @@ public final class TvHomeScene extends Drawable {
         int width, height, baseColor, swiftInk;
         float s, ox, oy, starAlpha = 1;
         boolean night, swifts;
+        /** The plain background (TvHomePlain): one still picture, nothing drawn over it, nothing that moves. */
+        boolean plain;
         /** The magic lantern show, when that is the background; then the fields below for the lanterns stay empty. */
         TvHomeMagica.Show show;
         /** One of the backgrounds in depth (TvHomeDepth); its near lanterns, if any, are in the field below. */
@@ -1130,12 +1153,16 @@ public final class TvHomeScene extends Drawable {
         b.oy = (height - DESIGN_H * b.s) / 2;
         boolean oled = LaternaData.BACKGROUND_LANTERNS_OLED.equals(background) || LaternaData.BACKGROUND_MAGICA_OLED.equals(background)
                 || LaternaData.BACKGROUND_DEPTH_LANTERNS_OLED.equals(background) || LaternaData.BACKGROUND_DEPTH_MAGICA_OLED.equals(background);
+        if (LaternaData.BACKGROUND_PLAIN.equals(background) || LaternaData.BACKGROUND_PLAIN_OLED.equals(background)) {
+            TvHomePlain.build(b, accent, day, LaternaData.BACKGROUND_PLAIN_OLED.equals(background), layers);
+            return b;
+        }
         if (background.startsWith("depth_")) {
             TvHomeDepth.build(b, accent, night, day && !oled, oled, background.startsWith("depth_magica"), layers);
             return b;
         }
         if (LaternaData.BACKGROUND_MAGICA.equals(background) || LaternaData.BACKGROUND_MAGICA_OLED.equals(background)) {
-            TvHomeMagica.build(b, accent, night, oled, layers);
+            TvHomeMagica.build(b, accent, night, day && !oled, oled, layers);
             return b;
         }
         Look L = oled ? Look.oled(accent, night) : day ? Look.day(accent) : new Look(accent, night);

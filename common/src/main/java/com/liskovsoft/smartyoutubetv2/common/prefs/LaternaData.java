@@ -35,9 +35,30 @@ public final class LaternaData {
     public static final String BACKGROUND_DEPTH_LANTERNS_OLED = "depth_lanterns_oled";
     public static final String BACKGROUND_DEPTH_MAGICA = "depth_magica";
     public static final String BACKGROUND_DEPTH_MAGICA_OLED = "depth_magica_oled";
+    /**
+     * Plain (TvHomePlain): no motif, as Andito's. A stack of large sheets of nearly the same grey with a breath of the
+     * accent, almost black in the dark and almost white in the light mode; its OLED cut is the stack in black with the
+     * edges as fine lines in the accent.
+     */
+    public static final String BACKGROUND_PLAIN = "plain";
+    public static final String BACKGROUND_PLAIN_OLED = "plain_oled";
     public static final String[] BACKGROUND_IDS = {BACKGROUND_LANTERNS, BACKGROUND_LANTERNS_OLED, BACKGROUND_MAGICA,
             BACKGROUND_MAGICA_OLED, BACKGROUND_DEPTH_LANTERNS, BACKGROUND_DEPTH_LANTERNS_OLED, BACKGROUND_DEPTH_MAGICA,
-            BACKGROUND_DEPTH_MAGICA_OLED};
+            BACKGROUND_DEPTH_MAGICA_OLED, BACKGROUND_PLAIN, BACKGROUND_PLAIN_OLED};
+
+    /** True for the OLED cuts: they stay dark in the light mode (decided 06.12.2026, option A). */
+    public static boolean isOled(String background) {
+        return background.endsWith("_oled");
+    }
+
+    /**
+     * Light and dark (design L5): like Andito (Laterna asks Andito which mode it is in), with the sun (light from sunrise
+     * to sunset), always light or always dark. Like Andito is the default while Andito answers, else with the sun.
+     */
+    public static final String MODE_ANDITO = "andito";
+    public static final String MODE_SUN = "sun";
+    public static final String MODE_LIGHT = "light";
+    public static final String MODE_DARK = "dark";
 
     /** The accent that follows the launcher. */
     public static final String ACCENT_LAUNCHER = "launcher";
@@ -90,6 +111,12 @@ public final class LaternaData {
     private static int sBar = -1; // set from the preferences when the data is made
     private static String sGlass = GLASS_FROSTED;
     private static String sBackground = BACKGROUND_LANTERNS;
+    /** The mode chosen, or null while none was: then like Andito where Andito answers, else with the sun. */
+    @Nullable
+    private static String sMode;
+    /** Andito's mode as it last answered (light, dark, or anything else for with the sun); null when it never did. */
+    @Nullable
+    private static String sLauncherMode;
     private static int sNotchLeft = 1; // NOTCH_CHANNEL, set from the preferences when the data is made
     private static int sNotchRight = 3; // NOTCH_TIME_LEFT
     private static boolean sNotchLine = true;
@@ -109,6 +136,7 @@ public final class LaternaData {
         sBar = mPrefs.getInt("bar", BAR_DEFAULT);
         sGlass = mPrefs.getString("glass", GLASS_FROSTED);
         sBackground = mPrefs.getString("background", BACKGROUND_LANTERNS);
+        sMode = mPrefs.getString("mode", null);
         sNotchLeft = mPrefs.getInt("notchLeft", NOTCH_CHANNEL);
         sNotchRight = mPrefs.getInt("notchRight", NOTCH_TIME_LEFT);
         sNotchLine = mPrefs.getBoolean("notchLine", true);
@@ -228,6 +256,111 @@ public final class LaternaData {
         mPrefs.edit().putString("background", background).apply();
     }
 
+    /** The light and dark mode in effect: one of the MODE_ values. Like Andito only while Andito answers. */
+    public static String mode() {
+        String mode = sMode;
+        if (MODE_ANDITO.equals(mode) || mode == null) {
+            return sLauncherMode != null ? MODE_ANDITO : MODE_SUN;
+        }
+        return MODE_SUN.equals(mode) || MODE_LIGHT.equals(mode) || MODE_DARK.equals(mode) ? mode : MODE_SUN;
+    }
+
+    public void setMode(String mode) {
+        sMode = mode;
+        mPrefs.edit().putString("mode", mode).apply();
+    }
+
+    /** Andito's mode as it last answered: light, dark, or anything else for with the sun; null when it never did. */
+    @Nullable
+    public static String launcherMode() {
+        return sLauncherMode;
+    }
+
+    /** Whether Andito answered, so that "Like Andito" can be offered. */
+    public static boolean launcherAnswers() {
+        return sLauncherMode != null;
+    }
+
+    /**
+     * Whether Laterna is light right now: by the mode, Andito's or the sun's. Never with an OLED background, whose point
+     * is black (decided 06.12.2026, option A). The player over a video stays dark whatever this says (TvHomeGlass).
+     */
+    public static boolean light() {
+        if (isOled(background())) {
+            return false;
+        }
+        String mode = mode();
+        if (MODE_ANDITO.equals(mode)) {
+            mode = "light".equals(sLauncherMode) ? MODE_LIGHT : "dark".equals(sLauncherMode) ? MODE_DARK : MODE_SUN;
+        }
+        if (MODE_LIGHT.equals(mode)) {
+            return true;
+        }
+        if (MODE_DARK.equals(mode)) {
+            return false;
+        }
+        return daylight();
+    }
+
+    /**
+     * The base context of a screen in the light or the dark: Android's night mode set from Laterna's, so the screen's
+     * resources (the tvhome colors under values-notnight) and everything that asks the screen's configuration
+     * (TvHomeGlass.of) take the light or the dark look. A screen over a video stays dark: the player, and a dialog that
+     * opens over it. For MotherActivity.attachBaseContext; outside Laterna the context is returned as it is.
+     */
+    @Nullable
+    public static Context look(android.app.Activity activity, @Nullable Context base) {
+        if (base == null || !isOn(base)) {
+            return base;
+        }
+        instance(base);
+        boolean overVideo = activity.getClass().getSimpleName().contains("Playback")
+                || (activity.getClass().getSimpleName().contains("Dialog")
+                && com.liskovsoft.smartyoutubetv2.common.app.views.ViewManager.instance(base).getTopView()
+                == com.liskovsoft.smartyoutubetv2.common.app.views.PlaybackView.class);
+        boolean light = light() && !overVideo;
+        android.content.res.Configuration config = new android.content.res.Configuration(base.getResources().getConfiguration());
+        config.uiMode = (config.uiMode & ~android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                | (light ? android.content.res.Configuration.UI_MODE_NIGHT_NO : android.content.res.Configuration.UI_MODE_NIGHT_YES);
+        return base.createConfigurationContext(config);
+    }
+
+    /** True for a context of a screen in the light look (look()), false for one in the dark or outside Laterna. */
+    public static boolean light(@Nullable Context context) {
+        return context != null && isOn(context) && light() && (context.getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_NO;
+    }
+
+    /** True between sunrise and sunset, as Andito counts them (Look.kt, Sun: the middle of Germany). */
+    public static boolean daylight() {
+        int[] turns = sunTurns(java.util.Calendar.getInstance());
+        java.util.Calendar now = java.util.Calendar.getInstance();
+        int minute = now.get(java.util.Calendar.HOUR_OF_DAY) * 60 + now.get(java.util.Calendar.MINUTE);
+        return minute >= turns[0] && minute < turns[1];
+    }
+
+    /** Sunrise and sunset in minutes after local midnight, as Andito's Sun.riseAndSet (51.2 N, 10.4 E). */
+    public static int[] sunTurns(java.util.Calendar now) {
+        int day = now.get(java.util.Calendar.DAY_OF_YEAR);
+        double offset = now.getTimeZone().getOffset(now.getTimeInMillis()) / 60000.0;
+        double b = 2 * Math.PI * (day - 81) / 364.0;
+        double equationOfTime = 9.87 * Math.sin(2 * b) - 7.53 * Math.cos(b) - 1.5 * Math.sin(b);
+        double declination = Math.toRadians(-23.44) * Math.cos(2 * Math.PI / 365.0 * (day + 10));
+        double latitude = Math.toRadians(51.2);
+        double cosHour = (Math.sin(Math.toRadians(-0.833)) - Math.sin(latitude) * Math.sin(declination))
+                / (Math.cos(latitude) * Math.cos(declination));
+        double halfDay = Math.toDegrees(Math.acos(Math.max(-1.0, Math.min(1.0, cosHour)))) * 4;
+        double noon = 720 - 4 * 10.4 - equationOfTime + offset;
+        return new int[] {(int) Math.round(noon - halfDay), (int) Math.round(noon + halfDay)};
+    }
+
+    /** Asks Andito again for its mode and color, for a screen that comes back to the front. Cheap, quiet on failure. */
+    public static void refreshLauncher(Context context) {
+        if (sInstance != null) {
+            sInstance.readLauncher(context.getApplicationContext());
+        }
+    }
+
     public static String glass() {
         return sGlass;
     }
@@ -335,6 +468,7 @@ public final class LaternaData {
         boolean inUse = false;
         int[] tones = null;
         String name = null;
+        String mode = null;
         for (Uri uri : LAUNCHER_LOOKS) {
             try (Cursor look = context.getContentResolver().query(uri, null, null, null, null)) {
                 if (look == null || !look.moveToFirst()) {
@@ -348,6 +482,9 @@ public final class LaternaData {
                             look.getInt(look.getColumnIndexOrThrow("tone_deep")) | 0xFF000000};
                     name = look.getString(look.getColumnIndexOrThrow("name"));
                     inUse = home;
+                    int modeAt = look.getColumnIndex("mode");
+                    // Andito's mode: light, dark, or with the sun. TV Home before it did not tell one.
+                    mode = modeAt >= 0 ? look.getString(modeAt) : null;
                 }
                 if (home) {
                     break;
@@ -357,6 +494,7 @@ public final class LaternaData {
             }
         }
         sLauncherInUse = inUse;
+        sLauncherMode = tones != null && mode != null ? mode : null;
         if (tones == null) {
             return; // Laterna's own colors only
         }

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Laterna's light mode (LaternaData.look sets the night mode of every screen from Laterna's own): the words, the
+     symbols and the plates of the light look, as Andito's (Look.kt, light). The player over a video stays dark. -->
+<resources>
+    <color name="tvhome_night">#EEEAEE</color>
+    <color name="tvhome_text">#282828</color>
+    <color name="tvhome_text_soft">#4A4A4A</color>
+    <color name="tvhome_icon">#FF282828</color>
+    <color name="tvhome_icon_chevron">#99282828</color>
+    <color name="tvhome_orb">#FFE4E4E4</color>
+    <color name="tvhome_glass_line">#CCFFFFFF</color>
+    <color name="tvhome_calm">#8FFFFFFF</color>
+    <color name="tvhome_calm_line">#CCFFFFFF</color>
+</resources>

@@ -77,6 +77,8 @@ final class TvHomeMagica {
     /** All that the show draws each frame, built with the hall. */
     static final class Show {
         boolean oled;
+        /** The matinee of the light mode: the house lights up, the beams faint in the lit hall. */
+        boolean day;
         int[] lamp, wall;
         Pal pal;
         Bitmap hall, front;
@@ -98,7 +100,8 @@ final class TvHomeMagica {
 
     // ----- building -----
 
-    static void build(TvHomeScene.Built b, String accent, boolean night, boolean oled, TvHomeScene.Layers layers) {
+    static void build(TvHomeScene.Built b, String accent, boolean night, boolean day, boolean oled,
+                      TvHomeScene.Layers layers) {
         TvHomeScene.Look L = new TvHomeScene.Look(accent, night);
         TvHomeScene.Look O = TvHomeScene.Look.oled(accent, night);
         int[] warm = mix(L.w1, L.w4, 0.6);
@@ -111,9 +114,23 @@ final class TvHomeMagica {
         int[] tin = mix(mix(L.deep, L.base, 0.5), BLACK, 0.55);
         int[] wood = mix(mix(L.w3, new int[] {90, 52, 30}, 0.5), BLACK, 0.55);
         int[] ink = mix(L.base, BLACK, 0.45);
+        if (day) {
+            // The matinee: the house lights up, plaster walls warmed by the sun through the windows, the drapes velvet
+            // in the accent, the sheet near white; the lamp still burns, its beams faint in the lit hall.
+            lamp = mix(WHITE, new int[] {255, 232, 196}, 0.55);
+            wallTop = mix(new int[] {240, 232, 226}, L.g2, 0.92);
+            wall = mix(WHITE, wallTop, 0.4);
+            curtain = deepen(L.g2, 0.3);
+            cloth = mix(WHITE, wall, 0.75);
+            brass = mix(new int[] {214, 170, 96}, WHITE, 0.85);
+            tin = mix(new int[] {118, 116, 124}, L.g2, 0.85);
+            wood = mix(new int[] {170, 120, 84}, WHITE, 0.85);
+            ink = mix(mix(curtain, new int[] {60, 50, 56}, 0.5), BLACK, 0.8);
+        }
 
         Show m = new Show();
         m.oled = oled;
+        m.day = day;
         m.lamp = lamp;
         m.wall = wall;
         m.pal = palette(L, lamp);
@@ -151,7 +168,7 @@ final class TvHomeMagica {
         }
         m.glow = new Paint(Paint.ANTI_ALIAS_FLAG);
         m.glow.setShader(new RadialGradient(DISC_X, DISC_Y, DISC_R * 1.6f,
-                new int[] {argb(lamp, oled ? 0.22 : 0.4), argb(lamp, oled ? 0.08 : 0.16), argb(lamp, 0)},
+                new int[] {argb(lamp, oled ? 0.22 : day ? 0.2 : 0.4), argb(lamp, oled ? 0.08 : day ? 0.06 : 0.16), argb(lamp, 0)},
                 new float[] {0f, 0.62f, 1f}, Shader.TileMode.CLAMP));
         m.glow.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SCREEN));
         // dust in the beams
@@ -167,7 +184,9 @@ final class TvHomeMagica {
                              Canvas c, Canvas f, int[] lamp, int[] wallTop, int[] wall, int[] curtain, int[] cloth,
                              int[] brass, int[] tin, int[] wood, int[] ink) {
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        if (oled) {
+        if (m.day) {
+            hallDay(b, m, S, L, c, f, lamp, wallTop, wall, curtain, cloth, brass, tin, wood, ink, paint);
+        } else if (oled) {
             c.drawColor(Color.BLACK);
             fill(c, S.end, argb(k(5)));
             for (Path w : S.walls) {
@@ -296,6 +315,96 @@ final class TvHomeMagica {
             }
             grain(m.hall, new Random(7));
         }
+    }
+
+    /**
+     * The hall of the matinee: the same room with the house lights up. Daylight in the windows, the walls light
+     * plaster a step darker towards the floor and the side walls, the drapes lit velvet, the rows of seats in the
+     * accent's upholstery with the audience's heads a little darker than the hall, the lamp's round on the sheet faint.
+     */
+    private static void hallDay(TvHomeScene.Built b, Show m, Shapes S, TvHomeScene.Look L, Canvas c, Canvas f, int[] lamp,
+                                int[] wallTop, int[] wall, int[] curtain, int[] cloth, int[] brass, int[] tin, int[] wood,
+                                int[] ink, Paint paint) {
+        double shade = 0.22;
+        c.drawColor(argb(wallTop));
+        fill(c, S.ceiling, argb(mix(wallTop, BLACK, 0.9)));
+        fill(c, S.end, new LinearGradient(0, TOP, 0, FLOOR, new int[] {argb(wallTop), argb(wall), argb(mix(wall, BLACK, 0.9))},
+                new float[] {0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
+        for (int i = 0; i < 2; i++) {
+            fill(c, S.walls[i], new LinearGradient(i == 1 ? 1920 : 0, 0, i == 1 ? X1 : X0, 0,
+                    argb(mix(wallTop, BLACK, 0.88)), argb(mix(wall, BLACK, 0.95)), Shader.TileMode.CLAMP));
+        }
+        fill(c, S.floor, new LinearGradient(0, FLOOR, 0, 1080, argb(mix(wood, wall, 0.7)), argb(mix(wood, BLACK, 0.82)),
+                Shader.TileMode.CLAMP));
+        fill(c, S.panels, 0x12000000);
+        stroke(c, S.dado, argb(mix(brass, wall, 0.5), 0.5), 2);
+        // the windows bright with the day outside, their frames white
+        fill(c, S.windows, new LinearGradient(0, TOP, 0, FLOOR, argb(mix(new int[] {196, 220, 242}, WHITE, 0.75)),
+                argb(mix(new int[] {236, 230, 214}, WHITE, 0.6)), Shader.TileMode.CLAMP));
+        fill(c, S.winFrames, argb(mix(WHITE, wall, 0.7)));
+        shadow(c, b, S.pilasters, 6, 0, 8, shade * 0.6);
+        fill(c, S.pilasters, argb(mix(wall, WHITE, 0.8)));
+        for (float[] sc : S.sconces) {
+            float x = sc[0], y = sc[1], r = 22 * sc[2];
+            paint.setShader(new RadialGradient(x, y, r, new int[] {argb(lamp, 0.5), argb(lamp, 0.14), argb(lamp, 0)},
+                    new float[] {0f, 0.3f, 1f}, Shader.TileMode.CLAMP));
+            c.drawRect(x - r, y - r, x + r, y + r, paint);
+            paint.setShader(null);
+            paint.setColor(argb(brass));
+            c.drawRect(x - 0.6f * sc[2], y, x + 0.6f * sc[2], y + 6 * sc[2], paint);
+            paint.setColor(argb(WHITE));
+            c.drawCircle(x, y, 2.4f * sc[2], paint);
+        }
+        fill(c, S.stageTop, argb(mix(wood, WHITE, 0.85)));
+        fill(c, S.stageFront, argb(mix(wood, BLACK, 0.78)));
+        shadow(c, b, S.sheet, 6, 10, 14, shade * 0.9);
+        fill(c, S.sheet, new LinearGradient(0, 50, 0, 340, argb(cloth), argb(mix(cloth, wall, 0.7)), Shader.TileMode.CLAMP));
+        int save = c.save();
+        c.clipPath(S.sheet);
+        Path folds = new Path();
+        for (float x : new float[] {830, 930, 1150, 1250}) {
+            folds.moveTo(x, 50);
+            folds.quadTo(x + 6, 200, x - 4, 340);
+        }
+        stroke(c, folds, 0x0A000000, 10);
+        c.restoreToCount(save);
+        paint.setColor(argb(brass));
+        c.drawRect(756, 44, 1324, 50, paint);
+        c.drawCircle(756, 47, 6, paint);
+        c.drawCircle(1324, 47, 6, paint);
+        for (int i = 0; i < 2; i++) {
+            int s = i == 1 ? 1 : -1;
+            Path p = S.drapes[i];
+            shadow(c, b, p, 8 * -s, 6, 12, shade);
+            float x0 = s < 0 ? 600 : 1480, x1 = s < 0 ? 806 : 1274;
+            int[] colors = new int[9];
+            float[] stops = new float[9];
+            for (int j = 0; j <= 8; j++) {
+                colors[j] = argb(mix(mix(curtain, WHITE, 0.82 + 0.12 * j / 8), BLACK, j % 2 == 1 ? 0.8 : 1));
+                stops[j] = j / 8f;
+            }
+            fill(c, p, new LinearGradient(x0, 0, x1, 0, colors, stops, Shader.TileMode.CLAMP));
+        }
+        paint.setColor(argb(brass));
+        for (float[] t : S.ties) {
+            c.drawOval(t[0] - 22, t[1] - 5, t[0] + 22, t[1] + 5, paint);
+        }
+        shadow(c, b, S.pelmet, 0, 8, 10, shade);
+        fill(c, S.pelmet, new LinearGradient(0, 0, 0, 80, argb(mix(curtain, BLACK, 0.78)), argb(mix(curtain, WHITE, 0.88)),
+                Shader.TileMode.CLAMP));
+        paint.setColor(argb(brass));
+        c.drawRect(X0 - 20, 58, X1 + 20, 61, paint);
+        int[] seat = mix(curtain, wall, 0.55);
+        for (Shapes.Row r : S.rows) {
+            Canvas into = r.s > LANT ? f : c;
+            shadow(into, b, r.p, 0, -6, 8, shade * 0.6);
+            fill(into, r.p, argb(mix(mix(seat, wall, 0.45 + r.n * 0.08), BLACK, 0.96 - r.n * 0.03)));
+            crowns(into, r.heads, argb(mix(ink, wall, 0.6), Math.min(0.7, 0.4 + r.n * 0.05)), 1.2f + r.s * 0.45f);
+            if (r.s < LANT && S.rows.get(r.n + 1).s > LANT) {
+                lanternBold(f, b, S, L, lamp, tin, brass, wood, ink);
+            }
+        }
+        grain(m.hall, new Random(7));
     }
 
     static Pal palette(TvHomeScene.Look L, int[] lw) {
@@ -673,7 +782,7 @@ final class TvHomeMagica {
             canvas.drawBitmap(m.hall, null, mDst, mBitmap);
             float upper = upperAt(t);
             float flick = flick(t);
-            float power = m.oled ? 0.4f : 1f;
+            float power = m.oled ? 0.4f : m.day ? 0.4f : 1f;
             float[] powers = {upper * flick * power, (1 - upper) * flick * power};
             for (int i = 0; i < 2; i++) {
                 if (powers[i] > 0.01f) {

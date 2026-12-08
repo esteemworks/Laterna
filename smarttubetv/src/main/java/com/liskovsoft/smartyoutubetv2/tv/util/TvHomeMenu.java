@@ -100,7 +100,7 @@ public final class TvHomeMenu {
         label.setId(R.id.tvhome_account_label);
         label.setTypeface(TvHomeGlass.text(c, 600, 28));
         label.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(c, 28));
-        label.setTextColor(0xFFFFFFFF);
+        label.setTextColor(TvHomeGlass.of(c).text);
         label.setSingleLine(true);
         label.setEllipsize(android.text.TextUtils.TruncateAt.END);
         label.setText(accountName(c));
@@ -824,9 +824,19 @@ public final class TvHomeMenu {
             if (!Boolean.valueOf(on).equals(icon.getTag(R.id.tvhome_menu_on))) {
                 icon.setTag(R.id.tvhome_menu_on, on);
                 icon.setBackground(on ? TvHomeRail.railOn(icon.getContext()) : null);
+                if (!on) {
+                    icon.setImageTintList(null);
+                }
             }
             if (on && icon.getBackground() != null) {
                 icon.getBackground().setAlpha(tile);
+                if (TvHomeGlass.of(icon.getContext()).light) {
+                    // In the light look the symbols are dark, but the current one stands white on its accent tile;
+                    // as the tile fades while the menu opens, the symbol goes dark with it.
+                    int dark = androidx.core.content.ContextCompat.getColor(icon.getContext(), R.color.tvhome_icon);
+                    icon.setImageTintList(android.content.res.ColorStateList.valueOf(
+                            TvHomeGlass.mix(0xFFFFFFFF, dark, tile / 255f) | 0xFF000000));
+                }
             }
             View entry = child.findViewById(R.id.header_label) != null ? (View) icon.getParent() : child;
             if (on) {
@@ -901,7 +911,7 @@ public final class TvHomeMenu {
         private final float mThick;
 
         Groups(Context c) {
-            mLine.setColor(0x26FFFFFF);
+            mLine.setColor(TvHomeGlass.of(c).light ? 0x1F000000 : 0x26FFFFFF);
             mMark.setColor(TvHomeLook.accent(c));
             mMarkWidth = TvHomeGlass.px(c, 6);
             mMarkHeight = TvHomeGlass.px(c, 24);

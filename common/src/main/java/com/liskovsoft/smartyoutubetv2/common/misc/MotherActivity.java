@@ -201,7 +201,7 @@ public class MotherActivity extends FragmentActivity {
             contextWrapper = LocaleContextWrapper.wrap(context, LocaleUpdater.getSavedLocale(context), sCachedDisplayMetrics);
         }
 
-        super.attachBaseContext(contextWrapper);
+        super.attachBaseContext(com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.look(this, contextWrapper)); // TV Home: light or dark as Laterna is
     }
 
     @Override

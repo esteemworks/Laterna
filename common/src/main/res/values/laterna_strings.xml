@@ -15,6 +15,20 @@
     <string name="laterna_background_depth_lanterns_oled">Lanterns in depth, OLED</string>
     <string name="laterna_background_depth_magica">Magic lantern in depth</string>
     <string name="laterna_background_depth_magica_oled">Magic lantern in depth, OLED</string>
+    <string name="laterna_background_plain">Plain</string>
+    <string name="laterna_background_plain_oled">Plain, OLED</string>
+    <!-- Light and dark (design L5). -->
+    <string name="laterna_mode">Light and dark</string>
+    <string name="laterna_mode_andito">Like Andito</string>
+    <string name="laterna_mode_sun">With the sun</string>
+    <string name="laterna_mode_light">Light</string>
+    <string name="laterna_mode_dark">Dark</string>
+    <string name="laterna_mode_andito_light_sun">Light now, Andito follows the sun</string>
+    <string name="laterna_mode_andito_dark_sun">Dark now, Andito follows the sun</string>
+    <string name="laterna_mode_andito_light">Light, as Andito is set</string>
+    <string name="laterna_mode_andito_dark">Dark, as Andito is set</string>
+    <string name="laterna_mode_sun_words">Light from %1$s, dark from %2$s</string>
+    <string name="laterna_mode_stays_dark">The player stays dark over a video. An OLED background stays dark in every mode.</string>
     <string name="laterna_glass">Glass</string>
     <string name="laterna_glass_frosted">Frosted</string>
     <string name="laterna_glass_soft">Soft</string>

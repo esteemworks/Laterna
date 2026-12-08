@@ -66,6 +66,136 @@ public final class TvHomeGlass {
     /** mix(tone, white, 0.52): the accent for words and marks. */
     public static int ACCENT = 0xFFEF9598;
 
+    /**
+     * The colors of one look, dark or light, as Andito's Look.set gives them. The fields above are the dark look's and
+     * stay for what is always dark (the player over a video); everything on a screen asks of(context), which is the
+     * light look on a screen Laterna shows light (LaternaData.look) and the dark one elsewhere.
+     */
+    public static final class Palette {
+        public final boolean light;
+        /** Words, and the soft line under them. */
+        public int text, soft;
+        /** Glass of bar and shelf, of a menu, of the sheets; the light from above on it and its edge line. */
+        public int tint, menu, strong, sheen, line;
+        /** The focus: its edge from light (upper left) to the accent (lower right), the lit plate, the glow, the inner line. */
+        public int focus, focusEnd, focusFill, focusFillEnd, focusGlow, focusInner;
+        /** The ring around a picture tile with the focus, and the fine edge on every picture. */
+        public int ring, pictureEdge;
+        /** How strongly a tile without the focus is shaded, 0 to 255. */
+        public int tileShade;
+        /** The accent for words and marks. */
+        public int accent;
+        /** A small surface on the glass (a round button, a chip) and its edge; the stronger plate of a small button. */
+        public int layer, layerLine, strongTop, strongBottom;
+        /** The calm plate of a wide field: its veil and its ring. */
+        public int calmFill, calmEdge;
+        /** A scroll track and its grip. */
+        public int track, grip;
+        /** How strong shadows are, as a share of the dark look's. */
+        public float shadow;
+
+        Palette(boolean light) {
+            this.light = light;
+            if (light) {
+                text = 0xFF282828;
+                soft = 0xFF4A4A4A;
+                sheen = alpha(Color.WHITE, 0.34f);
+                line = 0xCCFFFFFF;
+                focus = 0xFF1E1E1E;
+                focusFill = 0x99FFFFFF;
+                focusFillEnd = 0x66FFFFFF;
+                focusInner = Color.WHITE;
+                ring = alpha(0xFF1E1E1E, 0.92f);
+                pictureEdge = alpha(Color.BLACK, 0.08f);
+                tileShade = 20;
+                layer = 0xA8FFFFFF;
+                layerLine = 0x0F000000;
+                strongTop = 0xCCFFFFFF;
+                strongBottom = 0x99FFFFFF;
+                calmFill = 0x80FFFFFF;
+                calmEdge = alpha(0xFF1E1E1E, 0.55f);
+                track = 0x14000000;
+                grip = 0x73000000;
+                shadow = 0.5f;
+            } else {
+                text = Color.WHITE;
+                soft = 0xFFC8C8C8;
+                sheen = GLASS_SHEEN;
+                line = GLASS_LINE;
+                focus = FOCUS;
+                focusFill = FOCUS_FILL;
+                focusFillEnd = FOCUS_FILL_END;
+                focusInner = FOCUS_INNER;
+                ring = alpha(Color.WHITE, 0.92f);
+                pictureEdge = alpha(Color.WHITE, 0.10f);
+                tileShade = TILE_SHADE;
+                layer = 0x14FFFFFF;
+                layerLine = 0x1AFFFFFF;
+                strongTop = 0x5CFFFFFF;
+                strongBottom = 0x33FFFFFF;
+                calmFill = 0x14FFFFFF;
+                calmEdge = 0x9EFFFFFF;
+                track = 0x1FFFFFFF;
+                grip = 0x8CFFFFFF;
+                shadow = 1f;
+            }
+            accent(0xFFE03438);
+            glass(1f);
+        }
+
+        void accent(int color) {
+            if (light) {
+                focusEnd = mix(color, 0xFF000000, 0.62f) | 0xFF000000;
+                focusGlow = alpha(mix(color, 0xFF000000, 0.80f), 0.42f);
+                accent = mix(color, 0xFF000000, 0.70f) | 0xFF000000;
+            } else {
+                focusEnd = mix(color, 0xFFFFFFFF, 0.60f) | 0xFF000000;
+                focusGlow = (color & 0x00FFFFFF) | 0x99000000;
+                accent = mix(color, 0xFFFFFFFF, 0.52f) | 0xFF000000;
+            }
+        }
+
+        void glass(float milk) {
+            if (light) {
+                tint = alpha(Color.WHITE, 0xAD / 255f * milk);
+                menu = alpha(Color.WHITE, 0.72f * (0.55f + 0.45f * milk));
+                strong = alpha(0xFFFAFAFA, 0.74f * (0.55f + 0.45f * milk));
+            } else {
+                tint = alpha(0xFF1A1A1E, 0xA8 / 255f * milk);
+                menu = alpha(0xFF1A1A1E, 0.76f * (0.55f + 0.45f * milk));
+                strong = alpha(0xFF1C1C20, 0.80f * (0.55f + 0.45f * milk));
+            }
+        }
+
+        /**
+         * A glass tint of the dark look in this look: the dark glass of bar, menu or sheet becomes its light twin; any
+         * other tint (one made for a place, such as the glass over a video) stays as it is.
+         */
+        public int glassOf(int darkTint) {
+            if (!light) {
+                return darkTint;
+            }
+            if (darkTint == GLASS_TINT || darkTint == DARK.tint) {
+                return tint;
+            }
+            if (darkTint == GLASS_MENU || darkTint == DARK.menu) {
+                return menu;
+            }
+            if (darkTint == GLASS_STRONG || darkTint == DARK.strong) {
+                return strong;
+            }
+            return darkTint;
+        }
+    }
+
+    public static final Palette DARK = new Palette(false);
+    public static final Palette LIGHT = new Palette(true);
+
+    /** The look of the screen this context belongs to: light on a screen Laterna shows light, else dark. */
+    public static Palette of(@Nullable Context context) {
+        return com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.light(context) ? LIGHT : DARK;
+    }
+
     // ----- motion (Motion.kt) -----
 
     /** Fast at first, then settling. Never easing in, that delays the answer to a key. */
@@ -93,6 +223,8 @@ public final class TvHomeGlass {
         FOCUS_END = mix(color, 0xFFFFFFFF, 0.60f) | 0xFF000000;
         FOCUS_GLOW = (color & 0x00FFFFFF) | 0x99000000;
         ACCENT = mix(color, 0xFFFFFFFF, 0.52f) | 0xFF000000;
+        DARK.accent(color);
+        LIGHT.accent(color);
     }
 
     /**
@@ -104,6 +236,8 @@ public final class TvHomeGlass {
         GLASS_TINT = alpha(0xFF1A1A1E, 0xA8 / 255f * milk);
         GLASS_MENU = alpha(0xFF1A1A1E, 0.76f * (0.55f + 0.45f * milk));
         GLASS_STRONG = alpha(0xFF1C1C20, 0.80f * (0.55f + 0.45f * milk));
+        DARK.glass(milk);
+        LIGHT.glass(milk);
         int across = "soft".equals(level) ? 224 : "clear".equals(level) ? 320 : 160;
         if (across != sBlurAcross) {
             sBlurAcross = across;
@@ -201,12 +335,12 @@ public final class TvHomeGlass {
     private static Bitmap sThemeBlurOf;
 
     /**
-     * Whether Laterna shows itself light: the glass, the words and the scene's day pictures. The setting (Settings,
-     * Laterna, Light and dark: like Andito, with the sun, light, dark) is not built yet; until then Laterna stays dark.
-     * The player over a video and the OLED cuts stay dark whatever this says.
+     * Whether Laterna shows itself light: the glass, the words and the scene's day pictures, as set under Settings,
+     * Laterna, Light and dark (like Andito, with the sun, light, dark). Never with an OLED background. The player over a
+     * video stays dark whatever this says: its screen is made dark (LaternaData.look), and of() asks the screen.
      */
     public static boolean light() {
-        return false;
+        return com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.light();
     }
 
     /**
@@ -288,7 +422,7 @@ public final class TvHomeGlass {
             Bitmap theme = standIn;
             if (theme == null) {
                 theme = Bitmap.createBitmap(16, 9, Bitmap.Config.ARGB_8888);
-                theme.eraseColor(TvHomeScene.NIGHT);
+                theme.eraseColor(TvHomeScene.standInColor());
             }
             int h = Math.max(9, Math.round(sBlurAcross * theme.getHeight() / (float) theme.getWidth()));
             Bitmap small = Bitmap.createScaledBitmap(theme, sBlurAcross, h, true);
@@ -364,6 +498,7 @@ public final class TvHomeGlass {
         private final Paint mLight = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final boolean mSceneBehind;
         private final boolean mSheen;
+        private final Palette mPal;
         @Nullable private final SoftShadow mShadow;
         private final Matrix mFit = new Matrix();
         private final int[] mPlace = new int[2];
@@ -379,16 +514,17 @@ public final class TvHomeGlass {
             mSceneBehind = sceneBehind(host);
             mSheen = sheen;
             mShadow = shadow;
-            mTintColor = tint;
-            mTint.setColor(tint);
+            mPal = of(host.getContext());
+            mTintColor = mPal.glassOf(tint);
+            mTint.setColor(mTintColor);
             mEdge.setStyle(Paint.Style.STROKE);
             mEdge.setStrokeWidth(px(host.getContext(), 2));
-            mEdge.setColor(GLASS_LINE);
+            mEdge.setColor(mPal.line);
         }
 
         @Override
         protected void onBoundsChange(@NonNull Rect bounds) {
-            mLight.setShader(new LinearGradient(0, bounds.top, 0, bounds.top + bounds.height() * 0.5f, GLASS_SHEEN, 0x00FFFFFF,
+            mLight.setShader(new LinearGradient(0, bounds.top, 0, bounds.top + bounds.height() * 0.5f, mPal.sheen, 0x00FFFFFF,
                     Shader.TileMode.CLAMP));
         }
 
@@ -455,7 +591,7 @@ public final class TvHomeGlass {
             }
             float half = mEdge.getStrokeWidth() / 2;
             mBox.inset(half, half);
-            mEdge.setAlpha(Color.alpha(GLASS_LINE) * mShown / 255);
+            mEdge.setAlpha(Color.alpha(mPal.line) * mShown / 255);
             canvas.drawRoundRect(mBox, mRadius - half, mRadius - half, mEdge);
         }
 
@@ -468,7 +604,7 @@ public final class TvHomeGlass {
         }
 
         public void setTint(int tint) {
-            mTintColor = tint;
+            mTintColor = mPal.glassOf(tint);
             mTintFilter = null;
             invalidateSelf();
         }
@@ -637,22 +773,23 @@ public final class TvHomeGlass {
         /** Around the tile with the focus: light in the color of the accent, wider than the shadow and all around. */
         public static SoftShadow glow(Context c) {
             // The design's 0 18px 50px: wide, and more below the tile than above it.
-            return of(px(c, 24), px(c, 40), px(c, 14), Color.alpha(FOCUS_GLOW) / 255f, FOCUS_GLOW | 0xFF000000);
+            int glow = TvHomeGlass.of(c).focusGlow;
+            return of(px(c, 24), px(c, 40), px(c, 14), Color.alpha(glow) / 255f, glow | 0xFF000000);
         }
 
         /** Under a tile: close and short, the tile lies on the glass. */
         public static SoftShadow tile(Context c) {
-            return of(px(c, 24), px(c, 14), px(c, 6), 0.38f, Color.BLACK);
+            return of(px(c, 24), px(c, 14), px(c, 6), 0.38f * TvHomeGlass.of(c).shadow, Color.BLACK);
         }
 
         /** Under bar, shelf and the small clock: wide and faint, glass that floats over the picture. */
         public static SoftShadow panel(Context c, float radius) {
-            return of(radius, px(c, 40), px(c, 10), 0.42f, Color.BLACK);
+            return of(radius, px(c, 40), px(c, 10), 0.42f * TvHomeGlass.of(c).shadow, Color.BLACK);
         }
 
         /** Under what opens over the screen, a menu or the settings: the highest layer, the deepest shadow. */
         public static SoftShadow floating(Context c, float radius) {
-            return of(radius, px(c, 36), px(c, 14), 0.55f, Color.BLACK);
+            return of(radius, px(c, 36), px(c, 14), 0.55f * TvHomeGlass.of(c).shadow, Color.BLACK);
         }
     }
 
@@ -663,6 +800,13 @@ public final class TvHomeGlass {
      * out again at the lower right, in the accent. In between the edge is only half there.
      */
     public static Shader glassEdge(float left, float top, float right, float bottom) {
+        return glassEdge(DARK, left, top, right, bottom);
+    }
+
+    /** The edge of light in a look: in the light one it runs from near black to the deepened accent. */
+    public static Shader glassEdge(Palette pal, float left, float top, float right, float bottom) {
+        int FOCUS = pal.focus;
+        int FOCUS_END = pal.focusEnd;
         float corner = (float) (Math.atan2(bottom - top, right - left) / (2 * Math.PI));
         corner = Math.max(0.03f, Math.min(0.22f, corner));
         int faint = alpha(FOCUS, 0.38f);
@@ -683,22 +827,26 @@ public final class TvHomeGlass {
         private final Paint mEdge = new Paint(Paint.ANTI_ALIAS_FLAG);
         private int mShown = 255;
         private final RectF mBox = new RectF();
-        private int mFillTop = FOCUS_FILL;
-        private int mFillBottom = FOCUS_FILL_END;
+        private final Palette mPal;
+        private int mFillTop;
+        private int mFillBottom;
         private int mCut;
         private boolean mStale;
         private boolean mCalm;
 
         public FocusPlate(Context context, float radius) {
             mRadius = radius;
+            mPal = of(context);
+            mFillTop = mPal.focusFill;
+            mFillBottom = mPal.focusFillEnd;
             mEdge.setStyle(Paint.Style.STROKE);
             mEdge.setStrokeWidth(px(context, 3));
         }
 
         /** A stronger plate for small round buttons over the scene, where the row's plate would read only as a ring. */
         public FocusPlate strong() {
-            mFillTop = 0x5CFFFFFF;
-            mFillBottom = 0x33FFFFFF;
+            mFillTop = mPal.strongTop;
+            mFillBottom = mPal.strongBottom;
             onBoundsChange(getBounds());
             return this;
         }
@@ -738,7 +886,7 @@ public final class TvHomeGlass {
                 return;
             }
             mFill.setShader(new LinearGradient(0, b.top, 0, b.bottom, mFillTop, mFillBottom, Shader.TileMode.CLAMP));
-            mEdge.setShader(glassEdge(b.left, b.top, right, b.bottom));
+            mEdge.setShader(glassEdge(mPal, b.left, b.top, right, b.bottom));
             mStale = false;
         }
 
@@ -753,10 +901,10 @@ public final class TvHomeGlass {
             }
             float half = mEdge.getStrokeWidth() / 2;
             if (mCalm) {
-                mFill.setColor(CALM_FILL);
-                mFill.setAlpha(Color.alpha(CALM_FILL) * mShown / 255);
-                mEdge.setColor(CALM_EDGE);
-                mEdge.setAlpha(Color.alpha(CALM_EDGE) * mShown / 255);
+                mFill.setColor(mPal.calmFill);
+                mFill.setAlpha(Color.alpha(mPal.calmFill) * mShown / 255);
+                mEdge.setColor(mPal.calmEdge);
+                mEdge.setAlpha(Color.alpha(mPal.calmEdge) * mShown / 255);
             } else {
                 mFill.setAlpha(mShown);
                 mEdge.setAlpha(mShown);
@@ -841,22 +989,24 @@ public final class TvHomeGlass {
             private final Paint mRing = new Paint(Paint.ANTI_ALIAS_FLAG);
             private final Paint mInner = new Paint(Paint.ANTI_ALIAS_FLAG);
             private final RectF mBox = new RectF();
+            private final Palette mPal;
 
             Layer(boolean under) {
                 mUnder = under;
                 Context c = mHost.getContext();
+                mPal = of(c);
                 mInnerEdge.setStyle(Paint.Style.STROKE);
                 mInnerEdge.setStrokeWidth(px(c, 2));
-                mInnerEdge.setColor(alpha(Color.WHITE, 0.10f));
+                mInnerEdge.setColor(mPal.pictureEdge);
                 mRing.setStyle(Paint.Style.STROKE);
                 mRing.setStrokeWidth(px(c, 4));
                 // White all round, not the plates' edge of light: on a card its accent half sank into the tinted
                 // glass and the lantern light, and the focus has to read from across the room. The accent stays
                 // in the glow under the tile.
-                mRing.setColor(alpha(Color.WHITE, 0.92f));
+                mRing.setColor(mPal.ring);
                 mInner.setStyle(Paint.Style.STROKE);
                 mInner.setStrokeWidth(px(c, 2));
-                mInner.setColor(FOCUS_INNER);
+                mInner.setColor(mPal.focusInner);
             }
 
             private float mSheenShade = -1f;
@@ -900,7 +1050,7 @@ public final class TvHomeGlass {
                     return;
                 }
                 mBox.set(b);
-                sheen(b, Math.round((1f - Math.min(1f, Math.max(0f, mLit))) * TILE_SHADE) / 255f);
+                sheen(b, Math.round((1f - Math.min(1f, Math.max(0f, mLit))) * mPal.tileShade) / 255f);
                 canvas.drawRoundRect(mBox, r, r, mSheen);
                 float half = mInnerEdge.getStrokeWidth() / 2;
                 mBox.inset(half, half);
@@ -914,7 +1064,7 @@ public final class TvHomeGlass {
                 mBox.set(b.left - out, b.top - out, b.right + out, b.bottom + out);
                 canvas.drawRoundRect(mBox, r + out, r + out, mRing);
                 float near = gap - mInner.getStrokeWidth() / 2;
-                mInner.setAlpha((int) (mLit * Color.alpha(FOCUS_INNER)));
+                mInner.setAlpha((int) (mLit * Color.alpha(mPal.focusInner)));
                 mBox.set(b.left - near, b.top - near, b.right + near, b.bottom + near);
                 canvas.drawRoundRect(mBox, r + near, r + near, mInner);
             }

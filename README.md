@@ -19,10 +19,11 @@ SmartTube, Google or YouTube. Made with AI.
 | Area | Laterna |
 | --- | --- |
 | Look | The night scene of Andito behind every screen, panels of frosted glass, soft shadows, one focus everywhere (a lit plate with a white ring) |
+| Light and dark | A light look with light glass and dark text, by day or by hand, or as Andito is; the player and OLED backgrounds stay dark |
 | Navigation | A rail at the top that grows into the menu, sections switch on OK, the account at the top of the list |
 | Search | The search disc grows into the search bar, the scene behind it stays sharp |
 | Player | A compact glass panel with one row of buttons, its own loading ring, the info line with thin symbols instead of emoji |
-| Settings | A section "Laterna" with accent color, background and motion; switches and rows as in Andito |
+| Settings | A section "Laterna" with light and dark, accent color, background (the lanterns, the magic lantern, a plain one without a picture, each also for OLED) and motion; switches and rows as in Andito |
 | Sign-in | The scene behind two glass sheets, the code large, the QR code on a white card |
 | Start | Home in well under a second, a start window with the lantern instead of a dark screen |
 | Accessibility | Light accents are deepened until white symbols keep 3:1 contrast |

@@ -182,8 +182,8 @@ public final class TvHomePreferences {
                 icon.setPadding(pad, pad, pad, pad);
                 android.graphics.drawable.GradientDrawable round = new android.graphics.drawable.GradientDrawable();
                 round.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-                round.setColor(0x14FFFFFF);
-                round.setStroke(TvHomeGlass.pxi(c, 2), 0x1AFFFFFF);
+                round.setColor(TvHomeGlass.of(c).layer);
+                round.setStroke(TvHomeGlass.pxi(c, 2), TvHomeGlass.of(c).layerLine);
                 icon.setBackground(round);
                 ((ImageView) icon).setColorFilter(ContextCompat.getColor(c, R.color.tvhome_text_soft));
             }
@@ -364,7 +364,7 @@ public final class TvHomePreferences {
      * white on; switched by the user, the knob slides over in 160 ms.
      */
     static final class SwitchDrawable extends Drawable {
-        private static final int TRACK = 0x4D000000;
+        private final int TRACK;
         private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Context mContext;
         private final int mFill;
@@ -378,6 +378,7 @@ public final class TvHomePreferences {
 
         SwitchDrawable(Context context) {
             mContext = context;
+            TRACK = TvHomeGlass.of(context).light ? 0x26000000 : 0x4D000000;
             mFill = TvHomeLook.underWhite(TvHomeGlass.mix(TvHomeLook.accent(context), 0xFF000000, 0.78f));
             mSoft = androidx.core.content.ContextCompat.getColor(context, R.color.tvhome_text_soft);
         }

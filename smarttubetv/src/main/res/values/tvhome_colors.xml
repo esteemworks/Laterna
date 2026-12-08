@@ -12,6 +12,12 @@
     <color name="tvhome_accent_light">#EF9598</color>
     <color name="tvhome_text">#FFFFFF</color>
     <color name="tvhome_text_soft">#C8C8C8</color>
+    <!-- The line symbols (rail, bar, menus): white in the dark, near black in the light (values-notnight). -->
+    <!-- A calm plate of glass (the empty screen's disc and button). -->
+    <color name="tvhome_calm">#8F1A1A1E</color>
+    <color name="tvhome_calm_line">#24FFFFFF</color>
+    <color name="tvhome_icon">#FFFFFFFF</color>
+    <color name="tvhome_icon_chevron">#B3FFFFFF</color>
     <color name="tvhome_orb">#FF2A2333</color>
     <color name="tvhome_clear">#00000000</color>
     <color name="tvhome_glass_line">#24FFFFFF</color>

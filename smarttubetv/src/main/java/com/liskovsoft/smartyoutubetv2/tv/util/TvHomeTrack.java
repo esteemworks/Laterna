@@ -79,8 +79,8 @@ final class TvHomeTrack extends RecyclerView.ItemDecoration {
         mInsetEnd = insetEnd;
         mTrackPad = trackPad;
         mFade = fade;
-        mTrack.setColor(0x1FFFFFFF);
-        mGrip.setColor(0x8CFFFFFF);
+        mTrack.setColor(TvHomeGlass.of(list.getContext()).track);
+        mGrip.setColor(TvHomeGlass.of(list.getContext()).grip);
         mErase.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_OUT));
         mRest = () -> {
             mOut = ValueAnimator.ofFloat(mShown, 0f);

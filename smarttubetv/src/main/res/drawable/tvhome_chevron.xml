@@ -7,7 +7,7 @@
     android:viewportHeight="24">
     <path
         android:pathData="M9 6l6 6-6 6"
-        android:strokeColor="#B3FFFFFF"
+        android:strokeColor="@color/tvhome_icon_chevron"
         android:strokeWidth="2.2"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />

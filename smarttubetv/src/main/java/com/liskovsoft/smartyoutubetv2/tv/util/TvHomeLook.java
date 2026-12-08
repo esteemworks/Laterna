@@ -510,7 +510,7 @@ public final class TvHomeLook {
             return;
         }
         int[][] states = {{android.R.attr.state_checked}, {}};
-        int[] colors = {accent(button.getContext()), 0x99FFFFFF};
+        int[] colors = {accent(button.getContext()), TvHomeGlass.of(button.getContext()).light ? 0x99282828 : 0x99FFFFFF};
         ((android.widget.CompoundButton) button).setButtonTintList(new android.content.res.ColorStateList(states, colors));
     }
 
@@ -529,6 +529,10 @@ public final class TvHomeLook {
     }
 
     public static int accentLight(Context context) {
+        if (TvHomeGlass.of(context).light) {
+            // On light glass the accent is deepened instead, as Andito's (mix with black, 0.70).
+            return TvHomeGlass.mix(accent(context), 0xFF000000, 0.70f) | 0xFF000000;
+        }
         return TvHomeGlass.mix(accent(context), 0xFFFFFFFF, 0.52f) | 0xFF000000;
     }
 
@@ -561,6 +565,7 @@ public final class TvHomeLook {
             TvHomeGlass.accent(accent(activity));
             TvHomeGlass.glass(com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.glass());
             sLooks.put(activity, lookKey());
+            fadeFrom(activity);
         }
         if (activity != null && isOn(activity) && activity.getWindow() != null) {
             // The window holds the scene still; the background manager lays the moving one over it. Neither waits for
@@ -578,8 +583,28 @@ public final class TvHomeLook {
         return com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.background() + "/"
                 + com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.accentColor() + "/"
                 + com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.glass() + "/"
-                + com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.motion();
+                + com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.motion() + "/"
+                + com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.light();
     }
+
+    /** The screen in front, looked at once a minute for a change of light (sunrise, sunset, Andito switching). */
+    private static java.lang.ref.WeakReference<android.app.Activity> sFront;
+    private static final android.os.Handler sTicks = new android.os.Handler(android.os.Looper.getMainLooper());
+    private static final Runnable sTick = new Runnable() {
+        @Override
+        public void run() {
+            android.app.Activity front = sFront != null ? sFront.get() : null;
+            if (front == null || front.isFinishing() || front.isDestroyed()) {
+                return;
+            }
+            if (front.hasWindowFocus()) {
+                // Only while nothing lies over it: a dialog or the settings in front get the new light when they close.
+                com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.refreshLauncher(front);
+                restyle(front);
+            }
+            sTicks.postDelayed(this, 60_000);
+        }
+    };
 
     /**
      * A screen that comes back to the front after the background, the accent, the glass or motion changed builds
@@ -592,13 +617,92 @@ public final class TvHomeLook {
             return false;
         }
         accent(activity);
+        if (sFront == null || sFront.get() != activity) {
+            sFront = new java.lang.ref.WeakReference<>(activity);
+            // Andito may have changed its light while Laterna was away.
+            com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.refreshLauncher(activity);
+            sTicks.removeCallbacks(sTick);
+            sTicks.postDelayed(sTick, 60_000);
+        }
         String was = sLooks.get(activity);
         if (was == null || was.equals(lookKey())) {
             return false;
         }
         sLooks.remove(activity);
+        android.view.Window window = activity.getWindow();
+        View decor = window != null ? window.getDecorView() : null;
+        if (decor != null && decor.getWidth() > 0 && decor.getHeight() > 0) {
+            try {
+                android.graphics.Bitmap shot = android.graphics.Bitmap.createBitmap(decor.getWidth() / 2,
+                        decor.getHeight() / 2, android.graphics.Bitmap.Config.ARGB_8888);
+                android.view.PixelCopy.request(window, shot, result -> {
+                    sFade = result == android.view.PixelCopy.SUCCESS ? shot : null;
+                    if (!activity.isFinishing() && !activity.isDestroyed()) {
+                        activity.recreate();
+                    }
+                }, new android.os.Handler(android.os.Looper.getMainLooper()));
+                return true;
+            } catch (RuntimeException | OutOfMemoryError e) {
+                // Built anew without the fade.
+            }
+        }
         activity.recreate();
         return true;
+    }
+
+    /** The screen as it was before it is built anew in another look, laid over the new one and faded out. */
+    @Nullable
+    private static android.graphics.Bitmap sFade;
+
+    /**
+     * A screen built anew in the light or the dark (or another background, accent or glass) does not jump: the old
+     * look lies over it from its first frame and fades out once the new one stands, picture and glass at once.
+     */
+    private static void fadeFrom(android.app.Activity activity) {
+        android.graphics.Bitmap was = sFade;
+        sFade = null;
+        if (was == null || activity.getWindow() == null) {
+            return;
+        }
+        View decor = activity.getWindow().getDecorView();
+        android.graphics.drawable.BitmapDrawable old = new android.graphics.drawable.BitmapDrawable(activity.getResources(), was);
+        android.util.DisplayMetrics metrics = activity.getResources().getDisplayMetrics();
+        old.setBounds(0, 0, Math.max(metrics.widthPixels, metrics.heightPixels), Math.min(metrics.widthPixels, metrics.heightPixels));
+        old.setFilterBitmap(true);
+        decor.getOverlay().add(old);
+        android.animation.ValueAnimator fade = android.animation.ValueAnimator.ofInt(255, 0);
+        fade.setStartDelay(150);
+        fade.setDuration(550);
+        fade.setInterpolator(new android.view.animation.DecelerateInterpolator());
+        fade.addUpdateListener(a -> {
+            old.setAlpha((Integer) a.getAnimatedValue());
+            decor.invalidate();
+        });
+        fade.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(android.animation.Animator animation) {
+                decor.getOverlay().remove(old);
+                was.recycle();
+            }
+        });
+        // The old look goes once the new picture and the frost of the glass made from it stand (both are built in the
+        // background), at most after two seconds: picture and glass change in the same moment.
+        long until = android.os.SystemClock.uptimeMillis() + 2000;
+        Runnable start = new Runnable() {
+            @Override
+            public void run() {
+                if (activity.isDestroyed()) {
+                    decor.getOverlay().remove(old);
+                    was.recycle();
+                } else if ((TvHomeScene.current(activity) && TvHomeGlass.blurredReady())
+                        || android.os.SystemClock.uptimeMillis() > until) {
+                    fade.start();
+                } else {
+                    decor.postDelayed(this, 50);
+                }
+            }
+        };
+        decor.post(start);
     }
 
     /** The background manager's default picture: Laterna's scene, moving while it is shown (TvHomeScene). */
@@ -1440,12 +1544,15 @@ public final class TvHomeLook {
         // rail (red is for where one is, not for a button). Searching is the keyboard's own key: no button of its own.
         View mic = bar.findViewById(R.id.lb_search_bar_speech_orb);
         if (mic instanceof SearchOrbView) {
-            glassOrb((SearchOrbView) mic, 0x2EFFFFFF, MIC_DISC, 13, TILE_CORNER); // a rounded square, not a disc
+            glassOrb((SearchOrbView) mic, TvHomeGlass.of(context).light ? 0x99FFFFFF : 0x2EFFFFFF, MIC_DISC, 13, TILE_CORNER); // a rounded square, not a disc
         }
         View filter = bar.findViewById(R.id.search_settings_orb);
         if (filter instanceof SearchOrbView) {
             glassOrb((SearchOrbView) filter, 0x00000000, BAR_TILE, 20, TILE_CORNER);
             ((SearchOrbView) filter).setOrbIcon(ContextCompat.getDrawable(context, R.drawable.tvhome_ic_tune));
+            SearchOrbView.Colors colors = ((SearchOrbView) filter).getOrbColors();
+            ((SearchOrbView) filter).setOrbColors(new SearchOrbView.Colors(colors.color, colors.brightColor,
+                    ContextCompat.getColor(context, R.color.tvhome_icon)));
         }
         View go = bar.findViewById(R.id.lb_search_bar_search_orb);
         if (go != null) {
@@ -1656,8 +1763,9 @@ public final class TvHomeLook {
         // showed which suggestion had the focus (07.12.2026). The plate follows the selected state Leanback sets.
         GradientDrawable plate = new GradientDrawable();
         plate.setCornerRadius(TvHomeGlass.px(c, 16));
-        plate.setColor(selected ? 0x40FFFFFF : 0x8F1A1A1E);
-        plate.setStroke(TvHomeGlass.pxi(c, selected ? 3 : 2), selected ? 0xEBFFFFFF : 0x24FFFFFF);
+        boolean light = TvHomeGlass.of(c).light;
+        plate.setColor(selected ? (light ? 0xF2FFFFFF : 0x40FFFFFF) : (light ? 0x8FFFFFFF : 0x8F1A1A1E));
+        plate.setStroke(TvHomeGlass.pxi(c, selected ? 3 : 2), selected ? (light ? 0xEB1E1E1E : 0xEBFFFFFF) : (light ? 0xCCFFFFFF : 0x24FFFFFF));
         chip.setBackground(plate);
         // A tile 64 high with the rail's corner of 16, the words 30 bold, 26 in from its sides.
         chip.setPadding(TvHomeGlass.pxi(c, 16), 0, TvHomeGlass.pxi(c, 16), 0);
@@ -1856,7 +1964,7 @@ public final class TvHomeLook {
         text.setText(R.string.laterna_about_text);
         text.setTypeface(TvHomeGlass.text(c, 500, 26));
         text.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(c, 26));
-        text.setTextColor(0xE6FFFFFF);
+        text.setTextColor(TvHomeGlass.alpha(TvHomeGlass.of(c).text, 0.9f));
         text.setLineSpacing(TvHomeGlass.px(c, 8), 1f);
         LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -1991,7 +2099,8 @@ public final class TvHomeLook {
         }
         // The shade over the page behind the sheet, as on the launcher.
         if (container != parent) {
-            parent.setBackgroundColor(0x52000000);
+            // In the light look a fifth of a warm dark: the black shade turned the light picture grey-beige.
+            parent.setBackgroundColor(TvHomeGlass.of(c).light ? 0x33201820 : 0x52000000);
         }
     }
 
@@ -2017,11 +2126,12 @@ public final class TvHomeLook {
             mRadius = TvHomeGlass.px(c, 24);
             mHairStart = TvHomeGlass.pxi(c, 88);
             mHairEnd = TvHomeGlass.pxi(c, 16);
-            mFill.setColor(0x0DFFFFFF);
+            boolean light = TvHomeGlass.of(c).light;
+            mFill.setColor(light ? 0x59FFFFFF : 0x0DFFFFFF);
             mEdge.setStyle(Paint.Style.STROKE);
             mEdge.setStrokeWidth(mLine);
-            mEdge.setColor(0x17FFFFFF);
-            mHair.setColor(0x17FFFFFF);
+            mEdge.setColor(light ? 0x14000000 : 0x17FFFFFF);
+            mHair.setColor(light ? 0x14000000 : 0x17FFFFFF);
         }
 
         private static boolean inCard(androidx.recyclerview.widget.RecyclerView parent, int position) {
@@ -2122,6 +2232,7 @@ public final class TvHomeLook {
             return;
         }
         clock.setShadowLayer(0, 0, 0, 0);
+        clock.setTextColor(ContextCompat.getColor(context, R.color.tvhome_text));
         // At the symbols' scale: digits about as tall as the outline icons of the bar and the rail, so the bar
         // weighs no more than the rail beside it.
         clock.setTypeface(TvHomeGlass.text(context, 650, 30));
@@ -2241,7 +2352,13 @@ public final class TvHomeLook {
         barOrb(gear);
         // The account without a picture on a disc of clear glass, not in the accent: the red tile marks the section
         // shown, and the two must not be taken for each other.
-        glassOrb(account, 0x2EFFFFFF, 56, 13);
+        glassOrb(account, TvHomeGlass.of(account.getContext()).light ? 0x99FFFFFF : 0x2EFFFFFF, 56, 13);
+        SearchOrbView.Colors accountColors = account.getOrbColors();
+        if (accountColors.iconColor != android.graphics.Color.TRANSPARENT) {
+            // The symbol without a picture in the look's colour (a picture keeps no tint: TRANSPARENT).
+            account.setOrbColors(new SearchOrbView.Colors(accountColors.color, accountColors.brightColor,
+                    ContextCompat.getColor(account.getContext(), R.color.tvhome_icon)));
+        }
         TvHomeMenu.account(account);
 
         TextView section = new TextView(context);
@@ -2297,7 +2414,7 @@ public final class TvHomeLook {
         private final float mHeight;
 
         Dividers(Context context) {
-            mPaint.setColor(0x24FFFFFF);
+            mPaint.setColor(TvHomeGlass.of(context).light ? 0x24000000 : 0x24FFFFFF);
             mLine = Math.max(1f, TvHomeGlass.px(context, 1.5f));
             mHeight = TvHomeGlass.px(context, 60);
         }
@@ -2352,6 +2469,10 @@ public final class TvHomeLook {
     /** A point of the bar at the top right: a clear tile with the rail's corner, its symbol at 32. */
     private static void barOrb(SearchOrbView orb) {
         glassOrb(orb, 0x00000000, BAR_TILE, 20, TILE_CORNER);
+        // The symbol in the look's colour: dark on the light glass, white on the dark.
+        SearchOrbView.Colors colors = orb.getOrbColors();
+        orb.setOrbColors(new SearchOrbView.Colors(colors.color, colors.brightColor,
+                ContextCompat.getColor(orb.getContext(), R.color.tvhome_icon)));
         if (orb.getId() == R.id.title_orb && TvHomeSearch.isOpen(orb)) {
             barTileLit(orb, true);
         }
@@ -2380,6 +2501,12 @@ public final class TvHomeLook {
         }
         disc.setBackground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] {under, layers.getDrawable(1)}));
         disc.setOutlineProvider(null);
+        if (orb instanceof SearchOrbView && TvHomeGlass.of(orb.getContext()).light) {
+            // In the light look the symbol is dark, but white on the lit accent tile.
+            SearchOrbView.Colors colors = ((SearchOrbView) orb).getOrbColors();
+            ((SearchOrbView) orb).setOrbColors(new SearchOrbView.Colors(colors.color, colors.brightColor,
+                    lit ? 0xFFFFFFFF : ContextCompat.getColor(orb.getContext(), R.color.tvhome_icon)));
+        }
     }
 
     /** [sizePx] the disc, [padPx] the room around the symbol, [cornerPx] its corner, all in design px. */
@@ -2876,7 +3003,7 @@ public final class TvHomeLook {
         pill.setColor(ContextCompat.getColor(context, R.color.tvhome_badge));
         badge.setBackground(pill);
         badge.setTypeface(Typeface.create(ResourcesCompat.getFont(context, R.font.bricolage_grotesque), Typeface.BOLD));
-        badge.setTextColor(ContextCompat.getColor(context, R.color.tvhome_text));
+        badge.setTextColor(0xFFFFFFFF); // on the picture: white in the light look too, as the picture stays as it is
         badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f);
         badge.setFontFeatureSettings("tnum");
         badge.setPaddingRelative(dp(context, 5), dp(context, 2), dp(context, 5), dp(context, 2));
@@ -3179,8 +3306,9 @@ public final class TvHomeLook {
             float radius = TvHomeGlass.px(c, 24);
             GradientDrawable plate = new GradientDrawable();
             plate.setCornerRadius(radius);
-            plate.setColor(0xFF2B2B2B);
-            plate.setStroke(TvHomeGlass.pxi(c, 2), 0x1AFFFFFF);
+            boolean light = TvHomeGlass.of(c).light;
+            plate.setColor(light ? 0xFFE4E4E4 : 0xFF2B2B2B);
+            plate.setStroke(TvHomeGlass.pxi(c, 2), light ? 0x0F000000 : 0x1AFFFFFF);
             TvHomeGlass.TileFocus focus = new TvHomeGlass.TileFocus(image, radius);
             image.setBackground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] {focus.under, plate}));
             image.setForeground(focus.over);
@@ -3243,8 +3371,9 @@ public final class TvHomeLook {
         float radius = TvHomeGlass.px(context, 20);
         GradientDrawable calm = new GradientDrawable();
         calm.setCornerRadius(radius);
-        calm.setColor(0x8F1A1A1E);
-        calm.setStroke(TvHomeGlass.pxi(context, 2), 0x24FFFFFF);
+        boolean light = TvHomeGlass.of(context).light;
+        calm.setColor(light ? 0x8FFFFFFF : 0x8F1A1A1E);
+        calm.setStroke(TvHomeGlass.pxi(context, 2), light ? 0xCCFFFFFF : 0x24FFFFFF);
         android.graphics.drawable.StateListDrawable states = new android.graphics.drawable.StateListDrawable();
         states.addState(new int[] {android.R.attr.state_focused}, new android.graphics.drawable.LayerDrawable(
                 new android.graphics.drawable.Drawable[] {calm, new TvHomeGlass.FocusPlate(context, radius).strong()}));

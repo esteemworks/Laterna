@@ -46,7 +46,7 @@ public final class TvHomeRail {
     static android.graphics.drawable.Drawable railOn(Context context) {
         // The launcher's focus glow, drawn small enough for a tile of the rail (the large one skips small shapes).
         final TvHomeGlass.SoftShadow glow = new TvHomeGlass.SoftShadow(TvHomeGlass.px(context, 12), TvHomeGlass.px(context, 18),
-                TvHomeGlass.px(context, 6), 0.6f, TvHomeGlass.FOCUS_GLOW | 0xFF000000);
+                TvHomeGlass.px(context, 6), 0.6f, TvHomeGlass.of(context).focusGlow | 0xFF000000);
         final android.graphics.Paint fill = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         fill.setColor(TvHomeLook.underWhite(TvHomeLook.accent(context))); // white symbol on it stays legible
         // As big as the account's picture above it (56 in the row's 72), so that it sits with the name beside it.
