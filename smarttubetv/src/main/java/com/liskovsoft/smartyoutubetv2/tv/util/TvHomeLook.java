@@ -1292,6 +1292,14 @@ public final class TvHomeLook {
                 }
             }
         };
+        for (View dock : new View[] {primary, secondary}) {
+            // A group that changes its buttons while it is compact (a change of the bar from More) keeps its outer edge.
+            dock.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+                if (r - l != or - ol) {
+                    v.setPivotX(v == primary ^ v.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL ? 0f : r - l);
+                }
+            });
+        }
         buttons.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override
             public void onViewAttachedToWindow(View v) {
@@ -2931,8 +2939,8 @@ public final class TvHomeLook {
     /**
      * The text and its code row go into the kit's ReadingPane, which takes the room left in the sheet: a text longer
      * than the sheet is read to its end with Down and Up (Leon, 08.12.2026: a description, Privacy and notices were
-     * cut and nothing moved). The text no longer takes the focus itself; OK in the pane opens the topmost link or time
-     * code wholly in sight, as OK on a chosen link did before.
+     * cut and nothing moved). The text no longer takes the focus itself; the pane chooses its links and time codes one
+     * after the other with Down and Up, OK opens the chosen one (kit ReadingPane version 2).
      */
     private static void readingPane(TextView text) {
         if (!(text.getParent() instanceof LinearLayout) || text.getParent() instanceof io.github.esteemworks.tv.ReadingPane) {
@@ -2953,7 +2961,6 @@ public final class TvHomeLook {
         text.setFocusable(false);
         io.github.esteemworks.tv.ReadingPane pane = new io.github.esteemworks.tv.ReadingPane(context).scale(TvHomeGlass.px(context, 1));
         pane.addView(column, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        pane.setOnClickListener(v -> openLinkInSight(pane, text));
         // A text to read takes the focus when the sheet opens, so the first Down already reads on. The pane decides
         // after its layout whether it can be reached; this runs after that.
         pane.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
@@ -2968,31 +2975,6 @@ public final class TvHomeLook {
             }
         });
         sheet.addView(pane, Math.min(at, sheet.getChildCount()), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-    }
-
-    /** The topmost link or time code of [text] that lies wholly in the pane's window, clicked. */
-    private static void openLinkInSight(View pane, TextView text) {
-        CharSequence body = text.getText();
-        android.text.Layout layout = text.getLayout();
-        if (!(body instanceof Spanned) || layout == null) {
-            return;
-        }
-        Spanned spanned = (Spanned) body;
-        int top = pane.getScrollY() - text.getTop() - text.getTotalPaddingTop();
-        int bottom = top + pane.getHeight();
-        android.text.style.ClickableSpan chosen = null;
-        int chosenAt = Integer.MAX_VALUE;
-        for (android.text.style.ClickableSpan span : spanned.getSpans(0, spanned.length(), android.text.style.ClickableSpan.class)) {
-            int start = spanned.getSpanStart(span);
-            int line = layout.getLineForOffset(start);
-            if (layout.getLineTop(line) >= top && layout.getLineBottom(line) <= bottom && start < chosenAt) {
-                chosen = span;
-                chosenAt = start;
-            }
-        }
-        if (chosen != null) {
-            chosen.onClick(text);
-        }
     }
 
     private static void textFace(TextView text) {
