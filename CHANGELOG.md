@@ -2,6 +2,10 @@
 
 Laterna follows SmartTube's version numbers; each entry names the SmartTube version it is built on.
 
+## 32.87.20 (SmartTube 32.87)
+
+- Search: OK on a suggestion, one from your history too, searches at once, also after a first search. Before, the focus fell into the field and the search stopped until it was started from the keyboard
+
 ## 32.87.19 (SmartTube 32.87)
 
 - Long texts (a video's description, Privacy and notices) are read to their end: Down and Up scroll by a page, the scroll track shows where you are, and OK opens the topmost link or time code in sight. Text that fits takes no focus
