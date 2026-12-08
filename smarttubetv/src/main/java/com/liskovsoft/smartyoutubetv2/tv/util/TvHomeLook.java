@@ -631,19 +631,18 @@ public final class TvHomeLook {
         sLooks.remove(activity);
         android.view.Window window = activity.getWindow();
         View decor = window != null ? window.getDecorView() : null;
-        if (decor != null && decor.getWidth() > 0 && decor.getHeight() > 0) {
+        if (decor != null && decor.getWidth() > 0 && decor.getHeight() > 0 && VERSION.SDK_INT >= 28) {
+            // The window's own drawing, recorded and rendered at half size; never a copy of the screen (PixelCopy):
+            // that read the video's buffers too, which crashed the TCL's driver. A video in the window stays out.
             try {
-                android.graphics.Bitmap shot = android.graphics.Bitmap.createBitmap(decor.getWidth() / 2,
-                        decor.getHeight() / 2, android.graphics.Bitmap.Config.ARGB_8888);
-                android.view.PixelCopy.request(window, shot, result -> {
-                    sFade = result == android.view.PixelCopy.SUCCESS ? shot : null;
-                    if (!activity.isFinishing() && !activity.isDestroyed()) {
-                        activity.recreate();
-                    }
-                }, new android.os.Handler(android.os.Looper.getMainLooper()));
-                return true;
+                android.graphics.Picture picture = new android.graphics.Picture();
+                android.graphics.Canvas canvas = picture.beginRecording(decor.getWidth() / 2, decor.getHeight() / 2);
+                canvas.scale(0.5f, 0.5f);
+                decor.draw(canvas);
+                picture.endRecording();
+                sFade = android.graphics.Bitmap.createBitmap(picture);
             } catch (RuntimeException | OutOfMemoryError e) {
-                // Built anew without the fade.
+                sFade = null; // built anew without the fade
             }
         }
         activity.recreate();
