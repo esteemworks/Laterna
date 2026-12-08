@@ -2,6 +2,13 @@
 
 Laterna follows SmartTube's version numbers; each entry names the SmartTube version it is built on.
 
+## 32.87.21 (SmartTube 32.87)
+
+- Player: buttons chosen for the bar, or switched on or off in the player settings, show at once, without opening the video again. Play, back and next still follow on the next video
+- Player: the SponsorBlock symbol sits in the middle of its button and is as large as the others
+- Long texts: Down and Up choose the links and time codes one after the other, OK opens the chosen one; where none is left in sight, Down and Up read on. A short text with links takes the focus for them
+- Kit piece `ReadingPane` version 2
+
 ## 32.87.20 (SmartTube 32.87)
 
 - Search: OK on a suggestion, one from your history too, searches at once, also after a first search. Before, the focus fell into the field and the search stopped until it was started from the keyboard
