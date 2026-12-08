@@ -2,6 +2,13 @@
 
 Laterna follows SmartTube's version numbers; each entry names the SmartTube version it is built on.
 
+## 32.87.22 (SmartTube 32.87)
+
+- Light mode: light glass and dark text as in Andito, with a day picture behind it. Under Settings, Laterna, "Light and dark" chooses Like Andito (the default while Andito is installed), With the sun, Light or Dark. The change shows at once, the old look fading into the new one
+- Every background has its day: the lanterns and the lanterns in depth by day, the magic lantern in both forms as a matinee with the house lights up
+- The player and anything over a video stay dark, and so does an OLED background in every mode
+- New background "Plain", without a picture, as Andito's: a few arcs of almost the same grey with a breath of the accent, light or dark with the mode, and as "Plain, OLED" in black with fine arcs in the accent
+
 ## 32.87.21 (SmartTube 32.87)
 
 - Player: buttons chosen for the bar, or switched on or off in the player settings, show at once, without opening the video again. Play, back and next still follow on the next video

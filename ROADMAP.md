@@ -5,9 +5,6 @@ the family's rules in EsteemWorks.Kit (`tv/STYLESHEET.md`) before any code. Done
 
 ## Next
 
-- **Light mode for morning and day.** A light scene and light glass from the morning until the evening, switching on its
-  own by the time of day or set by hand under Settings, Laterna. Needs its own tokens in the Kit (glass, text, focus
-  glow on light ground) and a light version of each background. Design first.
 - **A background for each world.** The scene follows the section: the lantern terrace for Home, a calmer one for Music,
   a stadium at night for Sports, and so on. Each drawn in code like the two we have, still holding still while the
   remote is in use.
