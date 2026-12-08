@@ -17,6 +17,7 @@ import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerConstants;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 
+import java.lang.ref.WeakReference;
 import java.util.Map;
 
 /**
@@ -71,7 +72,58 @@ public final class TvHomeButtons {
 
     /** After play, back and next: the live chat, if switched on. The rest of the main pill goes under More. */
     public static void primary(ArrayObjectAdapter adapter, Map<Integer, Action> actions, PlayerTweaksData tweaks) {
+        sPrimary = new WeakReference<>(adapter);
         add(adapter, actions, tweaks, PlayerTweaksData.PLAYER_BUTTON_CHAT, R.id.action_chat);
+    }
+
+    @Nullable
+    private static WeakReference<ArrayObjectAdapter> sPrimary;
+    @Nullable
+    private static WeakReference<ArrayObjectAdapter> sSecondary;
+    @Nullable
+    private static WeakReference<Map<Integer, Action>> sActions;
+    @Nullable
+    private static String sBuilt;
+
+    /**
+     * The player lays out its buttons once, when the video starts. A change on the page of the bar or to the buttons
+     * in SmartTube's settings, made from the player's More, shows at once: the other group is laid out again and the
+     * chat comes or goes. Called each tick of the player; does nothing while nothing changed.
+     */
+    public static void refresh(@Nullable Context context) {
+        ArrayObjectAdapter secondary = sSecondary == null ? null : sSecondary.get();
+        Map<Integer, Action> actions = sActions == null ? null : sActions.get();
+        if (!isOn(context) || secondary == null || actions == null) {
+            return;
+        }
+        PlayerTweaksData tweaks = PlayerTweaksData.instance(context);
+        if (signature(tweaks).equals(sBuilt)) {
+            return;
+        }
+        secondary.clear();
+        secondary(context, secondary, actions, tweaks);
+        ArrayObjectAdapter primary = sPrimary == null ? null : sPrimary.get();
+        Action chat = actions.get(R.id.action_chat);
+        if (primary != null && chat != null) {
+            int at = primary.indexOf(chat);
+            boolean on = tweaks.isPlayerButtonEnabled(PlayerTweaksData.PLAYER_BUTTON_CHAT);
+            if (on && at < 0) {
+                primary.add(chat);
+            } else if (!on && at >= 0) {
+                primary.removeItems(at, 1);
+            }
+        }
+    }
+
+    /** What the buttons were laid out from: the buttons in the bar and the ones switched on in SmartTube's settings. */
+    private static String signature(PlayerTweaksData tweaks) {
+        StringBuilder signature = new StringBuilder().append(LaternaData.bar()).append(':');
+        for (int[][] group : new int[][][] {SECOND, REST}) {
+            for (int[] button : group) {
+                signature.append(tweaks.isPlayerButtonEnabled(button[0]) ? '1' : '0');
+            }
+        }
+        return signature.append(tweaks.isPlayerButtonEnabled(PlayerTweaksData.PLAYER_BUTTON_CHAT) ? '1' : '0').toString();
     }
 
     /**
@@ -80,6 +132,9 @@ public final class TvHomeButtons {
      */
     public static void secondary(Context context, ArrayObjectAdapter adapter, Map<Integer, Action> actions,
                                  PlayerTweaksData tweaks) {
+        sSecondary = new WeakReference<>(adapter);
+        sActions = new WeakReference<>(actions);
+        sBuilt = signature(tweaks);
         for (int[][] group : new int[][][] {SECOND, REST}) {
             for (int[] button : group) {
                 if (LaternaData.inBar(button[0])) {

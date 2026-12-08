@@ -42,6 +42,7 @@ public final class TvHomeChapter {
                     return; // a newer watch owns this view
                 }
                 TvHomeNotch.tick(view, player);
+                TvHomeButtons.refresh(view.getContext());
                 update(player, view);
                 view.postDelayed(this, TICK_MS);
             }

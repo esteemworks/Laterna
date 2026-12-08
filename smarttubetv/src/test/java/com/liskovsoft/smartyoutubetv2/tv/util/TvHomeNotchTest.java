@@ -55,6 +55,14 @@ public class TvHomeNotchTest {
     }
 
     @Test
+    public void aChangedBarShowsAtOnce() throws IOException {
+        String chapter = read("src/main/java/com/liskovsoft/smartyoutubetv2/tv/util/TvHomeChapter.java");
+        String buttons = read("src/main/java/com/liskovsoft/smartyoutubetv2/tv/util/TvHomeButtons.java");
+        assertTrue("Each tick of the player lays the buttons out again if the choice changed",
+                chapter.contains("TvHomeButtons.refresh(view.getContext());") && buttons.contains("if (signature(tweaks).equals(sBuilt))"));
+    }
+
+    @Test
     public void theNotchMakesRoomForItsLine() throws IOException {
         String notch = read("src/main/java/com/liskovsoft/smartyoutubetv2/tv/util/TvHomeNotch.java");
         assertTrue("With the progress line the notch is 60 high, the line clear of the pictures",
