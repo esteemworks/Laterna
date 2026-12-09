@@ -199,14 +199,20 @@ public class LaternaSettingsPresenter extends BasePresenter<Void> {
     }
 
     /**
-     * The notch's page: whether it shows (SmartTube's clock over the video, which the notch replaces), what stands left
-     * and right of the time, the progress line, and the moments it names.
+     * The notch's page: whether it shows (SmartTube's clock over the video, which the notch replaces), its size, what
+     * stands left and right of the time, the progress line, and the moments it names.
      */
     private void showNotch() {
         AppDialogPresenter page = AppDialogPresenter.instance(getContext());
         PlayerData player = PlayerData.instance(getContext());
         page.appendSingleSwitch(UiOptionItem.from(getContext().getString(R.string.laterna_notch_show),
                 option -> player.setGlobalClockEnabled(option.isSelected()), player.isGlobalClockEnabled()));
+        List<OptionItem> sizes = new ArrayList<>();
+        sizes.add(UiOptionItem.from(getContext().getString(R.string.laterna_notch_normal),
+                option -> mData.setNotchSmall(false), !LaternaData.notchSmall()));
+        sizes.add(UiOptionItem.from(getContext().getString(R.string.laterna_notch_small),
+                option -> mData.setNotchSmall(true), LaternaData.notchSmall()));
+        page.appendRadioCategory(getContext().getString(R.string.laterna_notch_size), sizes);
         page.appendRadioCategory(getContext().getString(R.string.laterna_notch_left), notchChoices(true));
         page.appendRadioCategory(getContext().getString(R.string.laterna_notch_right), notchChoices(false));
         page.appendSingleSwitch(UiOptionItem.from(getContext().getString(R.string.laterna_notch_line), option -> {

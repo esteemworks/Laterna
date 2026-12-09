@@ -121,6 +121,7 @@ public final class LaternaData {
     private static int sNotchRight = 3; // NOTCH_TIME_LEFT
     private static boolean sNotchLine = true;
     private static boolean sNotchChapters = true;
+    private static boolean sNotchSmall;
     /** The launcher's color as last read, kept; null until it was read once. */
     @Nullable
     private static int[] sLauncherTones;
@@ -141,6 +142,7 @@ public final class LaternaData {
         sNotchRight = mPrefs.getInt("notchRight", NOTCH_TIME_LEFT);
         sNotchLine = mPrefs.getBoolean("notchLine", true);
         sNotchChapters = mPrefs.getBoolean("notchChapters", true);
+        sNotchSmall = mPrefs.getBoolean("notchSmall", false);
         String tones = mPrefs.getString("launcherTones", null);
         sLauncherTones = parseTones(tones);
         sLauncherName = mPrefs.getString("launcherName", "");
@@ -423,6 +425,16 @@ public final class LaternaData {
     /** Whether the notch names a chapter that begins. */
     public static boolean notchChapters() {
         return sNotchChapters;
+    }
+
+    /** Whether the notch is drawn small: flatter, with smaller type. */
+    public static boolean notchSmall() {
+        return sNotchSmall;
+    }
+
+    public void setNotchSmall(boolean small) {
+        sNotchSmall = small;
+        mPrefs.edit().putBoolean("notchSmall", small).apply();
     }
 
     public void setNotchLeft(int item) {
