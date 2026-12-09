@@ -36,7 +36,7 @@ import java.util.Date;
  * time it shows what was chosen in Laterna's settings (the channel's picture, a progress ring, the time left, when the
  * video ends, its likes, the chapter's number), and a thin line along its lower edge shows how far the video is. When a
  * new chapter begins, the tab widens for a few seconds and names it, then falls back. Nothing of the video's picture is
- * read.
+ * read. In Laterna's settings it can be made small: flatter, with smaller type.
  */
 public final class TvHomeNotch {
     /** How long a moment (a new chapter) holds the notch. */
@@ -69,6 +69,7 @@ public final class TvHomeNotch {
         notch.setVisibility(on ? View.VISIBLE : View.GONE);
         clock.setAlpha(on ? 0f : 1f);
         edge(root, on);
+        notch.size(LaternaData.notchSmall());
         notch.choose(LaternaData.notchLeft(), LaternaData.notchRight(), LaternaData.notchLine());
         notch.time(clockText(clock.getContext()));
         notch.date(dateText(clock.getContext()));
@@ -124,6 +125,7 @@ public final class TvHomeNotch {
             return;
         }
         Context context = root.getContext();
+        notch.size(LaternaData.notchSmall());
         notch.choose(LaternaData.notchLeft(), LaternaData.notchRight(), LaternaData.notchLine());
         notch.time(clockText(context));
         notch.date(dateText(context));
@@ -267,23 +269,33 @@ public final class TvHomeNotch {
         private final TextPaint mSoft = new TextPaint(Paint.ANTI_ALIAS_FLAG);
         private final Path mShape = new Path();
         private final RectF mArc = new RectF();
-        private final int mHeight;
+        /** Whether the measures below are the small notch's; null before the first size. */
+        @Nullable
+        private Boolean mSmall;
+        private int mHeight;
         /** The height while the progress line shows: the line gets a band of its own under the content. */
-        private final int mHeightLined;
-        private final float mShoulder;
-        private final float mCorner;
-        private final float mPad;
-        private final float mGap;
-        private final float mLine;
-        private final float mMaxTitle;
-        private final float mRing;
-        private final float mSmallGap;
+        private int mHeightLined;
+        /** Where the content's middle sits while the progress line shows. */
+        private float mMiddleLined;
+        /** How far the progress line's lower edge stays above the notch's. */
+        private float mLineFoot;
+        private float mShoulder;
+        private float mCorner;
+        private float mPad;
+        private float mGap;
+        private float mLine;
+        private float mMaxTitle;
+        private float mRing;
+        private float mSmallGap;
+        private float mDividerWidth;
+        private float mDividerHalf;
+        private int mAvatarSize;
         @Nullable
-        private final Drawable mSymbol;
+        private Drawable mSymbol;
         @Nullable
-        private final Drawable mSmallChapters;
+        private Drawable mSmallChapters;
         @Nullable
-        private final Drawable mThumb;
+        private Drawable mThumb;
         private String mTime = "";
         @Nullable
         private String mWord;
@@ -319,40 +331,68 @@ public final class TvHomeNotch {
 
         Notch(Context context) {
             super(context);
-            mHeight = TvHomeGlass.pxi(context, 52);
-            mHeightLined = TvHomeGlass.pxi(context, 60);
-            mShoulder = TvHomeGlass.px(context, 18);
-            mCorner = TvHomeGlass.px(context, 26);
-            mPad = TvHomeGlass.px(context, 30);
-            mGap = TvHomeGlass.px(context, 14);
-            mSmallGap = TvHomeGlass.px(context, 6);
-            mLine = TvHomeGlass.px(context, 3);
-            mMaxTitle = TvHomeGlass.px(context, 820);
-            mRing = TvHomeGlass.px(context, 30);
             mFill.setColor(0xFF000000);
             mTrack.setColor(0x29FFFFFF);
             mDone.setColor(TvHomeLook.accent(context));
             mDivider.setColor(0x2EFFFFFF);
             mRingTrack.setColor(0x38FFFFFF);
             mRingTrack.setStyle(Paint.Style.STROKE);
-            mRingTrack.setStrokeWidth(TvHomeGlass.px(context, 4));
             mRingDone.setColor(TvHomeLook.accent(context));
             mRingDone.setStyle(Paint.Style.STROKE);
-            mRingDone.setStrokeWidth(TvHomeGlass.px(context, 4));
             mRingDone.setStrokeCap(Paint.Cap.ROUND);
             mText.setColor(0xF0FFFFFF);
-            mText.setTypeface(TvHomeGlass.text(context, 700, 28));
-            mText.setTextSize(TvHomeGlass.px(context, 28));
             mText.setFontFeatureSettings("tnum");
             mSoft.setColor(ContextCompat.getColor(context, R.color.tvhome_text_soft));
-            mSoft.setTypeface(TvHomeGlass.text(context, 600, 24));
-            mSoft.setTextSize(TvHomeGlass.px(context, 24));
             mSoft.setFontFeatureSettings("tnum");
-            mSymbol = symbol(context, R.drawable.tvhome_ic_chapters, TvHomeLook.accentLight(context), 28);
-            mSmallChapters = symbol(context, R.drawable.tvhome_ic_chapters, TvHomeLook.accentLight(context), 24);
-            mThumb = symbol(context, R.drawable.tvhome_ic_thumb, ContextCompat.getColor(context, R.color.tvhome_text_soft), 24);
+            size(LaternaData.notchSmall());
             setFocusable(false);
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        }
+
+        /**
+         * The notch's measures, normal or small. The small notch is flatter (40 instead of 52, 46 instead of 60 with
+         * the line) and draws everything at four fifths. A change takes effect at once, also while a video plays.
+         */
+        void size(boolean small) {
+            if (mSmall != null && mSmall == small) {
+                return;
+            }
+            mSmall = small;
+            Context context = getContext();
+            float f = small ? 0.8f : 1f;
+            mHeight = TvHomeGlass.pxi(context, small ? 40 : 52);
+            mHeightLined = TvHomeGlass.pxi(context, small ? 46 : 60);
+            mMiddleLined = TvHomeGlass.px(context, small ? 19 : 25);
+            mLineFoot = TvHomeGlass.px(context, small ? 5.5f : 7);
+            mShoulder = TvHomeGlass.px(context, 18 * f);
+            mCorner = TvHomeGlass.px(context, 26 * f);
+            mPad = TvHomeGlass.px(context, 30 * f);
+            mGap = TvHomeGlass.px(context, 14 * f);
+            mSmallGap = TvHomeGlass.px(context, 6 * f);
+            mLine = TvHomeGlass.px(context, small ? 2.5f : 3);
+            mMaxTitle = TvHomeGlass.px(context, 820);
+            mRing = TvHomeGlass.px(context, 30 * f);
+            mDividerWidth = TvHomeGlass.px(context, 2);
+            mDividerHalf = TvHomeGlass.px(context, 12 * f);
+            mAvatarSize = TvHomeGlass.pxi(context, 34 * f);
+            mRingTrack.setStrokeWidth(TvHomeGlass.px(context, 4 * f));
+            mRingDone.setStrokeWidth(TvHomeGlass.px(context, 4 * f));
+            int text = Math.round(28 * f);
+            int soft = Math.round(24 * f);
+            mText.setTypeface(TvHomeGlass.text(context, 700, text));
+            mText.setTextSize(TvHomeGlass.px(context, text));
+            mSoft.setTypeface(TvHomeGlass.text(context, 600, soft));
+            mSoft.setTextSize(TvHomeGlass.px(context, soft));
+            mSymbol = symbol(context, R.drawable.tvhome_ic_chapters, TvHomeLook.accentLight(context), text);
+            mSmallChapters = symbol(context, R.drawable.tvhome_ic_chapters, TvHomeLook.accentLight(context), soft);
+            int softColor = ContextCompat.getColor(context, R.color.tvhome_text_soft);
+            mThumb = symbol(context, R.drawable.tvhome_ic_thumb, softColor, soft);
+            if (mAvatar != null) {
+                mAvatar.setBounds(0, 0, mAvatarSize, mAvatarSize);
+            }
+            mWidth = 0f;
+            requestLayout();
+            invalidate();
         }
 
         @Nullable
@@ -394,8 +434,7 @@ public final class TvHomeNotch {
         void avatar(@Nullable Drawable avatar) {
             mAvatar = avatar;
             if (avatar != null) {
-                int s = TvHomeGlass.pxi(getContext(), 34);
-                avatar.setBounds(0, 0, s, s);
+                avatar.setBounds(0, 0, mAvatarSize, mAvatarSize);
             }
             changed();
         }
@@ -469,7 +508,7 @@ public final class TvHomeNotch {
         /** The width of the resting notch: the time and what stands beside it, each with a divider between. */
         private float restWidth() {
             float w = mText.measureText(mTime) + 2 * mPad;
-            float divider = 2 * mGap + TvHomeGlass.px(getContext(), 2);
+            float divider = 2 * mGap + mDividerWidth;
             float left = partWidth(mLeft);
             float right = partWidth(mRight);
             if (left > 0f) {
@@ -574,15 +613,16 @@ public final class TvHomeNotch {
             canvas.save();
             canvas.clipRect(left, 0, right, h);
             // With the line the notch is 60 high and the content centred 25 down: 8 between the picture (34) and the line.
-            float middle = line() ? TvHomeGlass.px(getContext(), 25) : h / 2;
+            // Small, it is 46 high and the content centred 19 down: 5 between the picture (27) and the line.
+            float middle = line() ? mMiddleLined : h / 2;
             float base = middle - (mText.descent() + mText.ascent()) / 2;
             float softBase = middle - (mSoft.descent() + mSoft.ascent()) / 2;
             if (mShown < 1f) {
                 int alpha = Math.round(255 * (1f - mShown));
                 float total = restWidth() - 2 * mPad;
                 float x = (left + right) / 2 - total / 2;
-                float divider = TvHomeGlass.px(getContext(), 2);
-                float dividerHalf = TvHomeGlass.px(getContext(), 12);
+                float divider = mDividerWidth;
+                float dividerHalf = mDividerHalf;
                 float lw = partWidth(mLeft);
                 if (lw > 0f) {
                     drawPart(canvas, mLeft, x, middle, softBase, alpha);
@@ -631,7 +671,7 @@ public final class TvHomeNotch {
             if (line()) {
                 float from = left + mCorner;
                 float to = right - mCorner;
-                float y = h - TvHomeGlass.px(getContext(), 7);
+                float y = h - mLineFoot;
                 float r = mLine / 2;
                 canvas.drawRoundRect(from, y - mLine, to, y, r, r, mTrack);
                 if (mProgress > 0f) {

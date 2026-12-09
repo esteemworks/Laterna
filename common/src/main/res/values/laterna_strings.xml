@@ -42,6 +42,9 @@
     <!-- The notch in the player (TvHomeNotch): what it shows beside the time. -->
     <string name="laterna_notch">Notch</string>
     <string name="laterna_notch_show">Show the notch</string>
+    <string name="laterna_notch_size">Size</string>
+    <string name="laterna_notch_normal">Normal</string>
+    <string name="laterna_notch_small">Small</string>
     <string name="laterna_notch_left">Left</string>
     <string name="laterna_notch_right">Right</string>
     <string name="laterna_notch_line">Progress line</string>

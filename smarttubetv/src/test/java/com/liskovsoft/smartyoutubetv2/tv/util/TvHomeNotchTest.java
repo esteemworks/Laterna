@@ -66,7 +66,17 @@ public class TvHomeNotchTest {
     public void theNotchMakesRoomForItsLine() throws IOException {
         String notch = read("src/main/java/com/liskovsoft/smartyoutubetv2/tv/util/TvHomeNotch.java");
         assertTrue("With the progress line the notch is 60 high, the line clear of the pictures",
-                notch.contains("mHeightLined = TvHomeGlass.pxi(context, 60)") && notch.contains("line() ? mHeightLined : mHeight"));
+                notch.contains("mHeightLined = TvHomeGlass.pxi(context, small ? 46 : 60)")
+                        && notch.contains("line() ? mHeightLined : mHeight"));
+    }
+
+    @Test
+    public void theSmallNotchIsFlatterAndFollowsAtOnce() throws IOException {
+        String notch = read("src/main/java/com/liskovsoft/smartyoutubetv2/tv/util/TvHomeNotch.java");
+        assertTrue("Small, the notch is 40 high instead of 52 and draws at four fifths",
+                notch.contains("mHeight = TvHomeGlass.pxi(context, small ? 40 : 52)") && notch.contains("float f = small ? 0.8f : 1f"));
+        assertTrue("Each tick of the player takes the chosen size, so a change shows without a new video",
+                notch.split("notch.size\\(LaternaData.notchSmall\\(\\)\\);", -1).length == 3);
     }
 
     @Test
