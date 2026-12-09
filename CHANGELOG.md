@@ -2,6 +2,10 @@
 
 Laterna follows SmartTube's version numbers; each entry names the SmartTube version it is built on.
 
+## 32.87.24 (SmartTube 32.87)
+
+- Notch: a small size, flatter and with smaller type. Under Settings, Laterna, Notch, "Size" chooses Normal or Small, and a change shows at once, also while a video plays
+
 ## 32.87.23 (SmartTube 32.87)
 
 - Player: the likes, the dislikes and the channel's subscribers are back, on a quiet line of their own under channel, chapter, views and date, the likes and dislikes behind the thin thumbs of the buttons
