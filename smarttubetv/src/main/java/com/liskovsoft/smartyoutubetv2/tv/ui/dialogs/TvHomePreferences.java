@@ -344,6 +344,12 @@ public final class TvHomePreferences {
         View icon = holder.findViewById(android.R.id.icon);
         if (icon instanceof ImageView && icon.getVisibility() == View.VISIBLE) {
             Context context = icon.getContext();
+            // SmartTube's symbols are drawn white: in the light look they take the look's ink, as the bar's do. A
+            // picture or a color's disc keeps its own colors. Rows share their views: set on every bind.
+            ImageView image = (ImageView) icon;
+            boolean symbol = image.getDrawable() instanceof android.graphics.drawable.VectorDrawable;
+            image.setImageTintList(symbol && TvHomeGlass.of(context).light
+                    ? android.content.res.ColorStateList.valueOf(ContextCompat.getColor(context, R.color.tvhome_icon)) : null);
             int size = TvHomeGlass.pxi(context, 36);
             ViewGroup.LayoutParams lp = icon.getLayoutParams();
             if (lp != null && lp.width != size) {
