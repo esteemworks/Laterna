@@ -2,6 +2,10 @@
 
 Laterna follows SmartTube's version numbers; each entry names the SmartTube version it is built on.
 
+## 32.87.25 (SmartTube 32.87)
+
+- Light mode: the symbols of the settings and the EsteemWorks name under About are dark on the light glass instead of white on white
+
 ## 32.87.24 (SmartTube 32.87)
 
 - Notch: a small size, flatter and with smaller type. Under Settings, Laterna, Notch, "Size" chooses Normal or Small, and a change shows at once, also while a video plays
