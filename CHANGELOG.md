@@ -2,6 +2,13 @@
 
 Laterna follows SmartTube's version numbers; each entry names the SmartTube version it is built on.
 
+## 32.87.31 (SmartTube 32.87)
+
+- The channel list under Channels shows each channel as a row of the menus: its picture round, its name beside it, a soft plate on the row with the focus and a point in the accent where there is something new, instead of SmartTube's grey bars
+- A channel's page has the bar of the start page at the upper right: search, notifications, account, settings and the clock. Up from the videos leads into it, and the videos come back into place
+- A channel's page shows the channel's picture also when it was opened from a video or a link, as long as Laterna has met the channel before
+- The comments sheet has the scroll track of the other sheets, clear of the round corners, and its rows the menus' plate
+
 ## 32.87.30 (SmartTube 32.87)
 
 - Long titles read on: on the card with the focus a cut title moves up a line at a time after a second and comes back, the player's title runs sideways while it is shown, and so do a channel's name on its card and the heads of menus and sheets

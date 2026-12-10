@@ -225,6 +225,7 @@ public final class TvHomeLook {
             headParams.setMarginStart(dp(c, 20) + dp(c, GRID_MARGIN_DP));
             headParams.setMarginEnd(dp(c, 48));
             content.addView(head, headParams);
+            channelBar(content);
         }
 
         String title = null;
@@ -256,6 +257,13 @@ public final class TvHomeLook {
         if (title == null && channelId != null) {
             title = channelId.startsWith("@") ? channelId.substring(1) : channelId;
         }
+        // Opened from a video or a link, the channel item carries no picture: the one Laterna met on a card, in the
+        // channel list or under a video stands in.
+        if (avatarUrl == null) {
+            avatarUrl = TvHomeAvatars.url(c, channelId != null ? channelId : channel != null ? channel.channelId : null, title);
+        } else {
+            TvHomeAvatars.remember(c, channelId, title, avatarUrl);
+        }
         ((TextView) head.findViewById(R.id.tvhome_channel_name)).setText(title);
         TextView subs = head.findViewById(R.id.tvhome_channel_subs);
         subs.setText(count);
@@ -266,6 +274,37 @@ public final class TvHomeLook {
             picture.setTag(avatarUrl);
             com.bumptech.glide.Glide.with(c).load(avatarUrl).into(picture);
         }
+    }
+
+    /**
+     * The bar of the start page on the channel page as well (Leon, 10.12.2026): search, bell, account, gear and the
+     * clock at the upper right, the same title view as Browse's, its big section title left out (the channel's head
+     * stands there).
+     */
+    private static void channelBar(ViewGroup content) {
+        Context c = content.getContext();
+        if (content.findViewById(R.id.browse_title_group) != null) {
+            return;
+        }
+        View inflated = android.view.LayoutInflater.from(c).inflate(R.layout.lb_browse_title, content, false);
+        if (!(inflated instanceof androidx.leanback.widget.TitleView)) {
+            return;
+        }
+        androidx.leanback.widget.TitleView bar = (androidx.leanback.widget.TitleView) inflated;
+        bar.setOnSearchClickedListener(v -> com.liskovsoft.smartyoutubetv2.common.app.presenters.SearchPresenter
+                .instance(v.getContext()).startSearch(null));
+        content.addView(bar, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
+        // The title view builds its points once it is in a window. Its first call sets them up and hides the search
+        // again (SmartTube's buttons setting), the second shows it, as Browse's repeated calls do.
+        bar.post(() -> {
+            bar.updateComponentsVisibility(androidx.leanback.widget.TitleViewAdapter.FULL_VIEW_VISIBLE);
+            bar.updateComponentsVisibility(androidx.leanback.widget.TitleViewAdapter.FULL_VIEW_VISIBLE);
+            View section = bar.findViewById(R.id.tvhome_section_title);
+            if (section != null) {
+                section.setVisibility(View.GONE);
+            }
+        });
     }
 
     /**
@@ -290,6 +329,35 @@ public final class TvHomeLook {
                 }
             }
             float target = inside ? 1f : 0f;
+            // Up from the row goes on to the bar: the rows then come back to the videos, else the hidden row's room
+            // stays open above them.
+            boolean wasInside = false;
+            for (View v = before; v != null; v = v.getParent() instanceof View ? (View) v.getParent() : null) {
+                if (v == row) {
+                    wasInside = true;
+                    break;
+                }
+            }
+            // The row sits in a holder of the rows' list, a few levels down.
+            View item = row;
+            while (item.getParent() instanceof View && !(item.getParent() instanceof androidx.leanback.widget.BaseGridView)) {
+                item = (View) item.getParent();
+            }
+            if (wasInside && !inside && item.getParent() instanceof androidx.leanback.widget.BaseGridView) {
+                androidx.leanback.widget.BaseGridView rows = (androidx.leanback.widget.BaseGridView) item.getParent();
+                boolean inRows = false;
+                for (View v = now; v != null; v = v.getParent() instanceof View ? (View) v.getParent() : null) {
+                    if (v == rows) {
+                        inRows = true;
+                        break;
+                    }
+                }
+                int at = rows.getChildAdapterPosition(item);
+                if (!inRows && at != androidx.recyclerview.widget.RecyclerView.NO_POSITION
+                        && rows.getAdapter() != null && at + 1 < rows.getAdapter().getItemCount()) {
+                    rows.setSelectedPositionSmooth(at + 1);
+                }
+            }
             if (row.getAlpha() != target) {
                 row.animate().alpha(target).setDuration(TvHomeGlass.ms(row.getContext(), inside ? TvHomeGlass.FOCUS_IN : TvHomeGlass.FOCUS_OUT))
                         .setInterpolator(TvHomeGlass.EASE_OUT).start();
@@ -2074,6 +2142,86 @@ public final class TvHomeLook {
      * A row of a menu or settings sheet as on the launcher: the lit plate with its edge of light fades in with the
      * focus, the name in the text cut, a second line soft below it.
      */
+    /**
+     * A channel in the list beside its videos (Subscriptions by channel) as a row of the launcher's menus, not
+     * SmartTube's grey bar: the channel's picture round 48, its name 28 beside it, the lit plate of radius 16 with the
+     * focus, a soft light on a press, and a dot in the accent at the end while the channel has something new instead
+     * of a red bar. False while the look is off.
+     */
+    public static boolean channelRow(View container) {
+        Context c = container.getContext();
+        if (!isOn(c)) {
+            return false;
+        }
+        TvHomeGlass.FocusPlate plate = new TvHomeGlass.FocusPlate(c, TvHomeGlass.px(c, 16));
+        plate.setAlpha(0);
+        container.setTag(R.id.tvhome_menu_row, plate);
+        container.setBackground(plate);
+        container.setForeground(TvHomeGlass.pressLight(c, TvHomeGlass.px(c, 16)));
+        if (android.os.Build.VERSION.SDK_INT >= 26) {
+            container.setDefaultFocusHighlightEnabled(false);
+        }
+        View wrapper = container.findViewById(R.id.channel_card_wrapper);
+        if (wrapper instanceof LinearLayout) {
+            ((LinearLayout) wrapper).setGravity(Gravity.CENTER_VERTICAL);
+            wrapper.setMinimumHeight(TvHomeGlass.pxi(c, 72));
+            wrapper.setPaddingRelative(TvHomeGlass.pxi(c, 12), 0, TvHomeGlass.pxi(c, 12), 0);
+        }
+        View image = container.findViewById(R.id.channel_image);
+        if (image instanceof ImageView) {
+            int size = TvHomeGlass.pxi(c, 48);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(size, size);
+            params.gravity = Gravity.CENTER_VERTICAL;
+            image.setLayoutParams(params);
+            ((ImageView) image).setScaleType(ImageView.ScaleType.CENTER_CROP);
+            ((ImageView) image).setAdjustViewBounds(false);
+            image.setOutlineProvider(new ViewOutlineProvider() {
+                @Override
+                public void getOutline(View view, Outline outline) {
+                    outline.setOval(0, 0, view.getWidth(), view.getHeight());
+                }
+            });
+            image.setClipToOutline(true);
+        }
+        View name = container.findViewById(R.id.channel_title);
+        if (name instanceof TextView) {
+            TextView text = (TextView) name;
+            text.setTypeface(TvHomeGlass.text(c, 500, 28));
+            text.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(c, 28));
+            text.setIncludeFontPadding(false);
+            text.setBackground(null);
+            text.setPaddingRelative(TvHomeGlass.pxi(c, 16), 0, 0, 0);
+            text.setCompoundDrawablePadding(TvHomeGlass.pxi(c, 12));
+        }
+        return true;
+    }
+
+    /** A channel row's light: the plate with the focus, the name in full colour then, soft else, the dot while new. */
+    public static void channelRowLit(View container, boolean focused, boolean fresh) {
+        Object plate = container.getTag(R.id.tvhome_menu_row);
+        if (!(plate instanceof TvHomeGlass.FocusPlate)) {
+            return;
+        }
+        Context c = container.getContext();
+        fade(container, (TvHomeGlass.FocusPlate) plate, focused);
+        View name = container.findViewById(R.id.channel_title);
+        if (name instanceof TextView) {
+            TextView text = (TextView) name;
+            text.setBackground(null);
+            text.setTextColor(ContextCompat.getColor(c, focused ? R.color.tvhome_text : R.color.tvhome_text_soft));
+            android.graphics.drawable.Drawable dot = null;
+            if (fresh) {
+                GradientDrawable round = new GradientDrawable();
+                round.setShape(GradientDrawable.OVAL);
+                round.setColor(accent(c));
+                int size = TvHomeGlass.pxi(c, 12);
+                round.setBounds(0, 0, size, size);
+                dot = round;
+            }
+            text.setCompoundDrawablesRelative(null, null, dot, null);
+        }
+    }
+
     static void menuRow(View row) {
         Context context = row.getContext();
         if (row.getTag(R.id.tvhome_notice) != null) {

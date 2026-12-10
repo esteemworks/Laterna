@@ -133,10 +133,14 @@ final class TvHomeTrack extends RecyclerView.ItemDecoration {
         }
         // How long the whole list is and how far it has rolled, from the entries laid out: they differ in height,
         // so an even spread over the laid out ones stands for the rest.
+        // A list laid out in reverse (the comments, newest at the bottom) has its first entry at the bottom: the
+        // entry at the top of the screen is then the one with the highest position.
+        boolean reversed = list.getLayoutManager() instanceof androidx.recyclerview.widget.LinearLayoutManager
+                && ((androidx.recyclerview.widget.LinearLayoutManager) list.getLayoutManager()).getReverseLayout();
         int firstPos = Integer.MAX_VALUE;
         int lastPos = -1;
-        int firstTop = 0;
-        int lastBottom = 0;
+        int highest = Integer.MAX_VALUE;
+        int lowest = Integer.MIN_VALUE;
         for (int i = 0; i < list.getChildCount(); i++) {
             View child = list.getChildAt(i);
             int pos = list.getChildAdapterPosition(child);
@@ -145,24 +149,21 @@ final class TvHomeTrack extends RecyclerView.ItemDecoration {
             }
             int top = (int) (child.getTop() + child.getTranslationY());
             int bottom = (int) (child.getBottom() + child.getTranslationY());
-            if (pos < firstPos) {
-                firstPos = pos;
-                firstTop = top;
-            }
-            if (pos > lastPos) {
-                lastPos = pos;
-                lastBottom = bottom;
-            }
+            firstPos = Math.min(firstPos, pos);
+            lastPos = Math.max(lastPos, pos);
+            highest = Math.min(highest, top);
+            lowest = Math.max(lowest, bottom);
         }
         if (lastPos < 0) {
             return false;
         }
         int top = mWindow.top(list);
         int bottom = mWindow.bottom(list);
-        float each = (lastBottom - firstTop) / (float) (lastPos - firstPos + 1);
+        float each = (lowest - highest) / (float) (lastPos - firstPos + 1);
         mWhole = each * count;
         mSeen = bottom - top;
-        mRolled = firstPos * each + (top - firstTop);
+        int above = reversed ? count - 1 - lastPos : firstPos; // entries above the topmost one laid out
+        mRolled = above * each + (top - highest);
         return each > 0 && mWhole > mSeen + 1; // what fits has no track and no fade
     }
 

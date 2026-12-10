@@ -64,6 +64,8 @@ public class ChannelCardPresenter extends LongClickPresenter {
         TextView textView = container.findViewById(R.id.channel_title);
         textView.setBackgroundColor(mDefaultBackgroundColor);
         textView.setTextColor(mDefaultTextColor);
+        // TV Home: a row of the launcher's menus, see TvHomeLook.channelRow.
+        boolean row = TvHomeLook.channelRow(container);
 
         boolean autoScrollEnabled = isCardTextAutoScrollEnabled(context);
         if (autoScrollEnabled) {
@@ -71,14 +73,17 @@ public class ChannelCardPresenter extends LongClickPresenter {
         }
 
         container.setOnFocusChangeListener((v, hasFocus) -> {
+            if (row) {
+                TvHomeLook.channelRowLit(container, hasFocus, textView.getTag(R.id.channel_new_content) != null);
+                com.liskovsoft.smartyoutubetv2.tv.util.TvHomeTicker.follow(textView, hasFocus);
+                return;
+            }
             int backgroundColor = hasFocus ? mSelectedBackgroundColor :
                     textView.getTag(R.id.channel_new_content) != null ? mNewContentBackgroundColor : mDefaultBackgroundColor;
             int textColor = hasFocus ? mSelectedTextColor : mDefaultTextColor;
             
             textView.setBackgroundColor(backgroundColor);
             textView.setTextColor(textColor);
-            // TV Home: a cut name reads on while the card has the focus.
-            com.liskovsoft.smartyoutubetv2.tv.util.TvHomeTicker.follow(textView, hasFocus);
 
             if (!autoScrollEnabled) {
                 return;
@@ -110,6 +115,7 @@ public class ChannelCardPresenter extends LongClickPresenter {
         // We should setup props each time because object may be reused by the underlying RecyclerView
         textView.setBackgroundColor(video.hasNewContent ? mNewContentBackgroundColor : mDefaultBackgroundColor);
         textView.setTag(R.id.channel_new_content, video.hasNewContent ? true : null);
+        TvHomeLook.channelRowLit(viewHolder.view, viewHolder.view.hasFocus(), video.hasNewContent);
 
 
         ImageView imageView = viewHolder.view.findViewById(R.id.channel_image);

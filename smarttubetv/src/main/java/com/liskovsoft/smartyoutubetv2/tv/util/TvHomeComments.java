@@ -106,6 +106,19 @@ public final class TvHomeComments {
             return;
         }
         list.setTag(R.id.tvhome_sheet_rows, Boolean.TRUE);
+        // Where one is in a long thread, as in the other sheets: in the 20 beside the rows, its ends 56 inside, clear
+        // of the fades and the round corners. The list fades itself, the track does not.
+        TvHomeTrack.attach(list, new TvHomeTrack.Window() {
+            @Override
+            public int top(RecyclerView view) {
+                return 0;
+            }
+
+            @Override
+            public int bottom(RecyclerView view) {
+                return view.getHeight();
+            }
+        }, TvHomeGlass.pxi(c, 8), TvHomeGlass.pxi(c, 56), false);
         int before = TvHomeGlass.pxi(c, 12);
         int after = TvHomeGlass.pxi(c, 40);
         list.addItemDecoration(new RecyclerView.ItemDecoration() {
@@ -156,7 +169,7 @@ public final class TvHomeComments {
         if (row.getTag(R.id.tvhome_comment_row) == null) {
             row.setTag(R.id.tvhome_comment_row, Boolean.TRUE);
             StateListDrawable plate = new StateListDrawable();
-            plate.addState(new int[] {android.R.attr.state_focused}, new TvHomeGlass.FocusPlate(c, TvHomeGlass.px(c, 28)));
+            plate.addState(new int[] {android.R.attr.state_focused}, new TvHomeGlass.FocusPlate(c, TvHomeGlass.px(c, 16)));
             plate.addState(new int[] {}, new ColorDrawable(0));
             row.setBackground(plate);
             int padH = TvHomeGlass.pxi(c, 26);
