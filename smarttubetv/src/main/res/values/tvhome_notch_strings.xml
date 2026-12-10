@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The notch in the overview (TvHomeNotchBrowse): how long a live has run. -->
+    <string name="tvhome_notch_live_hours">Live for %1$d h %2$d min</string>
+    <string name="tvhome_notch_live_minutes">Live for %1$d min</string>
+</resources>

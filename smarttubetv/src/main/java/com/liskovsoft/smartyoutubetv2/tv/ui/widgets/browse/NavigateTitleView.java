@@ -241,6 +241,7 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
         mGlobalClock.setVisibility(mIsGlobalClockEnabled ? View.VISIBLE : View.GONE);
         mGlobalDate.setVisibility(mIsGlobalClockEnabled ? View.VISIBLE : View.GONE);
         TvHomeLook.tidyTitle(mSearchOrbView);
+        com.liskovsoft.smartyoutubetv2.tv.util.TvHomeNotchBrowse.apply(mGlobalClock); // TV Home: the notch tells the time in the overview
 
         Utils.postDelayed(this::updateAccountIcon, 1_000); // give a time to engine to fetch an updated icon url
         //updateAccountIcon();
@@ -262,6 +263,7 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
 
         if (hasWindowFocus) { // pip window closed, dialog closed
             applyPipParameters();
+            com.liskovsoft.smartyoutubetv2.tv.util.TvHomeNotchBrowse.apply(mGlobalClock); // TV Home: the notch's settings may have changed
         }
     }
 

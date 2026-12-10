@@ -123,11 +123,12 @@ public class LaternaSettingsPresenter extends BasePresenter<Void> {
         return getContext().getString(R.string.laterna_bar_count, barCount());
     }
 
-    /** What the notch's row says: what stands beside the time, or Off. */
+    /** What the notch's row says: where it shows, the player, the overview or both, or Off. */
     public String notchValue() {
-        return PlayerData.instance(getContext()).isGlobalClockEnabled()
-                ? notchName(LaternaData.notchLeft()) + ", " + notchName(LaternaData.notchRight())
-                : getContext().getString(R.string.laterna_notch_off);
+        boolean player = PlayerData.instance(getContext()).isGlobalClockEnabled();
+        boolean browse = LaternaData.notchBrowse();
+        return getContext().getString(player && browse ? R.string.laterna_notch_where_both : player
+                ? R.string.laterna_notch_where_player : browse ? R.string.laterna_notch_where_browse : R.string.laterna_notch_off);
     }
 
     /** A row with how many buttons stand in the bar, leading to the page that chooses them. */
@@ -173,18 +174,28 @@ public class LaternaSettingsPresenter extends BasePresenter<Void> {
         page.showDialog(getContext().getString(R.string.laterna_bar));
     }
 
-    /** The names of what the notch can show, in the order of LaternaData.NOTCH_ITEMS. */
-    private static final int[] NOTCH_NAMES = {R.string.laterna_notch_off, R.string.laterna_notch_channel,
-            R.string.laterna_notch_ring, R.string.laterna_notch_left_time, R.string.laterna_notch_ends,
-            R.string.laterna_notch_likes, R.string.laterna_notch_chapter, R.string.laterna_notch_date};
-
-    private String notchName(int item) {
-        for (int i = 0; i < LaternaData.NOTCH_ITEMS.length; i++) {
-            if (LaternaData.NOTCH_ITEMS[i] == item) {
-                return getContext().getString(NOTCH_NAMES[i]);
-            }
+    /** The names of what the notch can show beside its time, in the player and in the overview. */
+    private int notchNameId(int item) {
+        switch (item) {
+            case LaternaData.NOTCH_CHANNEL:
+                return R.string.laterna_notch_channel;
+            case LaternaData.NOTCH_RING:
+                return R.string.laterna_notch_ring;
+            case LaternaData.NOTCH_TIME_LEFT:
+                return R.string.laterna_notch_left_time;
+            case LaternaData.NOTCH_ENDS:
+                return R.string.laterna_notch_ends;
+            case LaternaData.NOTCH_LIKES:
+                return R.string.laterna_notch_likes;
+            case LaternaData.NOTCH_CHAPTER:
+                return R.string.laterna_notch_chapter;
+            case LaternaData.NOTCH_CARD_CHANNEL:
+                return R.string.laterna_notch_card_channel;
+            case LaternaData.NOTCH_CARD_DETAILS:
+                return R.string.laterna_notch_card_details;
+            default:
+                return R.string.laterna_notch_off;
         }
-        return getContext().getString(R.string.laterna_notch_off);
     }
 
     /** A row that says what the notch shows, leading to its page (design N5). */
@@ -199,27 +210,43 @@ public class LaternaSettingsPresenter extends BasePresenter<Void> {
     }
 
     /**
-     * The notch's page: whether it shows (SmartTube's clock over the video, which the notch replaces), its size, what
-     * stands left and right of the time, the progress line, and the moments it names.
+     * The notch's page: its size and whether its clock shows the date; then, in the player, whether it shows there
+     * (SmartTube's clock over the video, which the notch replaces), what stands left and right of the time and the
+     * progress line; in the overview, whether it shows there (it takes the time from the bar) and what stands beside
+     * the time about the card with the focus; last the moments it names.
      */
     private void showNotch() {
         AppDialogPresenter page = AppDialogPresenter.instance(getContext());
         PlayerData player = PlayerData.instance(getContext());
-        page.appendSingleSwitch(UiOptionItem.from(getContext().getString(R.string.laterna_notch_show),
-                option -> player.setGlobalClockEnabled(option.isSelected()), player.isGlobalClockEnabled()));
         List<OptionItem> sizes = new ArrayList<>();
         sizes.add(UiOptionItem.from(getContext().getString(R.string.laterna_notch_normal),
                 option -> mData.setNotchSmall(false), !LaternaData.notchSmall()));
         sizes.add(UiOptionItem.from(getContext().getString(R.string.laterna_notch_small),
                 option -> mData.setNotchSmall(true), LaternaData.notchSmall()));
         page.appendRadioCategory(getContext().getString(R.string.laterna_notch_size), sizes);
-        page.appendRadioCategory(getContext().getString(R.string.laterna_notch_left), notchChoices(true));
-        page.appendRadioCategory(getContext().getString(R.string.laterna_notch_right), notchChoices(false));
+        page.appendSingleSwitch(UiOptionItem.from(getContext().getString(R.string.laterna_notch_show_date), option -> {
+            if (option.isSelected() != LaternaData.notchDate()) {
+                mData.setNotchDate(option.isSelected());
+            }
+        }, LaternaData.notchDate()));
+        page.appendCategory(OptionCategory.header(getContext().getString(R.string.laterna_notch_in_player)));
+        page.appendSingleSwitch(UiOptionItem.from(getContext().getString(R.string.laterna_notch_show),
+                option -> player.setGlobalClockEnabled(option.isSelected()), player.isGlobalClockEnabled()));
+        page.appendRadioCategory(getContext().getString(R.string.laterna_notch_left), notchChoices(false, true));
+        page.appendRadioCategory(getContext().getString(R.string.laterna_notch_right), notchChoices(false, false));
         page.appendSingleSwitch(UiOptionItem.from(getContext().getString(R.string.laterna_notch_line), option -> {
             if (option.isSelected() != LaternaData.notchLine()) {
                 mData.setNotchLine(option.isSelected());
             }
         }, LaternaData.notchLine()));
+        page.appendCategory(OptionCategory.header(getContext().getString(R.string.laterna_notch_in_browse)));
+        page.appendSingleSwitch(UiOptionItem.from(getContext().getString(R.string.laterna_notch_show), option -> {
+            if (option.isSelected() != LaternaData.notchBrowse()) {
+                mData.setNotchBrowse(option.isSelected());
+            }
+        }, LaternaData.notchBrowse()));
+        page.appendRadioCategory(getContext().getString(R.string.laterna_notch_left), notchChoices(true, true));
+        page.appendRadioCategory(getContext().getString(R.string.laterna_notch_right), notchChoices(true, false));
         page.appendCategory(OptionCategory.header(getContext().getString(R.string.laterna_notch_moments)));
         page.appendSingleSwitch(UiOptionItem.from(getContext().getString(R.string.laterna_notch_chapters), option -> {
             if (option.isSelected() != LaternaData.notchChapters()) {
@@ -229,13 +256,18 @@ public class LaternaSettingsPresenter extends BasePresenter<Void> {
         page.showDialog(getContext().getString(R.string.laterna_notch));
     }
 
-    private List<OptionItem> notchChoices(boolean left) {
+    /** The choices for one side, in the player or in the overview. */
+    private List<OptionItem> notchChoices(boolean browse, boolean left) {
         List<OptionItem> options = new ArrayList<>();
-        int chosen = left ? LaternaData.notchLeft() : LaternaData.notchRight();
-        for (int i = 0; i < LaternaData.NOTCH_ITEMS.length; i++) {
-            int item = LaternaData.NOTCH_ITEMS[i];
-            options.add(UiOptionItem.from(getContext().getString(NOTCH_NAMES[i]), option -> {
-                if (left) {
+        int chosen = browse ? (left ? LaternaData.notchBrowseLeft() : LaternaData.notchBrowseRight())
+                : (left ? LaternaData.notchLeft() : LaternaData.notchRight());
+        for (int item : browse ? LaternaData.NOTCH_BROWSE_ITEMS : LaternaData.NOTCH_ITEMS) {
+            options.add(UiOptionItem.from(getContext().getString(notchNameId(item)), option -> {
+                if (browse && left) {
+                    mData.setNotchBrowseLeft(item);
+                } else if (browse) {
+                    mData.setNotchBrowseRight(item);
+                } else if (left) {
                     mData.setNotchLeft(item);
                 } else {
                     mData.setNotchRight(item);

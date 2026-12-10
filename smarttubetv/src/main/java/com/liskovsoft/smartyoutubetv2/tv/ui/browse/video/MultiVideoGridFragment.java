@@ -433,6 +433,7 @@ public class MultiVideoGridFragment extends MultiGridFragment implements VideoSe
                                    RowPresenter.ViewHolder rowViewHolder, Row row) {
             if (item instanceof Video) {
                 mMainPresenter.onVideoItemSelected((Video) item);
+                com.liskovsoft.smartyoutubetv2.tv.util.TvHomeNotchBrowse.focus(itemViewHolder.view, (Video) item); // TV Home: the notch tells what the card does not
 
                 // Not working: Exception: Cannot call this method while RecyclerView is computing a layout
                 // Change unwatched state (remove red mark).

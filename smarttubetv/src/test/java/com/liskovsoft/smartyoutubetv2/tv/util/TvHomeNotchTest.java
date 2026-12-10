@@ -7,13 +7,19 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
+import com.liskovsoft.smartyoutubetv2.common.prefs.NotchSlots;
+
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /**
  * The notch's times read like the player's, the player's buttons stand side by side and name themselves in a tooltip
  * under their group, the playback mode is a page of choices, the notch makes room for its line, and one veil lies
- * under controls and suggestions (32.87.8). Plain JUnit.
+ * under controls and suggestions (32.87.8). The notch shows app-wide (10.12.2026): the date became its clock's switch,
+ * and in the overview it never repeats what the card shows. Plain JUnit.
  */
 public class TvHomeNotchTest {
     @Test
@@ -100,6 +106,90 @@ public class TvHomeNotchTest {
         String look = read("src/main/java/com/liskovsoft/smartyoutubetv2/tv/util/TvHomeLook.java");
         assertTrue("One veil stands in for SmartTube's two backgrounds", surface.contains("TvHomeVeil.take(backgroundView, Helpers.getField(this, \"mBgAlpha\"))"));
         assertTrue("The controls' row has no veil of its own that ends in an edge", look.contains("row.setBackground(null);"));
+    }
+
+    @Test
+    public void aSideThatShowedTheDateTurnsTheDateOn() {
+        // The setup before 10.12.2026 on the TVs: channel picture left, date right.
+        assertArrayEquals(new int[] {NotchSlots.CHANNEL, NotchSlots.OFF, 1},
+                NotchSlots.migrate(NotchSlots.CHANNEL, NotchSlots.DATE, false));
+        assertArrayEquals(new int[] {NotchSlots.OFF, NotchSlots.TIME_LEFT, 1},
+                NotchSlots.migrate(NotchSlots.DATE, NotchSlots.TIME_LEFT, false));
+        assertArrayEquals(new int[] {NotchSlots.CHANNEL, NotchSlots.TIME_LEFT, 0},
+                NotchSlots.migrate(NotchSlots.CHANNEL, NotchSlots.TIME_LEFT, false));
+        assertArrayEquals(new int[] {NotchSlots.RING, NotchSlots.LIKES, 1},
+                NotchSlots.migrate(NotchSlots.RING, NotchSlots.LIKES, true));
+        assertEquals("A card's item is no choice in the player", NotchSlots.OFF,
+                NotchSlots.migrate(NotchSlots.CARD_DETAILS, NotchSlots.OFF, false)[0]);
+        for (int item : NotchSlots.PLAYER) {
+            assertTrue("The date is no side any more", item != NotchSlots.DATE);
+        }
+        for (int item : NotchSlots.BROWSE) {
+            assertTrue("The date is no side any more", item != NotchSlots.DATE);
+        }
+    }
+
+    @Test
+    public void theNotchNeverSaysViewsAgeOrDuration() {
+        TvHomeNotchFacts facts = TvHomeNotchFacts.of("A channel", "1.2M subscribers", "https://x/a.jpg", "12K",
+                "345K views", false);
+        TvHomeNotchFacts.Shown shown = TvHomeNotchFacts.pick(facts, false, false, "A title\nOther words", "A title", "Someone");
+        assertNull("A video's views are the card's", shown.viewers);
+        assertEquals("12K", shown.likes);
+        assertEquals("A channel", shown.name);
+        assertEquals("1.2M subscribers", shown.subscribers);
+        assertNull("The metadata's dislikes are an estimate and never kept", shown.dislikes);
+        assertEquals("Real dislikes show", "1K", TvHomeNotchFacts.pick(facts.withDislikes("1K"), false, false, "",
+                null, null).dislikes);
+    }
+
+    @Test
+    public void theNotchNeverRepeatsTheCard() {
+        TvHomeNotchFacts facts = TvHomeNotchFacts.of("A channel", "1.2M subscribers", "https://x/a.jpg", "12K", null, false);
+        TvHomeNotchFacts.Shown shown = TvHomeNotchFacts.pick(facts, false, false, "A title\nA Channel, 3 days ago",
+                "A title", "A channel");
+        assertNull("The card names the channel", shown.name);
+        assertEquals("https://x/a.jpg", shown.avatarUrl);
+        assertNull("A card that shows the subscribers keeps them", TvHomeNotchFacts.pick(facts, false, false,
+                "A title\n1.2M subscribers", null, null).subscribers);
+        TvHomeNotchFacts.Shown channel = TvHomeNotchFacts.pick(facts.channel(), true, false, "A channel", "A channel", null);
+        assertNull("A channel's card shows its picture", channel.avatarUrl);
+        assertNull("A channel's card shows its name", channel.name);
+        assertEquals("1.2M subscribers", channel.subscribers);
+        assertNull(channel.likes);
+    }
+
+    @Test
+    public void aLiveSaysHowLongItRunsAndItsViewersOnlyWhereTheCardDoesNot() {
+        TvHomeNotchFacts live = TvHomeNotchFacts.of("A channel", null, null, "500", "1,234 watching", true)
+                .withLiveStart(1_000L);
+        TvHomeNotchFacts.Shown quiet = TvHomeNotchFacts.pick(live, false, true, "Top 10 news\nA channel", "Top 10 news", "A channel");
+        assertEquals("1,234 watching", quiet.viewers);
+        assertEquals(1_000L, quiet.liveStartMs);
+        assertNull("A live says its time and viewers, not its likes", quiet.likes);
+        assertNull("The card shows how many watch", TvHomeNotchFacts.pick(live, false, true,
+                "Top 10 news\nA channel\n1.2K watching", "Top 10 news", "A channel").viewers);
+        assertArrayEquals(new int[] {2, 14}, TvHomeNotchFacts.running(8_040_000L));
+        assertArrayEquals(new int[] {0, 0}, TvHomeNotchFacts.running(-5L));
+        assertTrue(TvHomeNotchFacts.pick(null, false, false, "", null, null).isEmpty());
+        assertFalse(quiet.isEmpty());
+    }
+
+    @Test
+    public void theOverviewHandsItsFocusToTheNotch() throws IOException {
+        String title = read("src/main/java/com/liskovsoft/smartyoutubetv2/tv/ui/widgets/browse/NavigateTitleView.java");
+        assertEquals("The title sets the notch up with its clock and again after a dialog", 3,
+                title.split("TvHomeNotchBrowse.apply\\(mGlobalClock\\)", -1).length);
+        for (String grid : new String[] {"MultipleRowsFragment", "MultiVideoGridFragment", "VideoGridFragment"}) {
+            String source = read("src/main/java/com/liskovsoft/smartyoutubetv2/tv/ui/browse/video/" + grid + ".java");
+            assertTrue(grid + " tells the notch which card has the focus",
+                    source.contains("TvHomeNotchBrowse.focus(itemViewHolder.view, (Video) item)"));
+        }
+        String browse = read("src/main/java/com/liskovsoft/smartyoutubetv2/tv/util/TvHomeNotchBrowse.java");
+        assertEquals("The facts are asked for once the focus rests", 400, TvHomeNotchBrowse.REST_MS);
+        assertTrue("Asked for once per video, kept after", browse.contains("sVideos.get(key)") && browse.contains("sVideos.put(videoId, facts)"));
+        assertTrue("Not through MediaServiceManager, whose one metadata request the player shares",
+                !browse.contains("MediaServiceManager"));
     }
 
     private static String read(String path) throws IOException {

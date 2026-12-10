@@ -372,6 +372,7 @@ public abstract class MultipleRowsFragment extends RowsSupportFragment implement
                 mBackgroundManager.setBackgroundFrom((Video) item);
 
                 mMainPresenter.onVideoItemSelected((Video) item);
+                com.liskovsoft.smartyoutubetv2.tv.util.TvHomeNotchBrowse.focus(itemViewHolder.view, (Video) item); // TV Home: the notch tells what the card does not
 
                 checkScrollEnd((Video)item);
             }

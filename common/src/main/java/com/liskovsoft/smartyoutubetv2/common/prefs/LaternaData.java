@@ -122,6 +122,10 @@ public final class LaternaData {
     private static boolean sNotchLine = true;
     private static boolean sNotchChapters = true;
     private static boolean sNotchSmall;
+    private static boolean sNotchDate;
+    private static boolean sNotchBrowse;
+    private static int sNotchBrowseLeft = NotchSlots.CARD_CHANNEL;
+    private static int sNotchBrowseRight = NotchSlots.CARD_DETAILS;
     /** The launcher's color as last read, kept; null until it was read once. */
     @Nullable
     private static int[] sLauncherTones;
@@ -143,6 +147,19 @@ public final class LaternaData {
         sNotchLine = mPrefs.getBoolean("notchLine", true);
         sNotchChapters = mPrefs.getBoolean("notchChapters", true);
         sNotchSmall = mPrefs.getBoolean("notchSmall", false);
+        sNotchDate = mPrefs.getBoolean("notchDate", false);
+        sNotchBrowse = mPrefs.getBoolean("notchBrowse", false);
+        sNotchBrowseLeft = NotchSlots.valid(mPrefs.getInt("notchBrowseLeft", NotchSlots.CARD_CHANNEL), NotchSlots.BROWSE);
+        sNotchBrowseRight = NotchSlots.valid(mPrefs.getInt("notchBrowseRight", NotchSlots.CARD_DETAILS), NotchSlots.BROWSE);
+        if (mPrefs.getInt("notchVersion", 1) < NotchSlots.VERSION) {
+            // The date became the switch of the notch's clock: a side that showed it shows nothing, the switch turns on.
+            int[] moved = NotchSlots.migrate(sNotchLeft, sNotchRight, sNotchDate);
+            sNotchLeft = moved[0];
+            sNotchRight = moved[1];
+            sNotchDate = moved[2] == 1;
+            mPrefs.edit().putInt("notchLeft", sNotchLeft).putInt("notchRight", sNotchRight).putBoolean("notchDate", sNotchDate)
+                    .putInt("notchVersion", NotchSlots.VERSION).apply();
+        }
         String tones = mPrefs.getString("launcherTones", null);
         sLauncherTones = parseTones(tones);
         sLauncherName = mPrefs.getString("launcherName", "");
@@ -396,18 +413,58 @@ public final class LaternaData {
     /**
      * What the notch in the player shows beside the time, left and right of it (design N5): nothing, the channel's
      * picture, a ring of how far the video is, the time left, when it ends, its likes or the chapter's number. By default
-     * the channel's picture and the time left, as the design shows it.
+     * the channel's picture and the time left, as the design shows it. The values are NotchSlots'; the date is no longer
+     * one of them but the switch {@link #notchDate()}.
      */
-    public static final int NOTCH_OFF = 0;
-    public static final int NOTCH_CHANNEL = 1;
-    public static final int NOTCH_RING = 2;
-    public static final int NOTCH_TIME_LEFT = 3;
-    public static final int NOTCH_ENDS = 4;
-    public static final int NOTCH_LIKES = 5;
-    public static final int NOTCH_CHAPTER = 6;
-    public static final int NOTCH_DATE = 7;
-    public static final int[] NOTCH_ITEMS = {NOTCH_OFF, NOTCH_CHANNEL, NOTCH_RING, NOTCH_TIME_LEFT, NOTCH_ENDS, NOTCH_LIKES,
-            NOTCH_CHAPTER, NOTCH_DATE};
+    public static final int NOTCH_OFF = NotchSlots.OFF;
+    public static final int NOTCH_CHANNEL = NotchSlots.CHANNEL;
+    public static final int NOTCH_RING = NotchSlots.RING;
+    public static final int NOTCH_TIME_LEFT = NotchSlots.TIME_LEFT;
+    public static final int NOTCH_ENDS = NotchSlots.ENDS;
+    public static final int NOTCH_LIKES = NotchSlots.LIKES;
+    public static final int NOTCH_CHAPTER = NotchSlots.CHAPTER;
+    public static final int NOTCH_CARD_CHANNEL = NotchSlots.CARD_CHANNEL;
+    public static final int NOTCH_CARD_DETAILS = NotchSlots.CARD_DETAILS;
+    public static final int[] NOTCH_ITEMS = NotchSlots.PLAYER;
+    public static final int[] NOTCH_BROWSE_ITEMS = NotchSlots.BROWSE;
+
+    /** Whether the notch's clock shows the date beside the time, in the player and in the overview. */
+    public static boolean notchDate() {
+        return sNotchDate;
+    }
+
+    public void setNotchDate(boolean date) {
+        sNotchDate = date;
+        mPrefs.edit().putBoolean("notchDate", date).apply();
+    }
+
+    /** Whether the notch also shows in the overview, where it takes the time from the bar's clock. */
+    public static boolean notchBrowse() {
+        return sNotchBrowse;
+    }
+
+    public void setNotchBrowse(boolean browse) {
+        sNotchBrowse = browse;
+        mPrefs.edit().putBoolean("notchBrowse", browse).apply();
+    }
+
+    public static int notchBrowseLeft() {
+        return sNotchBrowseLeft;
+    }
+
+    public static int notchBrowseRight() {
+        return sNotchBrowseRight;
+    }
+
+    public void setNotchBrowseLeft(int item) {
+        sNotchBrowseLeft = item;
+        mPrefs.edit().putInt("notchBrowseLeft", item).apply();
+    }
+
+    public void setNotchBrowseRight(int item) {
+        sNotchBrowseRight = item;
+        mPrefs.edit().putInt("notchBrowseRight", item).apply();
+    }
 
     public static int notchLeft() {
         return sNotchLeft;

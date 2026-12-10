@@ -70,7 +70,7 @@ public final class TvHomeNotch {
         clock.setAlpha(on ? 0f : 1f);
         edge(root, on);
         notch.size(LaternaData.notchSmall());
-        notch.choose(LaternaData.notchLeft(), LaternaData.notchRight(), LaternaData.notchLine());
+        notch.choose(LaternaData.notchLeft(), LaternaData.notchRight(), LaternaData.notchLine(), LaternaData.notchDate());
         notch.time(clockText(clock.getContext()));
         notch.date(dateText(clock.getContext()));
     }
@@ -126,7 +126,7 @@ public final class TvHomeNotch {
         }
         Context context = root.getContext();
         notch.size(LaternaData.notchSmall());
-        notch.choose(LaternaData.notchLeft(), LaternaData.notchRight(), LaternaData.notchLine());
+        notch.choose(LaternaData.notchLeft(), LaternaData.notchRight(), LaternaData.notchLine(), LaternaData.notchDate());
         notch.time(clockText(context));
         notch.date(dateText(context));
         long length = player.getDurationMs();
@@ -315,6 +315,32 @@ public final class TvHomeNotch {
         private int mLeft = LaternaData.NOTCH_OFF;
         private int mRight = LaternaData.NOTCH_OFF;
         private boolean mShowLine = true;
+        /** Whether the date stands beside the time in the middle (Show the date). */
+        private boolean mShowDate;
+        /** In the overview: what is said of the card with the focus, and whose card that is. */
+        @Nullable
+        private Runnable mBrowseTick;
+        @Nullable
+        private String mCardKey;
+        private TvHomeNotchFacts.Shown mCard = new TvHomeNotchFacts.Shown();
+        @Nullable
+        private android.graphics.Bitmap mCardAvatar;
+        @Nullable
+        private String mRunning;
+        @Nullable
+        private ValueAnimator mGlide;
+        private final Paint mPicture = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        private final TextPaint mName = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+        private float mMaxName;
+        private final Runnable mEverySecond = new Runnable() {
+            @Override
+            public void run() {
+                if (mBrowseTick != null) {
+                    mBrowseTick.run();
+                    postDelayed(this, 1000);
+                }
+            }
+        };
         @Nullable
         private Drawable mAvatar;
         @Nullable
@@ -341,6 +367,8 @@ public final class TvHomeNotch {
             mRingDone.setStyle(Paint.Style.STROKE);
             mRingDone.setStrokeCap(Paint.Cap.ROUND);
             mText.setColor(0xF0FFFFFF);
+            mName.setColor(0xF0FFFFFF);
+            mName.setFontFeatureSettings("tnum");
             mText.setFontFeatureSettings("tnum");
             mSoft.setColor(ContextCompat.getColor(context, R.color.tvhome_text_soft));
             mSoft.setFontFeatureSettings("tnum");
@@ -383,6 +411,13 @@ public final class TvHomeNotch {
             mText.setTextSize(TvHomeGlass.px(context, text));
             mSoft.setTypeface(TvHomeGlass.text(context, 600, soft));
             mSoft.setTextSize(TvHomeGlass.px(context, soft));
+            mName.setTypeface(TvHomeGlass.text(context, 700, soft));
+            mName.setTextSize(TvHomeGlass.px(context, soft));
+            mMaxName = TvHomeGlass.px(context, 360 * f);
+            mCardAvatar = null; // taken again at the new size
+            if (mCard != null) {
+                avatarPicture();
+            }
             mSymbol = symbol(context, R.drawable.tvhome_ic_chapters, TvHomeLook.accentLight(context), text);
             mSmallChapters = symbol(context, R.drawable.tvhome_ic_chapters, TvHomeLook.accentLight(context), soft);
             int softColor = ContextCompat.getColor(context, R.color.tvhome_text_soft);
@@ -421,11 +456,12 @@ public final class TvHomeNotch {
             }
         }
 
-        void choose(int left, int right, boolean line) {
-            if (left != mLeft || right != mRight || line != mShowLine) {
+        void choose(int left, int right, boolean line, boolean date) {
+            if (left != mLeft || right != mRight || line != mShowLine || date != mShowDate) {
                 mLeft = left;
                 mRight = right;
                 mShowLine = line;
+                mShowDate = date;
                 changed();
                 requestLayout();
             }
@@ -456,8 +492,12 @@ public final class TvHomeNotch {
             if (mShown == 0f) {
                 float width = restWidth();
                 if (Math.abs(width - mWidth) >= 1f) {
-                    mWidth = 0f;
-                    requestLayout();
+                    if (mBrowseTick != null && mWidth > 0f && isLaidOut() && TvHomeGlass.motion(getContext())) {
+                        glide(width);
+                    } else {
+                        mWidth = 0f;
+                        requestLayout();
+                    }
                 }
             }
             invalidate();
@@ -482,6 +522,148 @@ public final class TvHomeNotch {
             postDelayed(mBack, MOMENT_MS);
         }
 
+        /** Makes this the overview's notch: [tick] runs once a second while it is on the screen. */
+        void browse(Runnable tick) {
+            mBrowseTick = tick;
+            if (isAttachedToWindow()) {
+                removeCallbacks(mEverySecond);
+                post(mEverySecond);
+            }
+        }
+
+        @Nullable
+        String cardKey() {
+            return mCardKey;
+        }
+
+        /** What is said of the card with the focus ([key] its video's or channel's id); empty shows the time alone. */
+        void card(@Nullable String key, TvHomeNotchFacts.Shown shown) {
+            mCardKey = key;
+            mCard = shown;
+            mCardAvatar = null;
+            avatarPicture();
+            running(getContext());
+            changed();
+        }
+
+        /** The channel's picture of the card, small and round, once it is loaded (TvHomeAvatars keeps it). */
+        private void avatarPicture() {
+            String url = mCard.avatarUrl;
+            if (url == null) {
+                return;
+            }
+            mCardAvatar = TvHomeAvatars.picture(getContext(), url, mAvatarSize, () -> {
+                if (TextUtils.equals(url, mCard.avatarUrl)) {
+                    mCardAvatar = TvHomeAvatars.picture(getContext(), url, mAvatarSize, null);
+                    changed();
+                }
+            });
+        }
+
+        /** How long the live with the focus has run, in hours and minutes; checked each second, changes each minute. */
+        void running(Context context) {
+            String running = null;
+            if (mCard.liveStartMs > 0) {
+                int[] hm = TvHomeNotchFacts.running(System.currentTimeMillis() - mCard.liveStartMs);
+                running = hm[0] > 0 ? context.getString(R.string.tvhome_notch_live_hours, hm[0], hm[1])
+                        : context.getString(R.string.tvhome_notch_live_minutes, hm[1]);
+            }
+            if (!TextUtils.equals(running, mRunning)) {
+                mRunning = running;
+                changed();
+            }
+        }
+
+        /** The width glides to the new one, so the notch does not jump as the focus moves over the cards. */
+        private void glide(float to) {
+            if (mGlide != null) {
+                mGlide.cancel();
+            }
+            float from = mWidth;
+            ValueAnimator glide = ValueAnimator.ofFloat(0f, 1f);
+            glide.setDuration(TvHomeGlass.ms(getContext(), 240));
+            glide.setInterpolator(TvHomeGlass.EASE_OUT);
+            glide.addUpdateListener(a -> {
+                mWidth = from + (to - from) * (float) a.getAnimatedValue();
+                requestLayout();
+                invalidate();
+            });
+            mGlide = glide;
+            glide.start();
+        }
+
+        /**
+         * The card's channel: its picture, its name and its subscribers, each where known and not on the card. Drawn
+         * from [x] when [canvas] is given; returns the width either way, 0 when there is nothing.
+         */
+        private float cardChannel(@Nullable Canvas canvas, float x, float middle, float softBase, int alpha) {
+            float start = x;
+            if (mCardAvatar != null) {
+                if (canvas != null) {
+                    mPicture.setAlpha(alpha);
+                    canvas.drawBitmap(mCardAvatar, x, middle - mCardAvatar.getHeight() / 2f, mPicture);
+                }
+                x += mCardAvatar.getWidth() + mGap;
+            }
+            if (mCard.name != null) {
+                CharSequence name = TextUtils.ellipsize(mCard.name, mName, mMaxName, TextUtils.TruncateAt.END);
+                if (canvas != null) {
+                    mName.setAlpha(Math.round(240 * alpha / 255f));
+                    canvas.drawText(name, 0, name.length(), x, softBase, mName);
+                }
+                x += mName.measureText(name, 0, name.length()) + mGap;
+            }
+            if (mCard.subscribers != null) {
+                if (canvas != null) {
+                    mSoft.setAlpha(alpha);
+                    canvas.drawText(mCard.subscribers, x, softBase, mSoft);
+                }
+                x += mSoft.measureText(mCard.subscribers) + mGap;
+            }
+            return x > start ? x - start - mGap : 0f;
+        }
+
+        /** What the card does not say about its video: likes and dislikes, or a live's time and viewers. */
+        private float cardDetails(@Nullable Canvas canvas, float x, float middle, float softBase, int alpha) {
+            float start = x;
+            if (mCard.likes != null && mThumb != null) {
+                if (canvas != null) {
+                    drawSymbol(canvas, mThumb, x, middle, alpha);
+                    mSoft.setAlpha(alpha);
+                    canvas.drawText(mCard.likes, x + mThumb.getBounds().width() + mSmallGap, softBase, mSoft);
+                }
+                x += mThumb.getBounds().width() + mSmallGap + mSoft.measureText(mCard.likes) + 2 * mGap;
+            }
+            if (mCard.dislikes != null && mThumb != null) {
+                if (canvas != null) {
+                    // The thumb turned over, as YouTube's dislike.
+                    float half = mThumb.getBounds().width() / 2f;
+                    canvas.save();
+                    canvas.rotate(180, x + half, middle);
+                    drawSymbol(canvas, mThumb, x, middle, alpha);
+                    canvas.restore();
+                    mSoft.setAlpha(alpha);
+                    canvas.drawText(mCard.dislikes, x + mThumb.getBounds().width() + mSmallGap, softBase, mSoft);
+                }
+                x += mThumb.getBounds().width() + mSmallGap + mSoft.measureText(mCard.dislikes) + 2 * mGap;
+            }
+            if (mRunning != null) {
+                if (canvas != null) {
+                    mSoft.setAlpha(alpha);
+                    canvas.drawText(mRunning, x, softBase, mSoft);
+                }
+                x += mSoft.measureText(mRunning) + 2 * mGap;
+            }
+            if (mCard.viewers != null) {
+                if (canvas != null) {
+                    mSoft.setAlpha(alpha);
+                    canvas.drawText(mCard.viewers, x, softBase, mSoft);
+                }
+                x += mSoft.measureText(mCard.viewers) + 2 * mGap;
+            }
+            return x > start ? x - start - 2 * mGap : 0f;
+        }
+
         /** How wide one of the things beside the time is; 0 when it has nothing to show. */
         private float partWidth(int item) {
             switch (item) {
@@ -493,8 +675,10 @@ public final class TvHomeNotch {
                     return mTimeLeft != null ? mSoft.measureText(mTimeLeft) : 0f;
                 case LaternaData.NOTCH_ENDS:
                     return mEnds != null ? mSoft.measureText(mEnds) : 0f;
-                case LaternaData.NOTCH_DATE:
-                    return mDate != null ? mSoft.measureText(mDate) : 0f;
+                case LaternaData.NOTCH_CARD_CHANNEL:
+                    return cardChannel(null, 0f, 0f, 0f, 0);
+                case LaternaData.NOTCH_CARD_DETAILS:
+                    return cardDetails(null, 0f, 0f, 0f, 0);
                 case LaternaData.NOTCH_LIKES:
                     return mLikes != null && mThumb != null ? mThumb.getBounds().width() + mSmallGap + mSoft.measureText(mLikes) : 0f;
                 case LaternaData.NOTCH_CHAPTER:
@@ -507,7 +691,7 @@ public final class TvHomeNotch {
 
         /** The width of the resting notch: the time and what stands beside it, each with a divider between. */
         private float restWidth() {
-            float w = mText.measureText(mTime) + 2 * mPad;
+            float w = centreWidth() + 2 * mPad;
             float divider = 2 * mGap + mDividerWidth;
             float left = partWidth(mLeft);
             float right = partWidth(mRight);
@@ -516,6 +700,15 @@ public final class TvHomeNotch {
             }
             if (right > 0f) {
                 w += right + divider;
+            }
+            return w;
+        }
+
+        /** The time, and the date beside it when it is on. */
+        private float centreWidth() {
+            float w = mText.measureText(mTime);
+            if (mShowDate && mDate != null) {
+                w += mGap + mSoft.measureText(mDate);
             }
             return w;
         }
@@ -572,8 +765,21 @@ public final class TvHomeNotch {
         }
 
         @Override
+        protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            if (mBrowseTick != null) {
+                removeCallbacks(mEverySecond);
+                post(mEverySecond);
+            }
+        }
+
+        @Override
         protected void onDetachedFromWindow() {
             super.onDetachedFromWindow();
+            removeCallbacks(mEverySecond);
+            if (mGlide != null) {
+                mGlide.cancel();
+            }
             removeCallbacks(mBack);
             if (mRun != null) {
                 mRun.cancel();
@@ -634,6 +840,12 @@ public final class TvHomeNotch {
                 mText.setAlpha(Math.round(240 * (1f - mShown)));
                 canvas.drawText(mTime, x, base, mText);
                 x += mText.measureText(mTime);
+                if (mShowDate && mDate != null) {
+                    x += mGap;
+                    mSoft.setAlpha(alpha);
+                    canvas.drawText(mDate, x, softBase, mSoft);
+                    x += mSoft.measureText(mDate);
+                }
                 float rw = partWidth(mRight);
                 if (rw > 0f) {
                     x += mGap;
@@ -715,11 +927,11 @@ public final class TvHomeNotch {
                         canvas.drawText(mEnds, x, softBase, mSoft);
                     }
                     break;
-                case LaternaData.NOTCH_DATE:
-                    if (mDate != null) {
-                        mSoft.setAlpha(alpha);
-                        canvas.drawText(mDate, x, softBase, mSoft);
-                    }
+                case LaternaData.NOTCH_CARD_CHANNEL:
+                    cardChannel(canvas, x, middle, softBase, alpha);
+                    break;
+                case LaternaData.NOTCH_CARD_DETAILS:
+                    cardDetails(canvas, x, middle, softBase, alpha);
                     break;
                 case LaternaData.NOTCH_LIKES:
                     if (mLikes != null && mThumb != null) {

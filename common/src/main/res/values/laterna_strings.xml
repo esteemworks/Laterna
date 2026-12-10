@@ -58,6 +58,14 @@
     <string name="laterna_notch_likes">Likes</string>
     <string name="laterna_notch_chapter">Chapter number</string>
     <string name="laterna_notch_date">Date</string>
+    <string name="laterna_notch_show_date">Show the date</string>
+    <string name="laterna_notch_in_player">In the player</string>
+    <string name="laterna_notch_in_browse">In the overview</string>
+    <string name="laterna_notch_card_channel">Channel</string>
+    <string name="laterna_notch_card_details">Video details</string>
+    <string name="laterna_notch_where_both">Player and overview</string>
+    <string name="laterna_notch_where_player">Player</string>
+    <string name="laterna_notch_where_browse">Overview</string>
     <!-- The player's More: the settings that act on the player, reachable from it. -->
     <string name="laterna_player_settings">Settings for the player</string>
     <string name="laterna_all_player_settings">All player settings</string>
