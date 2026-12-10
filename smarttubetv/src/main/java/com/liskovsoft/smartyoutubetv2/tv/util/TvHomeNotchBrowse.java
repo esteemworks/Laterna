@@ -224,6 +224,9 @@ public final class TvHomeNotchBrowse {
         sPending = () -> {
             if (rest == sRest) {
                 rest(notch, card, videoId, live, author);
+                if (channel && key != null && sChannels.get(key) == null) {
+                    channelFacts(notch, key, item.getTitle(), rest, 0);
+                }
             }
         };
         notch.postDelayed(sPending, REST_MS);
@@ -279,6 +282,71 @@ public final class TvHomeNotchBrowse {
             }
         }
         ahead(notch, card);
+    }
+
+    /**
+     * A channel in the list of Channels (Leon, 10.12.2026: the channel with its subscribers, as on its videos): its facts
+     * come with one of its videos, the ones beside the list once they are loaded. Looked for a few times, while the focus
+     * stays on the channel.
+     */
+    private static void channelFacts(TvHomeNotch.Notch notch, String channelId, @Nullable String name, int rest, int tries) {
+        if (rest != sRest || sChannels.get(channelId) != null || !notch.isAttachedToWindow()) {
+            return;
+        }
+        Video video = ofChannel(notch.getRootView(), channelId, name);
+        if (video == null) {
+            if (tries < 8) {
+                notch.postDelayed(() -> channelFacts(notch, channelId, name, rest, tries + 1), 500);
+            }
+            return;
+        }
+        TvHomeNotchFacts facts = sVideos.get(video.videoId);
+        if (facts != null) {
+            // Also under the list's key for the channel, which need not be the id the metadata names.
+            sChannels.put(channelId, facts.channel());
+            channelShown(notch, channelId);
+            return;
+        }
+        if (!sAsking.containsKey(video.videoId)) {
+            ask(notch, video.videoId, video.isLive, video.getAuthor(), true);
+        }
+        if (tries < 8) {
+            notch.postDelayed(() -> channelFacts(notch, channelId, name, rest, tries + 1), 500);
+        }
+    }
+
+    /** A video of the channel on a card on the screen, by the channel's id or its name. */
+    @Nullable
+    private static Video ofChannel(View view, String channelId, @Nullable String name) {
+        if (view.getVisibility() != View.VISIBLE) {
+            return null;
+        }
+        if (view instanceof ComplexImageCardView) {
+            Object shown = view.getTag(R.id.tvhome_card_video);
+            if (shown instanceof Video && !((Video) shown).isChannel() && ((Video) shown).videoId != null
+                    && (TextUtils.equals(((Video) shown).channelId, channelId)
+                    || (name != null && TextUtils.equals(((Video) shown).getAuthor(), name)))) {
+                return (Video) shown;
+            }
+            return null;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                Video found = ofChannel(group.getChildAt(i), channelId, name);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** The channel with the focus has its facts now: the notch shows them. */
+    private static void channelShown(TvHomeNotch.Notch notch, String channelId) {
+        if (TextUtils.equals(channelId, sKey) && TextUtils.equals(channelId, notch.cardKey())) {
+            notch.card(channelId, TvHomeNotchFacts.pick(sChannels.get(channelId), true, false, sText, sTitle, sAuthor));
+        }
     }
 
     /**
@@ -343,6 +411,7 @@ public final class TvHomeNotchBrowse {
                     metadata.getAuthorImageUrl(), metadata.getLikeCount(), metadata.getViewCount(), live);
             if (!TextUtils.isEmpty(metadata.getChannelId())) {
                 sChannels.put(metadata.getChannelId(), facts.channel());
+                channelShown(notch, metadata.getChannelId());
                 boolean met = TvHomeAvatars.url(context, metadata.getChannelId(), author) != null;
                 TvHomeAvatars.remember(context, metadata.getChannelId(), metadata.getAuthor(), metadata.getAuthorImageUrl());
                 // Also under the card's own name for it, which may not be the metadata's (TvHomeLook.cardMeta looks by both).

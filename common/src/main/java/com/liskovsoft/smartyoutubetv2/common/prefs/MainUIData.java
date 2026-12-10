@@ -27,6 +27,8 @@ public class MainUIData extends DataChangeBase implements ProfileChangeListener 
     public static final int CHANNEL_SORTING_DEFAULT = 2;
     public static final int CHANNEL_SORTING_LAST_VIEWED = 3;
     public static final int CHANNEL_SORTING_NAME2 = 4;
+    /** Laterna: the channel with the newest upload first, by the subscriptions feed. */
+    public static final int CHANNEL_SORTING_NEWEST_UPLOAD = 5;
     public static final int PLAYLISTS_STYLE_GRID = 0;
     public static final int PLAYLISTS_STYLE_ROWS = 1;
     public static final long MENU_ITEM_RECENT_PLAYLIST = 1;

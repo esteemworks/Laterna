@@ -420,6 +420,20 @@ public final class TvHomeLook {
         shelfGlass(frame, start);
         // The glass's insets came along as the frame's padding: the lists keep the whole width and place themselves.
         frame.setPadding(0, 0, 0, 0);
+        // The glass shows the scene behind the place it was drawn at. The head moves the page up and down by a
+        // translation of an ancestor (TvHomeHeader), which does not draw the frame anew; the scene in the glass then
+        // went along and jumped back at the next redraw (Leon, 10.12.2026). On the other pages the glass lies on the
+        // list itself, which draws anew as it rolls.
+        int[] was = {Integer.MIN_VALUE, Integer.MIN_VALUE};
+        int[] now = new int[2];
+        preDraw(frame, () -> {
+            frame.getLocationInWindow(now);
+            if (now[0] != was[0] || now[1] != was[1]) {
+                was[0] = now[0];
+                was[1] = now[1];
+                frame.invalidate();
+            }
+        });
         // The lists are cut at the glass's top edge: what rolls past it is not drawn over the scene.
         dock.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             int edge = top - v.getTop();
@@ -428,9 +442,15 @@ public final class TvHomeLook {
                 v.setClipBounds(clip);
             }
         });
-        // The list 20 inside the glass's left edge and nothing after it: the videos' own margin parts them.
+        // The list 20 inside the glass's left edge; after its column the room of its own track, then the videos' own
+        // margin parts them.
         int inside = dp(c, 20);
-        list.setPaddingRelative(start + inside, list.getPaddingTop(), 0, list.getPaddingBottom());
+        list.setPaddingRelative(start + inside, list.getPaddingTop(), TvHomeGlass.pxi(c, CHANNEL_TRACK_ROOM), list.getPaddingBottom());
+        TvHomeChannelMark.attach(list);
+        if (list.getTag(R.id.tvhome_pane_track) == null) {
+            list.setTag(R.id.tvhome_pane_track, Boolean.TRUE);
+            TvHomeTrack.attach(list, new GlassWindow(frame, top), TvHomeGlass.pxi(c, 10), TvHomeGlass.pxi(c, 44), false);
+        }
         // After the videos only the glass's own end: with SmartTube's wider room both lists together were wider than the
         // screen, and the dock moved them sideways with the focus.
         videos.setPaddingRelative(videos.getPaddingStart(), videos.getPaddingTop(), dp(c, 20), videos.getPaddingBottom());
@@ -438,26 +458,60 @@ public final class TvHomeLook {
         int end = c.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_end);
         if (videos.getTag(R.id.tvhome_pane_track) == null) {
             videos.setTag(R.id.tvhome_pane_track, Boolean.TRUE);
-            TvHomeTrack.attach(videos, new TvHomeTrack.Window() {
+            int fromGlass = TvHomeGlass.pxi(c, 22);
+            TvHomeTrack.attach(videos, new GlassWindow(frame, top) {
                 @Override
-                public int top(androidx.recyclerview.widget.RecyclerView view) {
-                    return 0;
+                public int insetEnd(androidx.recyclerview.widget.RecyclerView view, int given) {
+                    // 22 inside the glass's right edge, wherever the grid's own end lies (it ends short of the glass).
+                    view.getLocationInWindow(mAt);
+                    int glassEnd = view.getRootView().getWidth() - end;
+                    return mAt[0] + view.getWidth() - (glassEnd - fromGlass);
                 }
+            }, end + fromGlass, TvHomeGlass.pxi(c, 44), false);
+        }
+    }
 
-                @Override
-                public int bottom(androidx.recyclerview.widget.RecyclerView view) {
-                    return view.getHeight();
-                }
-            }, end + TvHomeGlass.pxi(c, 22), TvHomeGlass.pxi(c, 44), false);
+    /** Room after the channel column for the list's track, inside the list. */
+    private static final int CHANNEL_TRACK_ROOM = 24;
+
+    /**
+     * What the glass shows of a list of Channels: from the glass's top (the lists start above it, at the frame's top,
+     * and are cut there) to the screen's foot, in the list's coordinates. The glass's top is counted from the frame
+     * that carries it: the head moves the frame up as it shrinks, and the glass with it (Leon, 11.12.2026: counted
+     * from the screen, the videos' track began far down the glass).
+     */
+    private static class GlassWindow implements TvHomeTrack.Window {
+        final int[] mAt = new int[2];
+        private final int[] mFrameAt = new int[2];
+        private final View mFrame;
+        private final int mGlassTop;
+
+        GlassWindow(View frame, int glassTop) {
+            mFrame = frame;
+            mGlassTop = glassTop;
+        }
+
+        @Override
+        public int top(androidx.recyclerview.widget.RecyclerView view) {
+            view.getLocationInWindow(mAt);
+            mFrame.getLocationInWindow(mFrameAt);
+            return Math.max(0, mGlassTop - (mAt[1] - mFrameAt[1]));
+        }
+
+        @Override
+        public int bottom(androidx.recyclerview.widget.RecyclerView view) {
+            view.getLocationInWindow(mAt);
+            return Math.min(view.getHeight(), view.getRootView().getHeight() - mAt[1]);
         }
     }
 
     /**
-     * The width of the channel list's column on the glass of Channels: 424 in the design, so the three columns of
-     * videos beside it end as far from the glass's right edge as the list starts from its left.
+     * The width of the channel rows on the glass of Channels: the list's column is 424 in the design, so the three
+     * columns of videos beside it end as far from the glass's right edge as the list starts from its left; its last 24
+     * hold the list's track.
      */
     public static int channelColumn(Context context) {
-        return TvHomeGlass.pxi(context, 424);
+        return TvHomeGlass.pxi(context, 424 - CHANNEL_TRACK_ROOM);
     }
 
     /** Inner margin of a grid on its shelf, at the sides and above the first line of cards. */

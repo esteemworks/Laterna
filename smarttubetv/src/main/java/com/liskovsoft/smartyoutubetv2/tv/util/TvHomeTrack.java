@@ -29,6 +29,11 @@ final class TvHomeTrack extends RecyclerView.ItemDecoration {
         default boolean track(RecyclerView list) {
             return true;
         }
+
+        /** The track's distance from the list's end edge, where that changes with the layout; else [given]. */
+        default int insetEnd(RecyclerView list, int given) {
+            return given;
+        }
     }
 
     private static final int WIDTH = 4;
@@ -186,7 +191,8 @@ final class TvHomeTrack extends RecyclerView.ItemDecoration {
         float seen = mSeen;
         float rolled = mRolled;
         float width = TvHomeGlass.px(list.getContext(), WIDTH);
-        float x = list.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL ? mInsetEnd : list.getWidth() - mInsetEnd - width;
+        int insetEnd = mWindow.insetEnd(list, mInsetEnd);
+        float x = list.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL ? insetEnd : list.getWidth() - insetEnd - width;
         float from = top + mTrackPad;
         float to = bottom - mTrackPad;
         float length = to - from;

@@ -2,6 +2,15 @@
 
 Laterna follows SmartTube's version numbers; each entry names the SmartTube version it is built on.
 
+## 32.87.34 (SmartTube 32.87)
+
+- Channels shows which channel the videos belong to: the chosen channel keeps a ring in the accent around its picture, with room to it and the glow of the rail's current section, and its name in full light. With the focus on the channel the ring glides into a bar left of the row, as the drawer marks its section
+- With the focus on a channel in Channels the notch shows the channel and its subscribers, taken from one of its videos
+- The list of Channels starts with a field to search the channels (no longer called a filter) and beside it a tile to sort them: Default, Newest upload, Unseen first, Alphabetical. Newest upload orders the channels by the subscriptions feed. Field and tile are flat surfaces on the glass, with the rows' focus plate, and the menu is as wide as they are
+- The channel list has a track of its own, and the videos' track lies inside the glass's right edge between its top and the screen's foot, no longer over the cards and cut at both ends
+- On Channels the scene in the glass stays still while the head shrinks or grows; it went along with the glass and jumped back afterwards
+- In the drawer the section one leaves goes back to the soft strength at once; its name stayed light until the focus had passed over it
+
 ## 32.87.33 (SmartTube 32.87)
 
 - On a channel's videos (Channels, a channel's page) the views and the age stand on one line in the soft colour. SmartTube leaves the channel's name out there, and Laterna had put the views in its place, in the accent; only a video of two channels still named a channel there

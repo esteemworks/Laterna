@@ -44,6 +44,10 @@ public class SearchFieldPresenter extends Presenter {
 
         EditText editField = contentView.findViewById(R.id.simple_edit_value);
         ViewUtil.setDimensions(editField, mWidth, -1); // don't do auto height
+        if (com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook.isOn(parent.getContext())) {
+            // TV Home: the field to search the channels and the tile that sorts them, in one line.
+            com.liskovsoft.smartyoutubetv2.tv.util.TvHomeChannelSort.head((android.widget.LinearLayout) contentView, editField, mWidth);
+        }
         contentView.setOnFocusChangeListener((v, hasFocus) -> {
             Log.d(TAG, "On edit field focused");
             if (hasFocus) {

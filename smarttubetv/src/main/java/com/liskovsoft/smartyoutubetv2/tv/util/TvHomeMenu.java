@@ -64,6 +64,8 @@ public final class TvHomeMenu {
     private static final int PAD = 14;
     /** Between the account and Home: more than between two sections. */
     private static final int ACCOUNT_GAP = 32;
+    /** The strength of the entries that are neither current nor focused (IconHeaderItemPresenter). */
+    public static final float SOFT = 0.72f;
     private static final PathInterpolator CURVE = new PathInterpolator(0.4f, 0f, 0.2f, 1f);
 
     private TvHomeMenu() {
@@ -930,7 +932,16 @@ public final class TvHomeMenu {
             }
             boolean on = list.getChildAdapterPosition(child) == current;
             if (!Boolean.valueOf(on).equals(icon.getTag(R.id.tvhome_menu_on))) {
+                boolean was = Boolean.TRUE.equals(icon.getTag(R.id.tvhome_menu_on));
                 icon.setTag(R.id.tvhome_menu_on, on);
+                if (was && !on) {
+                    // The section left: back to the soft strength of the others, not only once the focus has passed
+                    // over it (Leon, 10.12.2026: the old section's name stayed light).
+                    View left = child.findViewById(R.id.header_label) != null ? (View) icon.getParent() : child;
+                    if (!left.hasFocus() && !child.hasFocus()) {
+                        left.setAlpha(SOFT);
+                    }
+                }
                 icon.setBackground(on ? TvHomeRail.railOn(icon.getContext()) : null);
                 if (!on) {
                     icon.setImageTintList(null);

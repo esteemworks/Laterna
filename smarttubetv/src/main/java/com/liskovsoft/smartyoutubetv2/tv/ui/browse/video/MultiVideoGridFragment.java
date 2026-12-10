@@ -333,7 +333,8 @@ public class MultiVideoGridFragment extends MultiGridFragment implements VideoSe
     }
 
     private void addSearchHeader() {
-        if (mGridAdapter1 == null || mGridAdapter1.getHeader() != null || !getMainUIData().isChannelsFilterEnabled()) {
+        if (mGridAdapter1 == null || mGridAdapter1.getHeader() != null || !(getMainUIData().isChannelsFilterEnabled()
+                || com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook.isOn(getContext()))) { // TV Home: the search and sort always head the list
             return;
         }
 

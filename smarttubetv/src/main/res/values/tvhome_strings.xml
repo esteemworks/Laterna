@@ -33,4 +33,11 @@
     <!-- The player's tooltips (TvHomeTooltip): where next and previous lead. -->
     <string name="tvhome_tip_next">Next video</string>
     <string name="tvhome_tip_previous">Previous video</string>
+    <!-- The head of the list of Channels (TvHomeChannelSort): the field and the sort tile with its menu. -->
+    <string name="tvhome_channels_search">Search channels</string>
+    <string name="tvhome_channels_sort">Sort channels</string>
+    <string name="tvhome_sort_default">Default</string>
+    <string name="tvhome_sort_newest">Newest upload</string>
+    <string name="tvhome_sort_unseen">Unseen first</string>
+    <string name="tvhome_sort_name">Alphabetical</string>
 </resources>

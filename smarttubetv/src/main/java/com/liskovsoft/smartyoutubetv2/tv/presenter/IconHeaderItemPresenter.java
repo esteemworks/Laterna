@@ -46,7 +46,7 @@ public class IconHeaderItemPresenter extends RowHeaderPresenter {
         mDefaultIcon = new ColorDrawable(ContextCompat.getColor(viewGroup.getContext(), R.color.lb_grey));
 
         if (TvHomeLook.isOn(viewGroup.getContext())) {
-            mUnselectedAlpha = 0.72f; // soft, as the design shows the entries without focus
+            mUnselectedAlpha = com.liskovsoft.smartyoutubetv2.tv.util.TvHomeMenu.SOFT; // soft, as the design shows the entries without focus
         }
         // TV Home: inflated with its parent, so the focus plate spans the panel's width.
         View view = TvHomeLook.isOn(viewGroup.getContext())

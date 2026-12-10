@@ -9,6 +9,7 @@ import androidx.annotation.Nullable;
 
 import com.liskovsoft.mediaserviceinterfaces.oauth.Account;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
+import com.liskovsoft.mediaserviceinterfaces.data.MediaItem;
 import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.sharedutils.locale.LocaleUtility;
 import com.liskovsoft.sharedutils.mylogger.Log;
@@ -367,7 +368,67 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
             case MainUIData.CHANNEL_SORTING_LAST_VIEWED:
                 mGridMapping.put(MediaGroup.TYPE_CHANNEL_UPLOADS, getContentService().getSubscribedChannelsByLastViewedObserve());
                 break;
+            case MainUIData.CHANNEL_SORTING_NEWEST_UPLOAD:
+                mGridMapping.put(MediaGroup.TYPE_CHANNEL_UPLOADS, getContentService().getSubscribedChannelsObserve().map(this::byNewestUpload));
+                break;
         }
+    }
+
+    /**
+     * Laterna: the channels in the order of their newest upload, as the subscriptions feed lists them (newest first);
+     * channels not in it keep their order after those that are.
+     */
+    private MediaGroup byNewestUpload(MediaGroup channels) {
+        List<MediaItem> items = channels != null ? channels.getMediaItems() : null;
+        if (items == null || items.size() < 2) {
+            return channels;
+        }
+        java.util.Map<String, Integer> rank = new java.util.HashMap<>();
+        try {
+            MediaGroup feed = getContentService().getSubscriptions();
+            List<MediaItem> videos = feed != null ? feed.getMediaItems() : null;
+            if (videos != null) {
+                int at = 0;
+                for (MediaItem video : videos) {
+                    if (video == null) {
+                        continue;
+                    }
+                    for (String key : new String[] {video.getChannelId(), video.getAuthor() != null ? video.getAuthor().toLowerCase() : null}) {
+                        if (key != null && !rank.containsKey(key)) {
+                            rank.put(key, at);
+                        }
+                    }
+                    at++;
+                }
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "No subscriptions feed to sort channels by: %s", e.getMessage());
+            return channels;
+        }
+        if (rank.isEmpty()) {
+            return channels;
+        }
+        List<MediaItem> sorted = new ArrayList<>(items);
+        Collections.sort(sorted, (a, b) -> Integer.compare(newest(rank, a), newest(rank, b)));
+        try {
+            items.clear();
+            items.addAll(sorted);
+        } catch (UnsupportedOperationException e) {
+            return channels;
+        }
+        return channels;
+    }
+
+    private static int newest(java.util.Map<String, Integer> rank, MediaItem channel) {
+        if (channel == null) {
+            return Integer.MAX_VALUE;
+        }
+        Integer byId = channel.getChannelId() != null ? rank.get(channel.getChannelId()) : null;
+        if (byId != null) {
+            return byId;
+        }
+        Integer byName = channel.getTitle() != null ? rank.get(channel.getTitle().toLowerCase()) : null;
+        return byName != null ? byName : Integer.MAX_VALUE;
     }
 
     public void updatePlaylistsStyle() {
