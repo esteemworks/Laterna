@@ -516,6 +516,50 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         return items.contains(item);
     }
 
+    /** Laterna: where a section stands among those shown in the drawer, -1 if it is not shown. */
+    public int shownIndex(int sectionId) {
+        return findSectionIndex(sectionId);
+    }
+
+    /** Laterna: the id of the section shown at [index] in the drawer, -1 if there is none. */
+    public int shownIdAt(int index) {
+        int at = -1;
+        for (BrowseSection section : mErrorSections) {
+            if (section.isEnabled() && ++at == index) {
+                return section.getId();
+            }
+        }
+        for (BrowseSection section : mSections) {
+            if (section.isEnabled() && ++at == index) {
+                return section.getId();
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * Laterna: one place up or down among the sections shown, past any hidden between them; the page shown stays the
+     * page it is (SmartTube's own move opened the moved section).
+     */
+    public void moveSectionShown(BrowseSection section, boolean up) {
+        if (section == null || getView() == null) {
+            return;
+        }
+        int before = findSectionIndex(section.getId());
+        for (int i = 0; i < 40; i++) {
+            if (up) {
+                getSidebarService().moveSectionUp(section.getId());
+            } else {
+                getSidebarService().moveSectionDown(section.getId());
+            }
+            initPinnedData();
+            if (findSectionIndex(section.getId()) != before) {
+                break;
+            }
+        }
+        refreshSections();
+    }
+
     public void moveSectionUp(BrowseSection section) {
         mCurrentSection = section; // move current focus
         getSidebarService().moveSectionUp(section.getId());

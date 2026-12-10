@@ -799,6 +799,11 @@ public final class TvHomeGlass {
             return of(radius, px(c, 40), px(c, 10), 0.42f * TvHomeGlass.of(c).shadow, Color.BLACK);
         }
 
+        /** Under the section drawer: a layer in front of the page, clearer than the shelf's and reaching further. */
+        public static SoftShadow drawer(Context c, float radius) {
+            return of(radius, px(c, 48), px(c, 12), 0.7f * TvHomeGlass.of(c).shadow, Color.BLACK);
+        }
+
         /** Under what opens over the screen, a menu or the settings: the highest layer, the deepest shadow. */
         public static SoftShadow floating(Context c, float radius) {
             return of(radius, px(c, 36), px(c, 14), 0.55f * TvHomeGlass.of(c).shadow, Color.BLACK);
@@ -843,6 +848,7 @@ public final class TvHomeGlass {
         private int mFillTop;
         private int mFillBottom;
         private int mCut;
+        private int mCutStart;
         private boolean mStale;
         private boolean mCalm;
 
@@ -888,9 +894,21 @@ public final class TvHomeGlass {
             }
         }
 
+        /** The plate drawn [start] px short of its bounds' start: the drawer's rows, whose symbols stand at the end. */
+        public void cutStart(int start) {
+            if (start != mCutStart) {
+                mCutStart = start;
+                mStale = true;
+                if (mShown != 0) {
+                    invalidateSelf();
+                }
+            }
+        }
+
         @Override
         protected void onBoundsChange(@NonNull Rect b) {
-            int right = Math.max(b.left, b.right - mCut);
+            int left = Math.min(b.right, b.left + mCutStart);
+            int right = Math.max(left, b.right - mCut);
             if (mCalm) {
                 mFill.setShader(null);
                 mEdge.setShader(null);
@@ -898,7 +916,7 @@ public final class TvHomeGlass {
                 return;
             }
             mFill.setShader(new LinearGradient(0, b.top, 0, b.bottom, mFillTop, mFillBottom, Shader.TileMode.CLAMP));
-            mEdge.setShader(glassEdge(mPal, b.left, b.top, right, b.bottom));
+            mEdge.setShader(glassEdge(mPal, left, b.top, right, b.bottom));
             mStale = false;
         }
 
@@ -921,7 +939,8 @@ public final class TvHomeGlass {
                 mFill.setAlpha(mShown);
                 mEdge.setAlpha(mShown);
             }
-            mBox.set(b.left, b.top, Math.max(b.left, b.right - mCut), b.bottom);
+            int left = Math.min(b.right, b.left + mCutStart);
+            mBox.set(left, b.top, Math.max(left, b.right - mCut), b.bottom);
             canvas.drawRoundRect(mBox, mRadius, mRadius, mFill);
             mBox.inset(half, half);
             canvas.drawRoundRect(mBox, mRadius - half, mRadius - half, mEdge);

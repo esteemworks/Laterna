@@ -2,6 +2,17 @@
 
 Laterna follows SmartTube's version numbers; each entry names the SmartTube version it is built on.
 
+## 32.87.26 (SmartTube 32.87)
+
+- Top bar with Andito's measures: 88 high, 40 from the top and the right edge, the points 72 with 4 between. The point with the focus names itself, its name coming out beside the symbol, instead of a tooltip
+- The account sits in the bar between the notifications and the settings, its picture as big as the symbols; OK opens the account's settings
+- The clock stands in a glass of its own right of the bar, the time and the short date beside each other
+- The section list is a drawer at the left edge: closed it lies flush against the edge, with the focus it slides out with the names left of the symbols. It is as high as its entries need and stays in the middle of the screen; Right closes it
+- While the drawer is open, what lies on the page and in the bar fades and the screen takes a light tint; the glass stays milky, and the drawer casts a clearer shadow
+- A section's menu (hold OK or the menu key) opens beside its entry as a small menu instead of the sheet from the right; Move up and Move down keep the page shown and the menu goes along with the entry. Home stays first and cannot be moved
+- The app's name beside the page title fades in when the head grows back
+- Rows that scroll up no longer show past the rounded upper corners of the glass
+
 ## 32.87.25 (SmartTube 32.87)
 
 - Light mode: the symbols of the settings and the EsteemWorks name under About are dark on the light glass instead of white on white

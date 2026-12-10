@@ -8,6 +8,8 @@
     <string name="tvhome_chapter">Chapter %d</string>
     <!-- The notch: when the video ends, and the chapter that plays of how many. -->
     <string name="tvhome_notch_ends">ends %s</string>
+    <!-- The date beside the time in the clock chip at the top right, as the launcher writes it. -->
+    <string name="tvhome_date_short" translatable="false">EEE d MMM</string>
     <string name="tvhome_notch_chapter">%1$d of %2$d</string>
     <!-- The bell's sheet (TvHomeNotifications): its sections, its states and the menu of a notification. -->
     <string name="tvhome_notif_new">New</string>

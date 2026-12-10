@@ -2274,9 +2274,11 @@ public final class TvHomeLook {
     }
 
     /**
-     * Top right, as the launcher's bar: one bar of glass with search, the bell, the time between two fine lines and
-     * the gear. Each point takes the launcher's focus, a lit plate with a white ring; nothing grows or casts a block.
-     * The date goes: the design shows the time alone.
+     * Top right, the family's top bar (kit stylesheet, "Top bar"): one bar of glass with search, the bell, the account
+     * and the gear, measured as the launcher's (88 high, points of 72 with 4 between, 8 inside, corner 28), and right of it,
+     * 16 apart, the clock in a glass of its own as the launcher's clock chip and its Now playing: the time, a fine
+     * line and the date. The point with the focus says what it is as the launcher's does: its name comes out beside
+     * the symbol under one plate and goes in again when the focus moves on (Leon, 10.12.2026), no tooltip.
      */
     public static void styleTitle(SearchOrbView account, TextView clock, TextView date) {
         Context context = clock.getContext();
@@ -2285,24 +2287,54 @@ public final class TvHomeLook {
         }
         clock.setShadowLayer(0, 0, 0, 0);
         clock.setTextColor(ContextCompat.getColor(context, R.color.tvhome_text));
-        // At the symbols' scale: digits about as tall as the outline icons of the bar and the rail, so the bar
-        // weighs no more than the rail beside it.
-        clock.setTypeface(TvHomeGlass.text(context, 650, 30));
-        clock.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 30));
-        clock.setLetterSpacing(-0.03f);
+        // As the launcher's clock chip: the time 40 in 700.
+        clock.setTypeface(TvHomeGlass.text(context, 700, 40));
+        clock.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 40));
+        clock.setLetterSpacing(0f);
         clock.setFontFeatureSettings("tnum");
         clock.setIncludeFontPadding(false);
-        // Out of sight whatever SmartTube's settings later say about its visibility.
+        // SmartTube's date says day and month in numbers: out of sight whatever its settings later say. The chip
+        // writes the date as the launcher does.
         date.setLayoutParams(new LinearLayout.LayoutParams(0, 0));
         date.setTextSize(TypedValue.COMPLEX_UNIT_PX, 0);
 
         View time = (View) clock.getParent();
-        // The time between two fine lines, 16 from the tiles on either side as between two tiles, 22 to the digits.
-        time.setBackground(new Dividers(context));
-        time.setPadding(TvHomeGlass.pxi(context, 22), 0, TvHomeGlass.pxi(context, 22), 0);
-        time.setMinimumHeight(TvHomeGlass.pxi(context, BAR_TILE));
-        if (time instanceof LinearLayout) {
-            ((LinearLayout) time).setGravity(Gravity.CENTER); // the digits in the middle of the bar
+        if (time instanceof LinearLayout && time.getTag(R.id.tvhome_clock_chip) == null) {
+            time.setTag(R.id.tvhome_clock_chip, Boolean.TRUE);
+            LinearLayout line = (LinearLayout) time;
+            // One line as the launcher's chip: 32 at the sides, the time, 20, a line 2 x 28, 20, the date 28 in 500.
+            line.setOrientation(LinearLayout.HORIZONTAL);
+            line.setGravity(Gravity.CENTER_VERTICAL);
+            line.setPadding(TvHomeGlass.pxi(context, 32), 0, TvHomeGlass.pxi(context, 32), 0);
+            View divider = new View(context);
+            divider.setBackgroundColor(androidx.core.graphics.ColorUtils.setAlphaComponent(
+                    ContextCompat.getColor(context, R.color.tvhome_text), 56)); // 22 percent
+            LinearLayout.LayoutParams dividerParams = new LinearLayout.LayoutParams(
+                    TvHomeGlass.pxi(context, 2), TvHomeGlass.pxi(context, 28));
+            dividerParams.setMarginStart(TvHomeGlass.pxi(context, 20));
+            dividerParams.setMarginEnd(TvHomeGlass.pxi(context, 20));
+            line.addView(divider, dividerParams);
+            android.widget.TextClock day = new android.widget.TextClock(context);
+            day.setFormat24Hour(context.getString(R.string.tvhome_date_short));
+            day.setFormat12Hour(context.getString(R.string.tvhome_date_short));
+            day.setTypeface(TvHomeGlass.text(context, 500, 28));
+            day.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 28));
+            day.setTextColor(ContextCompat.getColor(context, R.color.tvhome_text_soft));
+            day.setIncludeFontPadding(false);
+            day.setSingleLine(true);
+            line.addView(day, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            // The chip shows while SmartTube's clock does (its setting "Clock"); the line and the date follow it.
+            clock.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
+                int shown = clock.getVisibility() == View.VISIBLE ? View.VISIBLE : View.GONE;
+                View chip = line;
+                while (chip != null && chip.getId() != R.id.tvhome_clock_chip) {
+                    chip = chip.getParent() instanceof View ? (View) chip.getParent() : null;
+                }
+                if (chip != null && chip.getVisibility() != shown) {
+                    chip.setVisibility(shown);
+                }
+            });
         }
 
         ViewGroup orbs = (ViewGroup) account.getParent();
@@ -2312,26 +2344,22 @@ public final class TvHomeLook {
         }
         FrameLayout title = (FrameLayout) orbs.getParent();
         title.removeView(orbs);
-        // The account goes to the top of the section list, the search to a disc of its own.
+        // The account goes into the bar between the bell and the gear (Leon, 10.12.2026), the search to a disc of
+        // its own.
         orbs.removeView(account);
         // The pill holds the time and the gear for the settings.
         SearchOrbView gear = new SearchOrbView(context);
         gear.setId(R.id.tvhome_settings_orb);
         gear.setOrbIcon(ContextCompat.getDrawable(context, R.drawable.icon_settings));
-        gear.setNextFocusLeftId(R.id.tvhome_notifications_orb);
+        gear.setNextFocusLeftId(R.id.account_orb);
         // The end of the bar: right goes nowhere, neither round to the search nor to a card behind.
         gear.setOnKeyListener((v, key, event) -> key == android.view.KeyEvent.KEYCODE_DPAD_RIGHT);
         gear.setOnOrbClickedListener(v -> com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.LaternaSettingsPresenter
                 .instance(v.getContext()).showAll());
-        LinearLayout.LayoutParams gearParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        gearParams.gravity = Gravity.CENTER_VERTICAL;
-        gearParams.setMarginStart(TvHomeGlass.pxi(context, BAR_GAP));
-        logo.addView(gear, gearParams);
         // Leanback's title text and badge have no place here.
         for (int i = 0; i < logo.getChildCount(); i++) {
             View child = logo.getChildAt(i);
-            if (child != time && child != gear) {
+            if (child != time) {
                 child.setVisibility(View.GONE);
             }
         }
@@ -2364,32 +2392,55 @@ public final class TvHomeLook {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         orbsParams.setMarginEnd(TvHomeGlass.pxi(context, 16));
         topRight.addView(orbs, orbsParams);
-        // One bar of glass for search, bell, time and gear, as the launcher's.
+        // One bar of glass for search, bell, account and gear, as the launcher's.
         LinearLayout bar = new LinearLayout(context);
         bar.setId(R.id.tvhome_title_bar);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setClipChildren(false);
         bar.setClipToPadding(false);
-        // As the rail on the left: 100 high as the rail is wide, the tiles of 72 with 14 around them, 16 between them,
-        // the same corner of 32.
-        int around = TvHomeGlass.pxi(context, BAR_PAD);
+        // As the launcher's bar: 88 high, the points of 72 with 8 around them and 4 between them, corner 28.
+        int around = TvHomeGlass.pxi(context, TOP_PAD);
         bar.setPadding(around, around, around, around);
         // A fixed place for the search: SmartTube hides and shows it now and then, and a place that wrapped it kept
         // the size of the hidden one.
-        int tile = TvHomeGlass.pxi(context, BAR_TILE);
-        bar.addView(searchDisc, new LinearLayout.LayoutParams(tile, tile));
-        LinearLayout.LayoutParams bellParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        bellParams.setMarginStart(TvHomeGlass.pxi(context, BAR_GAP));
-        bar.addView(notificationsOrb(context), bellParams);
-        LinearLayout.LayoutParams timeParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        timeParams.setMarginStart(TvHomeGlass.pxi(context, BAR_GAP));
-        bar.addView(logo, timeParams);
+        barPoint(bar, searchDisc, () -> context.getString(R.string.title_search));
+        barPoint(bar, notificationsOrb(context), () -> context.getString(R.string.header_notifications));
+        // The account as a point of the bar: its picture as big as the symbols (34 in the tile of 72); OK opens the
+        // account's settings, where the account is changed, added or signed out. Its name is the account's.
+        barPoint(bar, account, () -> TvHomeMenu.accountName(context));
+        account.setNextFocusLeftId(R.id.tvhome_notifications_orb);
+        account.setNextFocusRightId(R.id.tvhome_settings_orb);
+        barPoint(bar, gear, () -> context.getString(R.string.header_settings));
+        // The points' names come and go with the focus, as the launcher's syncBar.
+        bar.getViewTreeObserver().addOnGlobalFocusChangeListener((was, now) -> barWords(bar));
         topRight.addView(bar, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        floatingGlass(bar, BAR_RADIUS);
+        floatingGlass(bar, TOP_RADIUS);
+        // Moved along when a name comes out, the glass shows what lies behind its new place.
+        bar.addOnLayoutChangeListener((v, l, t, r, b, oldL, oldT, oldR, oldB) -> {
+            if (l != oldL || r != oldR) {
+                v.invalidate();
+            }
+        });
+        // Small while a page scrolls (TvHomeHeader), the row keeps its upper right corner when a name widens it.
+        topRight.addOnLayoutChangeListener((v, l, t, r, b, oldL, oldT, oldR, oldB) -> {
+            if (v.getScaleX() != 1f) {
+                v.setPivotX(v.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL ? 0f : v.getWidth());
+            }
+        });
+        // The clock in a glass of its own, right of the bar as the launcher's Now playing: as high, 16 apart.
+        FrameLayout chip = new FrameLayout(context);
+        chip.setId(R.id.tvhome_clock_chip);
+        logo.setPadding(0, 0, 0, 0);
+        chip.addView(logo, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, TvHomeGlass.pxi(context, TOP_HEIGHT));
+        chipParams.setMarginStart(TvHomeGlass.pxi(context, TOP_APART));
+        topRight.addView(chip, chipParams);
+        floatingGlass(chip, TOP_RADIUS);
+        chip.setVisibility(clock.getVisibility() == View.VISIBLE ? View.VISIBLE : View.GONE);
         host.addView(topRight, Math.max(0, pillAt), new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END));
         if (searchOrb instanceof SearchOrbView) {
@@ -2402,16 +2453,15 @@ public final class TvHomeLook {
             }
         }
         barOrb(gear);
-        // The account without a picture on a disc of clear glass, not in the accent: the red tile marks the section
-        // shown, and the two must not be taken for each other.
-        glassOrb(account, TvHomeGlass.of(account.getContext()).light ? 0x99FFFFFF : 0x2EFFFFFF, 56, 13);
+        // The account a clear tile as the other points; its picture 34 across, as big as their symbols.
+        glassOrb(account, 0x00000000, BAR_TILE, 20, TOP_PLATE);
+        account.setTag(R.id.tvhome_orb_picture_pad, (BAR_TILE - ACCOUNT_PICTURE) / 2);
         SearchOrbView.Colors accountColors = account.getOrbColors();
         if (accountColors.iconColor != android.graphics.Color.TRANSPARENT) {
             // The symbol without a picture in the look's colour (a picture keeps no tint: TRANSPARENT).
             account.setOrbColors(new SearchOrbView.Colors(accountColors.color, accountColors.brightColor,
                     ContextCompat.getColor(account.getContext(), R.color.tvhome_icon)));
         }
-        TvHomeMenu.account(account);
 
         TextView section = new TextView(context);
         section.setId(R.id.tvhome_section_title);
@@ -2436,7 +2486,7 @@ public final class TvHomeLook {
         disc.setClipChildren(false);
         SearchOrbView bell = new SearchOrbView(context);
         bell.setId(R.id.tvhome_notifications_orb);
-        bell.setNextFocusRightId(R.id.tvhome_settings_orb);
+        bell.setNextFocusRightId(R.id.account_orb);
         bell.setNextFocusLeftId(R.id.title_orb);
         bell.setOrbIcon(ContextCompat.getDrawable(context, R.drawable.icon_notification));
         bell.setOnOrbClickedListener(TvHomeNotifications::open);
@@ -2459,39 +2509,136 @@ public final class TvHomeLook {
         return disc;
     }
 
-    /** Two fine lines left and right of the time, 60 of the bar's 100 high. */
-    private static final class Dividers extends android.graphics.drawable.Drawable {
-        private final android.graphics.Paint mPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-        private final float mLine;
-        private final float mHeight;
+    /** The name of a point of the bar: 26 in 450, as the launcher's bar words. */
+    private static final int BAR_WORDS = 26;
+    /** The curve of a name's room, the launcher's bar curve. */
+    private static final android.view.animation.PathInterpolator BAR_CURVE =
+            new android.view.animation.PathInterpolator(0.4f, 0f, 0.2f, 1f);
 
-        Dividers(Context context) {
-            mPaint.setColor(TvHomeGlass.of(context).light ? 0x24000000 : 0x24FFFFFF);
-            mLine = Math.max(1f, TvHomeGlass.px(context, 1.5f));
-            mHeight = TvHomeGlass.px(context, 60);
+    /**
+     * A point of the bar as the launcher's: the symbol in its tile of 72, its name beside it, closed at rest, and one
+     * plate under both. The symbol's own round plate stays off (glassOrb), so there is one frame, not two.
+     */
+    private static void barPoint(LinearLayout bar, View symbol, java.util.function.Supplier<CharSequence> name) {
+        Context context = bar.getContext();
+        LinearLayout point = new LinearLayout(context);
+        point.setOrientation(LinearLayout.HORIZONTAL);
+        point.setGravity(Gravity.CENTER_VERTICAL);
+        point.setClipChildren(false);
+        TvHomeGlass.FocusPlate plate = new TvHomeGlass.FocusPlate(context, TvHomeGlass.px(context, TOP_PLATE));
+        plate.setAlpha(0);
+        point.setBackground(plate);
+        point.setTag(R.id.tvhome_bar_point, plate);
+        markBarSymbol(symbol);
+        int tile = TvHomeGlass.pxi(context, BAR_TILE);
+        if (symbol.getParent() instanceof ViewGroup) {
+            ((ViewGroup) symbol.getParent()).removeView(symbol);
         }
-
-        @Override
-        public void draw(@androidx.annotation.NonNull Canvas canvas) {
-            android.graphics.Rect b = getBounds();
-            float top = b.exactCenterY() - mHeight / 2f;
-            canvas.drawRect(b.left, top, b.left + mLine, top + mHeight, mPaint);
-            canvas.drawRect(b.right - mLine, top, b.right, top + mHeight, mPaint);
+        FrameLayout slot = new FrameLayout(context);
+        slot.setClipChildren(false);
+        slot.addView(symbol, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        point.addView(slot, new LinearLayout.LayoutParams(tile, tile));
+        TextView words = new TextView(context);
+        words.setTypeface(TvHomeGlass.text(context, 450, BAR_WORDS));
+        words.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, BAR_WORDS));
+        words.setTextColor(ContextCompat.getColor(context, R.color.tvhome_text));
+        words.setIncludeFontPadding(false);
+        // One line whatever room there is: while the room opens, the words must not break.
+        words.setSingleLine(true);
+        words.setGravity(Gravity.CENTER_VERTICAL);
+        words.setPaddingRelative(0, 0, TvHomeGlass.pxi(context, 26), 0);
+        words.setAlpha(0f);
+        words.setTag(name);
+        point.addView(words, new LinearLayout.LayoutParams(0, tile));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, tile);
+        if (bar.getChildCount() > 0) {
+            params.setMarginStart(TvHomeGlass.pxi(context, TOP_GAP));
         }
+        bar.addView(point, params);
+    }
 
-        @Override
-        public void setAlpha(int alpha) {
-            mPaint.setAlpha(Math.round(0x24 * alpha / 255f));
+    /** The orbs of a point keep their own round plate off: the point's plate is the focus. */
+    private static void markBarSymbol(View symbol) {
+        if (symbol instanceof SearchOrbView) {
+            symbol.setTag(R.id.tvhome_bar_symbol, Boolean.TRUE);
+            View disc = symbol.findViewById(R.id.search_orb);
+            if (disc != null && disc.getBackground() instanceof android.graphics.drawable.LayerDrawable
+                    && ((android.graphics.drawable.LayerDrawable) disc.getBackground()).getNumberOfLayers() > 1) {
+                ((android.graphics.drawable.LayerDrawable) disc.getBackground()).getDrawable(1).setAlpha(0);
+            }
+        } else if (symbol instanceof ViewGroup) {
+            for (int i = 0; i < ((ViewGroup) symbol).getChildCount(); i++) {
+                markBarSymbol(((ViewGroup) symbol).getChildAt(i));
+            }
         }
+    }
 
-        @Override
-        public void setColorFilter(@Nullable android.graphics.ColorFilter filter) {
-            mPaint.setColorFilter(filter);
-        }
-
-        @Override
-        public int getOpacity() {
-            return android.graphics.PixelFormat.TRANSLUCENT;
+    /**
+     * Every point shows its name while it holds the focus. The point that closes and the one that opens move as one,
+     * 280 ms on the bar's curve, so the bar goes from one width to the other in one movement; the words leave before
+     * the room closes and come once it is nearly open (launcher, syncBar).
+     */
+    private static void barWords(LinearLayout bar) {
+        for (int i = 0; i < bar.getChildCount(); i++) {
+            View child = bar.getChildAt(i);
+            if (!(child instanceof LinearLayout) || !(child.getTag(R.id.tvhome_bar_point) instanceof TvHomeGlass.FocusPlate)
+                    || ((LinearLayout) child).getChildCount() < 2 || !(((LinearLayout) child).getChildAt(1) instanceof TextView)) {
+                continue;
+            }
+            LinearLayout point = (LinearLayout) child;
+            TvHomeGlass.FocusPlate plate = (TvHomeGlass.FocusPlate) point.getTag(R.id.tvhome_bar_point);
+            TextView words = (TextView) point.getChildAt(1);
+            boolean out = point.hasFocus();
+            if (Boolean.valueOf(out).equals(point.getTag(R.id.tvhome_bar_out))) {
+                continue;
+            }
+            point.setTag(R.id.tvhome_bar_out, out);
+            fade(point, plate, out);
+            Object running = words.getTag(R.id.tvhome_bar_slide);
+            if (running instanceof android.animation.Animator) {
+                ((android.animation.Animator) running).cancel();
+            }
+            if (out && words.getTag() instanceof java.util.function.Supplier) {
+                // Asked anew each time: the account may change, or someone signs in.
+                CharSequence text = (CharSequence) ((java.util.function.Supplier<?>) words.getTag()).get();
+                if (!android.text.TextUtils.equals(text, words.getText())) {
+                    words.setText(text);
+                }
+            }
+            words.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+            ViewGroup.LayoutParams params = words.getLayoutParams();
+            int from = params.width;
+            int to = out ? words.getMeasuredWidth() : 0;
+            float fromAlpha = words.getAlpha();
+            Context context = bar.getContext();
+            if (!TvHomeGlass.motion(context) || !bar.isLaidOut()) {
+                params.width = to;
+                words.setLayoutParams(params);
+                words.setAlpha(out ? 1f : 0f);
+                continue;
+            }
+            android.animation.ValueAnimator slide = android.animation.ValueAnimator.ofFloat(0f, 1f);
+            slide.setDuration(TvHomeGlass.ms(context, 280));
+            slide.setInterpolator(new android.view.animation.LinearInterpolator());
+            slide.addUpdateListener(a -> {
+                float t = (float) a.getAnimatedValue();
+                params.width = Math.round(from + (to - from) * BAR_CURVE.getInterpolation(t));
+                words.setLayoutParams(params);
+                words.setAlpha(out ? Math.max(0f, Math.min(1f, (t - 0.6f) / 0.4f))
+                        : fromAlpha * Math.max(0f, Math.min(1f, 1f - t / 0.2f)));
+                // The glass shows what lies behind its new place in every step (Leon, 10.12.2026: behind the search it
+                // kept the darker picture of where the bar had reached before).
+                bar.invalidate();
+            });
+            slide.addListener(new android.animation.AnimatorListenerAdapter() {
+                @Override
+                public void onAnimationEnd(android.animation.Animator animation) {
+                    bar.post(bar::invalidate);
+                }
+            });
+            words.setTag(R.id.tvhome_bar_slide, slide);
+            slide.start();
         }
     }
 
@@ -2507,7 +2654,19 @@ public final class TvHomeLook {
         glassOrb(orb, base, sizePx, padPx, ROUND);
     }
 
-    /** The bar at the top right as the rail: 100 high, the tiles of 72 with 14 around and 16 between, corner 32. */
+    /**
+     * The family's top bar (kit stylesheet, "Top bar"): 88 high, 8 inside, points of 72 with 4 between, corner 28,
+     * the focus plate 20; what stands right of it (the clock) as high, 16 apart.
+     */
+    private static final int TOP_HEIGHT = 88;
+    private static final int TOP_PAD = 8;
+    private static final int TOP_GAP = 4;
+    private static final int TOP_APART = 16;
+    private static final int TOP_RADIUS = 28;
+    private static final int TOP_PLATE = 20;
+    /** The account's picture in the bar: as big as the symbols beside it. */
+    private static final int ACCOUNT_PICTURE = 34;
+    /** The search field's tiles: 72 with 14 to the field's end and 16 between. */
     private static final int BAR_TILE = 72;
     private static final int BAR_PAD = 14;
     private static final int BAR_GAP = 16;
@@ -2518,9 +2677,9 @@ public final class TvHomeLook {
     private static final int MIC_DISC = 56;
     private static final int ROUND = 999;
 
-    /** A point of the bar at the top right: a clear tile with the rail's corner, its symbol at 32. */
+    /** A point of the bar at the top right: a clear tile with the bar's plate corner of 20, its symbol at 32. */
     private static void barOrb(SearchOrbView orb) {
-        glassOrb(orb, 0x00000000, BAR_TILE, 20, TILE_CORNER);
+        glassOrb(orb, 0x00000000, BAR_TILE, 20, TOP_PLATE);
         // The symbol in the look's colour: dark on the light glass, white on the dark.
         SearchOrbView.Colors colors = orb.getOrbColors();
         orb.setOrbColors(new SearchOrbView.Colors(colors.color, colors.brightColor,
@@ -2601,8 +2760,10 @@ public final class TvHomeLook {
         if (round) {
             plate.strong();
         }
-        // An orb that holds the focus already (the search at the start) shows its plate at once.
-        plate.setAlpha(orb.hasFocus() ? 255 : 0);
+        // An orb that holds the focus already (the search at the start) shows its plate at once; a point of the bar
+        // never, its point's plate is the focus (barPoint).
+        boolean inBar = orb.getTag(R.id.tvhome_bar_symbol) != null;
+        plate.setAlpha(orb.hasFocus() && !inBar ? 255 : 0);
         if (VERSION.SDK_INT >= 26) {
             // The lit plate is the focus; Android's own grey square over it goes.
             orb.setDefaultFocusHighlightEnabled(false);
@@ -2621,7 +2782,9 @@ public final class TvHomeLook {
             if (before != null) {
                 before.onFocusChange(v, has);
             }
-            fade(disc, plate, has);
+            if (v.getTag(R.id.tvhome_bar_symbol) == null) {
+                fade(disc, plate, has);
+            }
         });
     }
 
@@ -2632,7 +2795,10 @@ public final class TvHomeLook {
             return;
         }
         Object symbol = orb.getTag(R.id.tvhome_orb_pad);
-        int pad = picture ? 0 : TvHomeGlass.pxi(orb.getContext(), symbol instanceof Integer ? (Integer) symbol : 20);
+        Object around = orb.getTag(R.id.tvhome_orb_picture_pad);
+        // A picture fills its disc, unless it stands in a tile of the bar as big as the symbols (the account).
+        int pad = picture ? TvHomeGlass.pxi(orb.getContext(), around instanceof Integer ? (Integer) around : 0)
+                : TvHomeGlass.pxi(orb.getContext(), symbol instanceof Integer ? (Integer) symbol : 20);
         icon.setPadding(pad, pad, pad, pad);
     }
 
@@ -2691,10 +2857,12 @@ public final class TvHomeLook {
     }
 
     /** Fades a focus plate in or out; it arrives a little slower than it leaves (launcher, fadeRing). */
-    /** The account in the rail names itself beside its orb; a hint would repeat it and take the orb's focus listener. */
+    /** The player's buttons have Laterna's own tooltip under their group (TvHomeTooltip). */
     public static boolean noTooltip(View view) {
-        // The player's buttons have Laterna's own tooltip under their group (TvHomeTooltip).
-        return (view.getId() == R.id.account_orb || view.getId() == R.id.button) && isOn(view.getContext());
+        int id = view.getId();
+        // The points of the top bar name themselves beside their symbol (barPoint).
+        return (id == R.id.button || id == R.id.title_orb || id == R.id.account_orb || id == R.id.tvhome_notifications_orb
+                || id == R.id.tvhome_settings_orb) && isOn(view.getContext());
     }
 
     public static void fade(View host, android.graphics.drawable.Drawable plate, boolean show) {
@@ -2746,9 +2914,28 @@ public final class TvHomeLook {
             text.setSpan(new android.text.style.TypefaceSpan(TvHomeGlass.cut(context, 600, 75, 24)), start, text.length(),
                     Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
-        text.setSpan(new ForegroundColorSpan(accentLight(context)), start,
-                text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        text.setSpan(new AppName(accentLight(context)), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         return text;
+    }
+
+    /** The app's colour beside the title, with a strength of its own so the name can fade in (TvHomeHeader). */
+    public static final class AppName extends android.text.style.CharacterStyle implements android.text.style.UpdateAppearance {
+        private final int mColor;
+        private float mAlpha = 1f;
+
+        AppName(int color) {
+            mColor = color;
+        }
+
+        public void setAlpha(float alpha) {
+            mAlpha = Math.max(0f, Math.min(1f, alpha));
+        }
+
+        @Override
+        public void updateDrawState(android.text.TextPaint paint) {
+            paint.setColor(mColor);
+            paint.setAlpha(Math.round(android.graphics.Color.alpha(mColor) * mAlpha));
+        }
     }
 
     /** The open section list as a floating panel of glass with room around its entries, as in the design. */
@@ -2773,10 +2960,29 @@ public final class TvHomeLook {
         TvHomeGlass.FocusPlate plate = new TvHomeGlass.FocusPlate(context, TvHomeGlass.px(context, 16));
         plate.setAlpha(0);
         view.setBackground(plate);
+        // The drawer (TvHomeMenu): the symbol at the entry's end, the name from the drawer's left. The order is
+        // turned, not the direction: Leanback reads a right-to-left entry as a list on the right and swaps the keys.
+        View symbol = view.findViewById(R.id.header_icon);
+        if (view instanceof ViewGroup && symbol != null && symbol.getParent() == view
+                && ((ViewGroup) view).indexOfChild(symbol) != ((ViewGroup) view).getChildCount() - 1) {
+            ((ViewGroup) view).removeView(symbol);
+            ((ViewGroup) view).addView(symbol);
+        }
         TextView label = view.findViewById(R.id.header_label);
         if (label != null) {
             label.setTypeface(TvHomeGlass.text(context, 600, 28));
             label.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 28));
+            label.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
+            label.setTextAlignment(View.TEXT_ALIGNMENT_GRAVITY);
+            label.setMaxWidth(Integer.MAX_VALUE);
+            // 24 from the plate's start to the name, as from a plate to its symbol.
+            label.setPadding(TvHomeGlass.pxi(context, 16), 0, 0, 0);
+            if (label.getLayoutParams() instanceof LinearLayout.LayoutParams) {
+                LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) label.getLayoutParams();
+                params.width = 0;
+                params.weight = 1f;
+                label.setLayoutParams(params);
+            }
         }
         TvHomeMenu.headerItem(view);
         view.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
@@ -3735,6 +3941,9 @@ public final class TvHomeLook {
         private final android.graphics.Paint mPaint = new android.graphics.Paint();
         private int mLowEdge, mLowEnd, mHighStart, mHighEdge;
         private android.graphics.LinearGradient mLow, mHigh;
+        /** The glass's upper corners in the row: what lies outside their curve goes (Leon, 10.12.2026). */
+        private final android.graphics.Path mCorners = new android.graphics.Path();
+        private int mCornerTop = Integer.MIN_VALUE, mCornerLeft, mCornerRight, mCornerRadius;
 
         GlassFade() {
             mPaint.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_OUT));
@@ -3758,6 +3967,36 @@ public final class TvHomeLook {
             return true;
         }
 
+        /**
+         * The glass's upper corners at [top] in the row, its sides at [left] and [right], round by [radius]: a row
+         * that scrolls up past the glass's top showed its cards beyond the curve, outside the glass, as the launcher's
+         * rows did before (06.12.2026). True if they moved.
+         */
+        boolean corners(int top, int left, int right, int radius) {
+            if (top == mCornerTop && left == mCornerLeft && right == mCornerRight && radius == mCornerRadius) {
+                return false;
+            }
+            mCornerTop = top;
+            mCornerLeft = left;
+            mCornerRight = right;
+            mCornerRadius = radius;
+            mCorners.reset();
+            if (radius > 0 && right - left > 2 * radius) {
+                android.graphics.Path square = new android.graphics.Path();
+                square.addRect(left, top - radius, left + radius, top + radius, android.graphics.Path.Direction.CW);
+                square.addRect(right - radius, top - radius, right, top + radius, android.graphics.Path.Direction.CW);
+                android.graphics.Path round = new android.graphics.Path();
+                round.addRoundRect(left, top, right, top + 4f * radius, radius, radius, android.graphics.Path.Direction.CW);
+                // Above the glass's top the rows are cut already (their clip bounds); the squares only reach the curve.
+                android.graphics.Path below = new android.graphics.Path();
+                below.addRect(left, top, right, top + radius, android.graphics.Path.Direction.CW);
+                square.op(below, android.graphics.Path.Op.INTERSECT);
+                square.op(round, android.graphics.Path.Op.DIFFERENCE);
+                mCorners.set(square);
+            }
+            return true;
+        }
+
         @Override
         public void onDrawOver(@androidx.annotation.NonNull android.graphics.Canvas canvas,
                                @androidx.annotation.NonNull androidx.recyclerview.widget.RecyclerView parent,
@@ -3773,6 +4012,11 @@ public final class TvHomeLook {
             if (mHighStart < parent.getWidth()) {
                 mPaint.setShader(mHigh);
                 canvas.drawRect(mHighStart, 0, parent.getWidth(), h, mPaint);
+            }
+            if (!mCorners.isEmpty() && mCornerTop + mCornerRadius > 0 && mCornerTop < h) {
+                mPaint.setShader(null);
+                mPaint.setColor(0xFF000000);
+                canvas.drawPath(mCorners, mPaint);
             }
         }
     }
@@ -3797,6 +4041,13 @@ public final class TvHomeLook {
         for (int i = 0; i < list.getChildCount(); i++) {
             View child = list.getChildAt(i);
             boolean free = chipsFree && child.findViewById(R.id.text_tag_name) != null;
+            if (list.getTag(R.id.tvhome_shelf_veil) != null) {
+                // A row that came while the drawer is open fades as the others (TvHomeMenu.recede).
+                float faded = TvHomeMenu.pageAlpha();
+                if (child.getAlpha() != faded) {
+                    child.setAlpha(faded);
+                }
+            }
             child.getLocationInWindow(sAt);
             int cut = glassTop - sAt[1];
             android.graphics.Rect want = free || cut <= 0 ? null
@@ -3824,7 +4075,9 @@ public final class TvHomeLook {
                 int lowEnd = Math.max(lowEdge, row.getPaddingLeft() - keep);
                 int highEdge = Math.min(row.getWidth(), glassRight - sAt[0]);
                 int highStart = Math.max(0, Math.min(highEdge - fade, row.getWidth() - row.getPaddingRight() + keep));
-                if (fadeOut.set(lowEdge, lowEnd, highStart, highEdge)) {
+                boolean moved = fadeOut.set(lowEdge, lowEnd, highStart, highEdge);
+                int radius = TvHomeGlass.pxi(c, 44) - edge;
+                if (fadeOut.corners(glassTop - sAt[1], glassLeft - sAt[0], glassRight - sAt[0], radius) || moved) {
                     row.invalidate();
                 }
             }

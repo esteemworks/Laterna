@@ -23,6 +23,8 @@ public final class TvHomeHeader {
     /** The bar a little higher, so its middle stands by the small title's. */
     private static final int BAR_UP = 6;
     private static final int MOTION_MS = 300;
+    /** How long the app's name takes to come back beside the title. */
+    private static final int NAME_MS = 320;
 
     private TvHomeHeader() {
     }
@@ -187,6 +189,30 @@ public final class TvHomeHeader {
             } else {
                 TvHomeLook.sectionTitle((View) section.getParent(), now);
             }
+            appear(section);
         }
+    }
+
+    /** The app's name comes back softly beside the title, not at once (Leon, 10.12.2026). */
+    private static void appear(TextView section) {
+        CharSequence text = section.getText();
+        if (!(text instanceof android.text.Spanned)) {
+            return;
+        }
+        TvHomeLook.AppName[] names = ((android.text.Spanned) text).getSpans(0, text.length(), TvHomeLook.AppName.class);
+        if (names.length == 0) {
+            return;
+        }
+        TvHomeLook.AppName name = names[0];
+        name.setAlpha(0f);
+        section.invalidate();
+        ValueAnimator fade = ValueAnimator.ofFloat(0f, 1f);
+        fade.setDuration(TvHomeGlass.ms(section.getContext(), NAME_MS));
+        fade.setInterpolator(new android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f));
+        fade.addUpdateListener(a -> {
+            name.setAlpha((float) a.getAnimatedValue());
+            section.invalidate();
+        });
+        fade.start();
     }
 }
