@@ -2,6 +2,14 @@
 
 Laterna follows SmartTube's version numbers; each entry names the SmartTube version it is built on.
 
+## 32.87.28 (SmartTube 32.87)
+
+- Notch in the overview: when the focus leaves the cards (the bar, the section drawer, a menu), it shows only the time and the date. Back on a card, its facts return
+- The facts of the cards around the focus are loaded ahead, a few at a time and the nearest first, so the notch and the channel pictures on the cards are there at once
+- Under Settings, Laterna, Notch, "In the overview", "Card facts stay" chooses how long a card's facts show: 3, 5, 7 or 10 seconds, or while the card has the focus
+- The notch keeps one depth like a real cutout, in the overview and in the player alike, so it no longer grows downwards when a video opens. Only its size changes it
+- On a TV that scales the picture up, nothing behind the notch shows above it in the overview either
+
 ## 32.87.27 (SmartTube 32.87)
 
 - Notch in the overview: it tells the time and the date in place of the clock in the bar, and beside them what the card with the focus does not show: the channel with its picture and subscribers, a video's likes and dislikes, how long a live has run and how many watch it. On the home page, in the search and on a channel's page
