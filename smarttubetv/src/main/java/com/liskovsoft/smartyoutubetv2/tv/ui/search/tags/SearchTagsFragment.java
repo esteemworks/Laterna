@@ -248,6 +248,7 @@ public class SearchTagsFragment extends SearchTagsFragmentBase {
     protected void onItemViewSelected(Object item) {
         if (item instanceof Video) {
             mSearchPresenter.onVideoItemSelected((Video) item);
+            com.liskovsoft.smartyoutubetv2.tv.util.TvHomeNotchBrowse.focus(mSelectedView, (Video) item); // TV Home: the notch tells what the card does not
             checkScrollEnd((Video) item);
         }
     }

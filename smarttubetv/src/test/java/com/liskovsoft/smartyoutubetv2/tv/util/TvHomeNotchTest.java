@@ -148,7 +148,7 @@ public class TvHomeNotchTest {
         TvHomeNotchFacts facts = TvHomeNotchFacts.of("A channel", "1.2M subscribers", "https://x/a.jpg", "12K", null, false);
         TvHomeNotchFacts.Shown shown = TvHomeNotchFacts.pick(facts, false, false, "A title\nA Channel, 3 days ago",
                 "A title", "A channel");
-        assertNull("The card names the channel", shown.name);
+        assertEquals("The channel's name may stand on the card and in the notch", "A channel", shown.name);
         assertEquals("https://x/a.jpg", shown.avatarUrl);
         assertNull("A card that shows the subscribers keeps them", TvHomeNotchFacts.pick(facts, false, false,
                 "A title\n1.2M subscribers", null, null).subscribers);
@@ -176,15 +176,44 @@ public class TvHomeNotchTest {
     }
 
     @Test
+    public void theNotchKeepsItsOwnColoursInTheLightLook() throws IOException {
+        String notch = read("src/main/java/com/liskovsoft/smartyoutubetv2/tv/util/TvHomeNotch.java");
+        assertFalse("The black notch takes no theme text colour", notch.contains("R.color.tvhome_text"));
+        assertEquals(0xFFC8C8C8, TvHomeNotch.Notch.SOFT);
+    }
+
+    @Test
+    public void dislikesAreWrittenAsTheLikes() {
+        assertEquals("7.1K", TvHomeNotchFacts.likeTheLikes("7,1K", "406K"));
+        assertEquals("7.1K", TvHomeNotchFacts.likeTheLikes("7,1K", "1.2K"));
+        assertEquals("7,1 Tsd.", TvHomeNotchFacts.likeTheLikes("7.1 Tsd.", "1,2 Tsd."));
+        assertEquals("7,1 Tsd.", TvHomeNotchFacts.likeTheLikes("7,1 Tsd.", "406"));
+        assertEquals("18", TvHomeNotchFacts.likeTheLikes("18", "1.8K"));
+        assertEquals("7,1K", TvHomeNotchFacts.likeTheLikes("7,1K", "1,8K"));
+    }
+
+    @Test
+    public void subscribersAreCountedShort() {
+        assertEquals("1.2M", TvHomeNotchFacts.count("1.2M subscribers"));
+        assertEquals("195", TvHomeNotchFacts.count("195 subscribers"));
+        assertEquals("1,2 Mio.", TvHomeNotchFacts.count("1,2 Mio. Abonnenten"));
+        assertEquals("3", TvHomeNotchFacts.count("3 million"));
+        assertNull(TvHomeNotchFacts.count("No subscribers"));
+        assertNull(TvHomeNotchFacts.count(null));
+    }
+
+    @Test
     public void theOverviewHandsItsFocusToTheNotch() throws IOException {
         String title = read("src/main/java/com/liskovsoft/smartyoutubetv2/tv/ui/widgets/browse/NavigateTitleView.java");
-        assertEquals("The title sets the notch up with its clock and again after a dialog", 3,
+        assertEquals("The title sets the notch up with its clock, again after a dialog and when the title's branding changes", 4,
                 title.split("TvHomeNotchBrowse.apply\\(mGlobalClock\\)", -1).length);
         for (String grid : new String[] {"MultipleRowsFragment", "MultiVideoGridFragment", "VideoGridFragment"}) {
             String source = read("src/main/java/com/liskovsoft/smartyoutubetv2/tv/ui/browse/video/" + grid + ".java");
             assertTrue(grid + " tells the notch which card has the focus",
                     source.contains("TvHomeNotchBrowse.focus(itemViewHolder.view, (Video) item)"));
         }
+        String search = read("src/main/java/com/liskovsoft/smartyoutubetv2/tv/ui/search/tags/SearchTagsFragment.java");
+        assertTrue("The search results tell the notch too", search.contains("TvHomeNotchBrowse.focus(mSelectedView, (Video) item)"));
         String browse = read("src/main/java/com/liskovsoft/smartyoutubetv2/tv/util/TvHomeNotchBrowse.java");
         assertEquals("The facts are asked for once the focus rests", 400, TvHomeNotchBrowse.REST_MS);
         assertTrue("Asked for once per video, kept after", browse.contains("sVideos.get(key)") && browse.contains("sVideos.put(videoId, facts)"));

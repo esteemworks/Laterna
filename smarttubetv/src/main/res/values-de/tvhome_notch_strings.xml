@@ -2,4 +2,5 @@
 <resources>
     <string name="tvhome_notch_live_hours">Live seit %1$d Std. %2$d Min.</string>
     <string name="tvhome_notch_live_minutes">Live seit %1$d Min.</string>
+    <string name="tvhome_notch_subs">%1$s Abos</string>
 </resources>

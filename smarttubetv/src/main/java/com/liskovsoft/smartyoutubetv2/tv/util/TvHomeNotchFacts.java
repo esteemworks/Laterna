@@ -13,7 +13,7 @@ import java.util.regex.Pattern;
  */
 final class TvHomeNotchFacts {
     /** A number as YouTube writes it, with its short unit: 1.2K, 12,345, 3,4 Mio. */
-    private static final Pattern NUMBER = Pattern.compile("\\d[\\d.,\\u00a0\\u202f]*(\\s?(k|m|b|mio\\.?|mrd\\.?|tsd\\.?))?",
+    private static final Pattern NUMBER = Pattern.compile("\\d[\\d.,\\u00a0\\u202f]*(\\s?(k|m|b|mio\\.?|mrd\\.?|tsd\\.?)(?![a-z]))?",
             Pattern.CASE_INSENSITIVE);
 
     @Nullable
@@ -58,7 +58,22 @@ final class TvHomeNotchFacts {
     }
 
     TvHomeNotchFacts withDislikes(@Nullable String count) {
-        return new TvHomeNotchFacts(author, subscribers, avatarUrl, likes, count, viewers, liveStartMs);
+        return new TvHomeNotchFacts(author, subscribers, avatarUrl, likes, likeTheLikes(count, likes), viewers, liveStartMs);
+    }
+
+    /**
+     * The dislikes written as the likes beside them: SmartTube writes them with the device's decimal mark ("7,1K"),
+     * YouTube the likes in its own language ("406K", "1.2K"). A short count with a mark of its own follows the likes'
+     * mark, else the mark of its unit's language (K, M, B take a point).
+     */
+    @Nullable
+    static String likeTheLikes(@Nullable String dislikes, @Nullable String likes) {
+        if (dislikes == null || !dislikes.matches("\\d+[.,]\\d+\\s?\\p{L}+\\.?")) {
+            return dislikes;
+        }
+        char mark = likes != null && likes.matches(".*\\d,\\d.*") ? ',' : likes != null && likes.matches(".*\\d\\.\\d.*")
+                ? '.' : dislikes.matches(".*\\d\\s?[KMBkmb]") ? '.' : dislikes.replaceAll("[^.,]", "").charAt(0);
+        return dislikes.replaceFirst("[.,]", String.valueOf(mark));
     }
 
     TvHomeNotchFacts withLiveStart(long startMs) {
@@ -103,7 +118,7 @@ final class TvHomeNotchFacts {
             return shown;
         }
         shown.avatarUrl = facts.avatarUrl;
-        shown.name = facts.author != null && !contains(text, facts.author) ? facts.author : null;
+        shown.name = facts.author; // the channel's name may stand on the card and in the notch alike
         if (live) {
             shown.liveStartMs = facts.liveStartMs;
             // A live card that shows a number beside its title and channel shows its viewers already.
@@ -128,6 +143,16 @@ final class TvHomeNotchFacts {
         }
         Matcher number = NUMBER.matcher(value);
         return contains(text, number.find() ? number.group().trim() : value);
+    }
+
+    /** The number of a count as YouTube writes it, without its word: "1.2M" of "1.2M subscribers"; null without one. */
+    @Nullable
+    static String count(@Nullable String value) {
+        if (value == null) {
+            return null;
+        }
+        Matcher number = NUMBER.matcher(value);
+        return number.find() ? number.group().trim() : null;
     }
 
     static boolean hasNumber(String text) {

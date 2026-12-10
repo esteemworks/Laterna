@@ -174,6 +174,7 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
             mGlobalDate.setVisibility(mBrandingVisibility);
         }
         TvHomeLook.tidyTitle(mSearchOrbView);
+        com.liskovsoft.smartyoutubetv2.tv.util.TvHomeNotchBrowse.apply(mGlobalClock); // TV Home: the notch keeps telling the time
     }
 
     private void init() {

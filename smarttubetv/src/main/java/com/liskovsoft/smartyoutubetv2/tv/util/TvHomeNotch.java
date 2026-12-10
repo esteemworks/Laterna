@@ -259,6 +259,8 @@ public final class TvHomeNotch {
      * title; the progress line at its foot.
      */
     static final class Notch extends View {
+        /** The soft text on the black notch, as the dark look's soft text, in the player and the light overview alike. */
+        static final int SOFT = 0xFFC8C8C8;
         private final Paint mFill = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint mTrack = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint mDone = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -327,6 +329,9 @@ public final class TvHomeNotch {
         private android.graphics.Bitmap mCardAvatar;
         @Nullable
         private String mRunning;
+        /** The card's channel's subscribers, short: "1.2M subs", "1,2 Mio. Abos". */
+        @Nullable
+        private String mSubs;
         @Nullable
         private ValueAnimator mGlide;
         private final Paint mPicture = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
@@ -370,7 +375,7 @@ public final class TvHomeNotch {
             mName.setColor(0xF0FFFFFF);
             mName.setFontFeatureSettings("tnum");
             mText.setFontFeatureSettings("tnum");
-            mSoft.setColor(ContextCompat.getColor(context, R.color.tvhome_text_soft));
+            mSoft.setColor(SOFT); // the notch is black in the light look too: not the theme's soft text
             mSoft.setFontFeatureSettings("tnum");
             size(LaternaData.notchSmall());
             setFocusable(false);
@@ -420,8 +425,7 @@ public final class TvHomeNotch {
             }
             mSymbol = symbol(context, R.drawable.tvhome_ic_chapters, TvHomeLook.accentLight(context), text);
             mSmallChapters = symbol(context, R.drawable.tvhome_ic_chapters, TvHomeLook.accentLight(context), soft);
-            int softColor = ContextCompat.getColor(context, R.color.tvhome_text_soft);
-            mThumb = symbol(context, R.drawable.tvhome_ic_thumb, softColor, soft);
+            mThumb = symbol(context, R.drawable.tvhome_ic_thumb, SOFT, soft);
             if (mAvatar != null) {
                 mAvatar.setBounds(0, 0, mAvatarSize, mAvatarSize);
             }
@@ -540,6 +544,8 @@ public final class TvHomeNotch {
         void card(@Nullable String key, TvHomeNotchFacts.Shown shown) {
             mCardKey = key;
             mCard = shown;
+            String subs = TvHomeNotchFacts.count(shown.subscribers);
+            mSubs = subs != null ? getContext().getString(R.string.tvhome_notch_subs, subs) : shown.subscribers;
             mCardAvatar = null;
             avatarPicture();
             running(getContext());
@@ -613,12 +619,12 @@ public final class TvHomeNotch {
                 }
                 x += mName.measureText(name, 0, name.length()) + mGap;
             }
-            if (mCard.subscribers != null) {
+            if (mSubs != null) {
                 if (canvas != null) {
                     mSoft.setAlpha(alpha);
-                    canvas.drawText(mCard.subscribers, x, softBase, mSoft);
+                    canvas.drawText(mSubs, x, softBase, mSoft);
                 }
-                x += mSoft.measureText(mCard.subscribers) + mGap;
+                x += mSoft.measureText(mSubs) + mGap;
             }
             return x > start ? x - start - mGap : 0f;
         }

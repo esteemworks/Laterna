@@ -53,27 +53,17 @@ public final class TvHomeNotchBrowse {
             return;
         }
         Context context = clock.getContext();
-        View content = clock.getRootView().findViewById(android.R.id.content);
-        if (!(content instanceof FrameLayout)) {
-            return;
-        }
-        FrameLayout root = (FrameLayout) content;
         boolean on = LaternaData.notchBrowse();
-        TvHomeNotch.Notch notch = root.findViewById(R.id.tvhome_notch);
-        if (on && notch == null) {
-            notch = new TvHomeNotch.Notch(context);
-            notch.setId(R.id.tvhome_notch);
-            notch.browse(() -> tick(root));
-            root.addView(notch, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL));
-        }
+        TvHomeNotch.Notch notch = notch(clock, on);
         if (notch != null) {
             notch.setVisibility(on ? View.VISIBLE : View.GONE);
-            if (on) {
-                tick(root);
-            }
         }
-        int clockShown = on || !GeneralData.instance(context).isGlobalClockEnabled() ? View.GONE : View.VISIBLE;
+        // While the notch tells the time the clock is gone; once it no longer does, the clock comes back only if the
+        // notch took it, and SmartTube's own choice (its setting, a title hidden while a page scrolls) stays otherwise.
+        boolean took = clock.getTag(R.id.tvhome_notch) != null;
+        int clockShown = on ? View.GONE : took && GeneralData.instance(context).isGlobalClockEnabled() ? View.VISIBLE
+                : clock.getVisibility();
+        clock.setTag(R.id.tvhome_notch, on ? Boolean.TRUE : null);
         if (clock.getVisibility() != clockShown) {
             clock.setVisibility(clockShown);
         }
@@ -84,6 +74,31 @@ public final class TvHomeNotchBrowse {
                 time.setVisibility(clockShown);
             }
         }
+    }
+
+    /**
+     * The overview's notch of the screen that holds [view]: made the first time it is needed (by the title or by the
+     * first card that takes the focus, whichever comes first, also on screens without the title such as the search),
+     * else the one there. Null where there is none and [make] is false, or the screen has no frame to hang it in.
+     */
+    @Nullable
+    private static TvHomeNotch.Notch notch(View view, boolean make) {
+        View content = view.getRootView().findViewById(android.R.id.content);
+        if (!(content instanceof FrameLayout)) {
+            return null;
+        }
+        FrameLayout root = (FrameLayout) content;
+        View found = root.findViewById(R.id.tvhome_notch);
+        if (found instanceof TvHomeNotch.Notch || !make) {
+            return found instanceof TvHomeNotch.Notch ? (TvHomeNotch.Notch) found : null;
+        }
+        TvHomeNotch.Notch notch = new TvHomeNotch.Notch(view.getContext());
+        notch.setId(R.id.tvhome_notch);
+        notch.browse(() -> tick(root));
+        root.addView(notch, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL));
+        tick(root);
+        return notch;
     }
 
     /** Each second while the notch shows in the overview: its size, its sides, the time and the date. */
@@ -108,11 +123,14 @@ public final class TvHomeNotchBrowse {
         if (card == null || item == null || !TvHomeLook.isOn(card.getContext())) {
             return;
         }
-        View found = card.getRootView().findViewById(R.id.tvhome_notch);
-        if (!(found instanceof TvHomeNotch.Notch) || found.getVisibility() != View.VISIBLE) {
+        TvHomeNotch.Notch notch = notch(card, LaternaData.notchBrowse());
+        if (notch == null) {
             return;
         }
-        TvHomeNotch.Notch notch = (TvHomeNotch.Notch) found;
+        notch.setVisibility(LaternaData.notchBrowse() ? View.VISIBLE : View.GONE);
+        if (!LaternaData.notchBrowse()) {
+            return;
+        }
         if (sPending != null) {
             notch.removeCallbacks(sPending);
             sPending = null;
@@ -145,6 +163,11 @@ public final class TvHomeNotchBrowse {
             if (!TextUtils.isEmpty(metadata.getChannelId())) {
                 sChannels.put(metadata.getChannelId(), facts.channel());
                 TvHomeAvatars.remember(context, metadata.getChannelId(), metadata.getAuthor(), metadata.getAuthorImageUrl());
+                // Also under the card's own name for it, which may not be the metadata's (TvHomeLook.cardMeta looks by both).
+                TvHomeAvatars.remember(context, null, author, metadata.getAuthorImageUrl());
+                if (!TextUtils.isEmpty(metadata.getAuthorImageUrl())) {
+                    cards(notch.getRootView(), metadata.getChannelId(), metadata.getAuthor(), videoId);
+                }
             }
             update(notch, videoId, facts, live, text, title, author);
             if (live) {
@@ -174,6 +197,33 @@ public final class TvHomeNotchBrowse {
         if (TextUtils.equals(videoId, notch.cardKey())) {
             notch.card(videoId, TvHomeNotchFacts.pick(facts, false, live, text, title, author));
         }
+    }
+
+    /**
+     * A channel Laterna had not met: the cards of it on the screen take its picture before the name now, not only when
+     * they are bound again (TvHomeLook.cardMeta, TvHomeAvatars).
+     */
+    private static int cards(View view, String channelId, @Nullable String author, String videoId) {
+        if (view instanceof com.liskovsoft.smartyoutubetv2.tv.ui.widgets.complexcardview.ComplexImageCardView) {
+            Object shown = view.getTag(R.id.tvhome_card_video);
+            if (shown instanceof Video && (TextUtils.equals(((Video) shown).videoId, videoId)
+                    || TextUtils.equals(((Video) shown).channelId, channelId)
+                    || (author != null && TextUtils.equals(((Video) shown).getAuthor(), author)))) {
+                com.liskovsoft.smartyoutubetv2.tv.ui.widgets.complexcardview.ComplexImageCardView card =
+                        (com.liskovsoft.smartyoutubetv2.tv.ui.widgets.complexcardview.ComplexImageCardView) view;
+                card.setContentText(TvHomeLook.cardMeta(card, (Video) shown));
+                return 1;
+            }
+            return 0;
+        }
+        int done = 0;
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                done += cards(group.getChildAt(i), channelId, author, videoId);
+            }
+        }
+        return done;
     }
 
     /** All the words the card shows, so the notch can leave out what they say. */

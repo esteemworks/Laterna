@@ -123,6 +123,9 @@ public abstract class SearchTagsFragmentBase extends SearchSupportFragment
     }
 
     protected abstract void onItemViewSelected(Object item);
+
+    /** TV Home: the card that was selected last, for the notch, which reads what the card shows. */
+    protected android.view.View mSelectedView;
     
     protected abstract void onItemViewClicked(Object item);
 
@@ -145,7 +148,10 @@ public abstract class SearchTagsFragmentBase extends SearchSupportFragment
     @SuppressWarnings("deprecation")
     private void setupListenersAndPermissions() {
         setOnItemViewClickedListener((itemViewHolder, item, rowViewHolder, row) -> onItemViewClicked(item));
-        setOnItemViewSelectedListener((itemViewHolder, item, rowViewHolder, row) -> onItemViewSelected(item));
+        setOnItemViewSelectedListener((itemViewHolder, item, rowViewHolder, row) -> {
+            mSelectedView = itemViewHolder != null ? itemViewHolder.view : null; // TV Home: the notch reads the card
+            onItemViewSelected(item);
+        });
 
         // All needed permissions acquired inside SearchBar component.
         // See: androidx.leanback.widget.SearchBar.startRecognition()
