@@ -3363,7 +3363,7 @@ public final class TvHomeLook {
         if (url != null) {
             width -= size + TvHomeGlass.px(context, 10);
         }
-        CharSequence text = cardMeta(context, second, width, content != null ? content.getPaint() : null);
+        CharSequence text = cardMeta(context, second, width, content != null ? content.getPaint() : null, author);
         if (video.isChapter || !(text instanceof SpannableStringBuilder) || author == null || author.trim().isEmpty()
                 || !sameStart(text.toString(), author.trim())) {
             return text; // no channel named on this card (the channel's own page): nothing to put a picture before
@@ -3379,6 +3379,21 @@ public final class TvHomeLook {
         SpannableStringBuilder withPicture = new SpannableStringBuilder("\uFFFC").append(text);
         withPicture.setSpan(new AvatarSpan(picture, TvHomeGlass.pxi(context, 10)), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         return withPicture;
+    }
+
+    /**
+     * Whether the first part of a card's line is a channel: the video's author or a line with it (a video of two
+     * channels), or, with no author known, anything that is not a count or a time.
+     */
+    static boolean namesChannel(String first, @Nullable String author) {
+        if (author != null && !author.trim().isEmpty()) {
+            String lower = first.toLowerCase(java.util.Locale.ROOT);
+            String name = author.trim().toLowerCase(java.util.Locale.ROOT);
+            if (lower.contains(name) || name.contains(lower)) {
+                return true;
+            }
+        }
+        return !first.matches(".*[0-9].*");
     }
 
     /** Whether a card's line begins with the channel's name, which may end there in an ellipsis. */
@@ -3419,12 +3434,12 @@ public final class TvHomeLook {
     }
 
     public static CharSequence cardMeta(Context context, @Nullable CharSequence second) {
-        return cardMeta(context, second, 0f, null);
+        return cardMeta(context, second, 0f, null, null);
     }
 
     /** As above; a channel name wider than {@code width} in {@code paint} ends in an ellipsis on its own line. */
     static CharSequence cardMeta(Context context, @Nullable CharSequence second, float width,
-                                 @Nullable android.text.TextPaint paint) {
+                                 @Nullable android.text.TextPaint paint, @Nullable String author) {
         if (second == null || !isOn(context)) {
             return second;
         }
@@ -3438,6 +3453,10 @@ public final class TvHomeLook {
         }
         if (kept.isEmpty()) {
             return second;
+        }
+        if (!namesChannel(kept.get(0), author)) {
+            // A channel's own page leaves its name out: the facts then stand alone, not the views in the accent.
+            return android.text.TextUtils.join(", ", kept);
         }
         CharSequence channel = kept.get(0);
         if (paint != null && width > 0) {

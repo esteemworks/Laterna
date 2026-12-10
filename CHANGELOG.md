@@ -2,6 +2,10 @@
 
 Laterna follows SmartTube's version numbers; each entry names the SmartTube version it is built on.
 
+## 32.87.33 (SmartTube 32.87)
+
+- On a channel's videos (Channels, a channel's page) the views and the age stand on one line in the soft colour. SmartTube leaves the channel's name out there, and Laterna had put the views in its place, in the accent; only a video of two channels still named a channel there
+
 ## 32.87.32 (SmartTube 32.87)
 
 - Channels lies on the shelf of glass as Home does: the channel list is its left column and the videos stand beside it, instead of both lying on the scene. What rolls up stops at the glass's top edge, and the lists no longer slide sideways when the focus moves between them
