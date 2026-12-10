@@ -2,6 +2,14 @@
 
 Laterna follows SmartTube's version numbers; each entry names the SmartTube version it is built on.
 
+## 32.87.27 (SmartTube 32.87)
+
+- Notch in the overview: it tells the time and the date in place of the clock in the bar, and beside them what the card with the focus does not show: the channel with its picture and subscribers, a video's likes and dislikes, how long a live has run and how many watch it. On the home page, in the search and on a channel's page
+- Under Settings, Laterna, Notch, "In the player" and "In the overview" each have their own switch and their own left and right side. The overview's notch is off until it is switched on
+- The date is a switch of its own, "Show the date", and stands beside the time. A side that showed the date is free now and the switch is on
+- Subscribers read short: "613K subs"
+- A channel the notch has met shows its picture on its cards at once
+
 ## 32.87.26 (SmartTube 32.87)
 
 - Top bar with Andito's measures: 88 high, 40 from the top and the right edge, the points 72 with 4 between. The point with the focus names itself, its name coming out beside the symbol, instead of a tooltip
