@@ -1044,6 +1044,8 @@ public final class TvHomeLook {
                 title.setShadowLayer(0, 0, 0, 0);
             }
             topMargin(title, 0);
+            // A title longer than its line reads on while the player shows it.
+            TvHomeTicker.whileShown(title);
         }
         for (int id : new int[] {R.id.lb_details_description_subtitle, R.id.lb_details_description_body}) {
             View view = description.findViewById(id);
@@ -1819,6 +1821,8 @@ public final class TvHomeLook {
         plate.setColor(selected ? (light ? 0xF2FFFFFF : 0x40FFFFFF) : (light ? 0x8FFFFFFF : 0x8F1A1A1E));
         plate.setStroke(TvHomeGlass.pxi(c, selected ? 3 : 2), selected ? (light ? 0xEB1E1E1E : 0xEBFFFFFF) : (light ? 0xCCFFFFFF : 0x24FFFFFF));
         chip.setBackground(plate);
+        // Leanback's card ripple has no edge: it grew past the chip and the next chip cut it off.
+        chip.setForeground(TvHomeGlass.pressLight(c, TvHomeGlass.px(c, 16)));
         // A tile 64 high with the rail's corner of 16, the words 30 bold, 26 in from its sides.
         chip.setPadding(TvHomeGlass.pxi(c, 16), 0, TvHomeGlass.pxi(c, 16), 0);
         chip.setMinimumHeight(TvHomeGlass.pxi(c, 64));
@@ -1892,6 +1896,8 @@ public final class TvHomeLook {
             // The launcher's head: 40 into the glass, the title in a head of 72, the line 8 below it.
             heading.setPadding(0, 0, 0, TvHomeGlass.pxi(context, 8) + Math.round(barHeight));
             heading.setMaxLines(1);
+            // A long title (a video's, a channel's) reads on instead of ending in dots.
+            TvHomeTicker.whileShown(heading);
             if (heading.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
                 ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) heading.getLayoutParams();
                 // The sheet's padding already keeps it to the glass.
@@ -1945,7 +1951,9 @@ public final class TvHomeLook {
                         public int bottom(androidx.recyclerview.widget.RecyclerView view) {
                             return view.getClipToPadding() ? view.getHeight() - view.getPaddingBottom() : view.getHeight();
                         }
-                    }, TvHomeGlass.pxi(context, 16), 0, true);
+                    // Its ends stay clear of the fades and of the glass's round corners (40): before, it ran to the very
+                    // foot and stood out of the lower right corner (Leon, 10.12.2026).
+                    }, TvHomeGlass.pxi(context, 16), TvHomeGlass.pxi(context, 56), true);
                 }
             }
         }
@@ -3493,7 +3501,9 @@ public final class TvHomeLook {
         View tile = wrapper != null ? wrapper : picture;
         TvHomeGlass.TileFocus focus = new TvHomeGlass.TileFocus(tile, radius);
         tile.setBackground(focus.under);
-        tile.setForeground(focus.over);
+        // Leanback's card ripple has no edge of its own: it grew past the card and the next card cut it off.
+        card.setForeground(null);
+        tile.setForeground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] {focus.over, TvHomeGlass.pressLight(context, radius)}));
         tile.setTag(R.id.tvhome_tile_focus, focus);
         card.setClipChildren(false);
         card.setClipToPadding(false);
@@ -3544,7 +3554,7 @@ public final class TvHomeLook {
             plate.setStroke(TvHomeGlass.pxi(c, 2), light ? 0x0F000000 : 0x1AFFFFFF);
             TvHomeGlass.TileFocus focus = new TvHomeGlass.TileFocus(image, radius);
             image.setBackground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] {focus.under, plate}));
-            image.setForeground(focus.over);
+            image.setForeground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] {focus.over, TvHomeGlass.pressLight(c, radius)}));
             container.setTag(R.id.tvhome_tile_focus, focus);
         }
         TextView title = container.findViewById(R.id.settings_title);
@@ -3842,6 +3852,8 @@ public final class TvHomeLook {
             plate.setAlpha(row.hasFocus() ? 255 : 0);
             row.setTag(R.id.tvhome_menu_row, plate);
             row.setBackground(plate);
+            // Leanback's selector lay square over the round plate on a press.
+            row.setForeground(TvHomeGlass.pressLight(c, TvHomeGlass.px(c, 16)));
             row.setMinimumHeight(TvHomeGlass.pxi(c, 88));
             int side = TvHomeGlass.pxi(c, 24);
             row.setPaddingRelative(side, row.getPaddingTop(), side, row.getPaddingBottom());

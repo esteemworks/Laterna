@@ -48,7 +48,9 @@ public final class TvHomeMenuHead {
         head.setId(R.id.tvhome_menu_head);
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.TOP);
-        head.setPaddingRelative(TvHomeGlass.pxi(c, 40), TvHomeGlass.pxi(c, 8), TvHomeGlass.pxi(c, 40), TvHomeGlass.pxi(c, 24));
+        // 40 on every side but the foot, as the sheet keeps its rows: the picture stood 8 under the top edge and 40 from the side
+        // (Leon, 10.12.2026: "komplett unbalanced").
+        head.setPaddingRelative(TvHomeGlass.pxi(c, 40), TvHomeGlass.pxi(c, 40), TvHomeGlass.pxi(c, 40), TvHomeGlass.pxi(c, 24));
 
         ImageView picture = new ImageView(c);
         picture.setScaleType(ImageView.ScaleType.CENTER_CROP);

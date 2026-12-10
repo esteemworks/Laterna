@@ -2,6 +2,13 @@
 
 Laterna follows SmartTube's version numbers; each entry names the SmartTube version it is built on.
 
+## 32.87.30 (SmartTube 32.87)
+
+- Long titles read on: on the card with the focus a cut title moves up a line at a time after a second and comes back, the player's title runs sideways while it is shown, and so do a channel's name on its card and the heads of menus and sheets
+- Holding OK on a card, a search suggestion or a sign-in row lights it softly inside its round corners instead of Leanback's grey circle, which grew past the card and was cut off by the next one
+- The head of a video's menu stands as far from the top of the glass as from its sides
+- The scroll track in sheets and in the section drawer ends before the round corners instead of running out of the lower corner
+
 ## 32.87.29 (SmartTube 32.87)
 
 - Up from the open section drawer into the bar closes the drawer: the page and the bar come back to full light and the bar is used as usual, instead of moving through a greyed bar beside the open drawer

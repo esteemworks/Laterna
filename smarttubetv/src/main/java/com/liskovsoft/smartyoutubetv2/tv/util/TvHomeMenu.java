@@ -447,7 +447,8 @@ public final class TvHomeMenu {
             public boolean track(RecyclerView view) {
                 return view.getParent() instanceof View && openness((View) view.getParent()) > 0.5f;
             }
-        }, px(c, 16), 0, true);
+            // Its ends clear of the fades and the glass's round corners (32), as in the sheets.
+        }, px(c, 16), px(c, 56), true);
         list.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             fit(list);
             // Rows that scroll up end below the account instead of sliding under it; sideways the marks and plates

@@ -73,6 +73,8 @@ public class VideoCardPresenter extends LongClickPresenter {
             public void setSelected(boolean selected) {
                 updateCardBackgroundColor(this, selected);
                 super.setSelected(selected);
+                // TV Home: a cut title reads on while the card has the focus.
+                com.liskovsoft.smartyoutubetv2.tv.util.TvHomeTicker.follow(findViewById(R.id.title_text), selected);
             }
         };
 

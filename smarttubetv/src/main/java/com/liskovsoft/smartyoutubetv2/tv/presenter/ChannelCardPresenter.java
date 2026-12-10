@@ -77,6 +77,8 @@ public class ChannelCardPresenter extends LongClickPresenter {
             
             textView.setBackgroundColor(backgroundColor);
             textView.setTextColor(textColor);
+            // TV Home: a cut name reads on while the card has the focus.
+            com.liskovsoft.smartyoutubetv2.tv.util.TvHomeTicker.follow(textView, hasFocus);
 
             if (!autoScrollEnabled) {
                 return;

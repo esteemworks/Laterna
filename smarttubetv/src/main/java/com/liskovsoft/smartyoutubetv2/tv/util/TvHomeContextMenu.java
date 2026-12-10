@@ -163,6 +163,7 @@ public final class TvHomeContextMenu implements AppDialogPresenter.Anchored {
             head.setTextColor(ContextCompat.getColor(c, R.color.tvhome_text));
             head.setIncludeFontPadding(false);
             head.setSingleLine(true);
+            TvHomeTicker.whileShown(head);
             head.setEllipsize(android.text.TextUtils.TruncateAt.END);
             head.setGravity(Gravity.BOTTOM);
             head.setPaddingRelative(TvHomeGlass.pxi(c, 16), 0, TvHomeGlass.pxi(c, 16), 0);

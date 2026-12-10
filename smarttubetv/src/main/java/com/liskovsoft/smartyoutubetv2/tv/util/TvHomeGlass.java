@@ -973,6 +973,23 @@ public final class TvHomeGlass {
      * fine inner edge (the same light on every picture), a shade while it has no focus, and with the focus a ring of
      * light outside the picture, apart from it by a small gap. The tile does not grow.
      */
+    /**
+     * Held OK on a tile: a soft light over the tile's own round shape that fades in and out, instead of Leanback's ripple,
+     * whose hard-edged circle grew past the card and was cut off by the next one (Leon, 10.12.2026: "nicht smooth, der
+     * ist hart abgeschnitten"). White 14 percent on dark glass, black 8 percent on light.
+     */
+    public static Drawable pressLight(Context context, float radius) {
+        android.graphics.drawable.GradientDrawable light = new android.graphics.drawable.GradientDrawable();
+        light.setCornerRadius(radius);
+        light.setColor(of(context).light ? 0x14000000 : 0x24FFFFFF);
+        android.graphics.drawable.StateListDrawable states = new android.graphics.drawable.StateListDrawable();
+        states.addState(new int[] {android.R.attr.state_pressed}, light);
+        states.addState(new int[0], new android.graphics.drawable.ColorDrawable(0));
+        states.setEnterFadeDuration((int) ms(context, 220));
+        states.setExitFadeDuration((int) ms(context, 280));
+        return states;
+    }
+
     public static final class TileFocus {
         private final View mHost;
         private final float mRadius;

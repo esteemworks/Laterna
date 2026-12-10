@@ -73,4 +73,5 @@
     <item name="tvhome_bar_out" type="id" />
     <item name="tvhome_bar_slide" type="id" />
     <item name="tvhome_menu_tint" type="id" />
+    <item name="tvhome_ticker" type="id" />
 </resources>
