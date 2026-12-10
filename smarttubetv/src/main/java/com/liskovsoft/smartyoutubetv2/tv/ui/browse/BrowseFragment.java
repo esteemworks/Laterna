@@ -115,12 +115,64 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
 
                 @Override
                 public void onHeadersTransitionStop(boolean withHeaders) {
+                    keepBarFocus();
                     updateTvHome();
                 }
             });
+            // TV Home: Up from the open drawer into the bar closes the drawer; the page and the bar come back as they
+            // are, and the bar works with nothing grey left beside it (Leon, 10.12.2026).
+            root.getViewTreeObserver().addOnGlobalFocusChangeListener((was, now) -> closeForBar(root, now));
         }
 
         return root;
+    }
+
+    /** The point in the bar that took the focus from the open drawer, kept there while the drawer closes. */
+    private View mBarFocus;
+    private int mPageFocusability = -1;
+
+    private void closeForBar(View root, View now) {
+        if (now == null || !isShowingHeaders() || isInHeadersTransition() || !TvHomeLook.isOn(getContext())) {
+            return;
+        }
+        View bar = getTitleView();
+        View corner = root.getRootView().findViewById(R.id.tvhome_top_right);
+        if (!inside(now, bar) && !inside(now, corner)) {
+            return;
+        }
+        mBarFocus = now;
+        // Leanback hands the focus to the page when the list closes; the page takes none meanwhile.
+        View page = getMainFragment() != null ? getMainFragment().getView() : null;
+        if (page instanceof ViewGroup && mPageFocusability < 0) {
+            mPageFocusability = ((ViewGroup) page).getDescendantFocusability();
+            ((ViewGroup) page).setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        }
+        startHeadersTransition(false);
+        if (!isInHeadersTransition()) {
+            keepBarFocus();
+        }
+    }
+
+    private void keepBarFocus() {
+        View page = getMainFragment() != null ? getMainFragment().getView() : null;
+        if (page instanceof ViewGroup && mPageFocusability >= 0) {
+            ((ViewGroup) page).setDescendantFocusability(mPageFocusability);
+        }
+        mPageFocusability = -1;
+        View focus = mBarFocus;
+        mBarFocus = null;
+        if (focus != null && focus.isAttachedToWindow() && !focus.hasFocus()) {
+            focus.requestFocus();
+        }
+    }
+
+    private static boolean inside(View view, View ancestor) {
+        for (View v = view; ancestor != null && v != null; v = v.getParent() instanceof View ? (View) v.getParent() : null) {
+            if (v == ancestor) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Rail and big title of the TV Home look follow the chosen section. */

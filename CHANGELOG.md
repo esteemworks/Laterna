@@ -2,6 +2,11 @@
 
 Laterna follows SmartTube's version numbers; each entry names the SmartTube version it is built on.
 
+## 32.87.29 (SmartTube 32.87)
+
+- Up from the open section drawer into the bar closes the drawer: the page and the bar come back to full light and the bar is used as usual, instead of moving through a greyed bar beside the open drawer
+- A release starts the catalog at once, so the app manager finds it within minutes instead of hours
+
 ## 32.87.28 (SmartTube 32.87)
 
 - Notch in the overview: when the focus leaves the cards (the bar, the section drawer, a menu), it shows only the time and the date. Back on a card, its facts return
