@@ -27,6 +27,11 @@ public final class NotchSlots {
     /** The choices in the overview. */
     public static final int[] BROWSE = {OFF, CARD_CHANNEL, CARD_DETAILS};
 
+    /** How long a card's facts stay in the overview's notch: for as long as the card has the focus. */
+    public static final int HOLD_FOCUS = 0;
+    /** The choices for how long a card's facts stay, in seconds, in the order of the settings; last the focus. */
+    public static final int[] HOLD = {3, 5, 7, 10, HOLD_FOCUS};
+
     /** The version of the notch's settings; 2 since the date became the clock's switch. */
     public static final int VERSION = 2;
 
@@ -40,6 +45,16 @@ public final class NotchSlots {
     public static int[] migrate(int left, int right, boolean date) {
         boolean dateOn = date || left == DATE || right == DATE;
         return new int[] {valid(left == DATE ? OFF : left, PLAYER), valid(right == DATE ? OFF : right, PLAYER), dateOn ? 1 : 0};
+    }
+
+    /** How long a card's facts stay, as chosen, when it is one of the choices; else for as long as the card has the focus. */
+    public static int hold(int seconds) {
+        for (int choice : HOLD) {
+            if (choice == seconds) {
+                return seconds;
+            }
+        }
+        return HOLD_FOCUS;
     }
 
     /** The item when it is one of the choices, else off. */

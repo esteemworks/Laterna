@@ -69,18 +69,80 @@ public class TvHomeNotchTest {
     }
 
     @Test
-    public void theNotchMakesRoomForItsLine() throws IOException {
+    public void theNotchKeepsItsDepthLikeARealCutout() throws IOException {
         String notch = read("src/main/java/com/liskovsoft/smartyoutubetv2/tv/util/TvHomeNotch.java");
-        assertTrue("With the progress line the notch is 60 high, the line clear of the pictures",
-                notch.contains("mHeightLined = TvHomeGlass.pxi(context, small ? 46 : 60)")
-                        && notch.contains("line() ? mHeightLined : mHeight"));
+        assertTrue("The notch is 60 deep with the line's band, everywhere, small 46",
+                notch.contains("mHeight = TvHomeGlass.pxi(context, small ? 46 : 60)")
+                        && notch.contains("setMeasuredDimension(Math.round(mWidth + 2 * mShoulder), mHeight)"));
+        assertTrue("Its content sits above the line's band, with or without the line",
+                notch.contains("float middle = mMiddle;") && !notch.contains("mHeightLined"));
+    }
+
+    @Test
+    public void nothingBehindTheNotchStartsAboveIt() throws IOException {
+        String notch = read("src/main/java/com/liskovsoft/smartyoutubetv2/tv/util/TvHomeNotch.java");
+        String browse = read("src/main/java/com/liskovsoft/smartyoutubetv2/tv/util/TvHomeNotchBrowse.java");
+        assertTrue("On a screen that scales the interface up, the player's video starts one pixel lower",
+                notch.contains("boolean cut = on && scaledUp(root);") && notch.contains("int top = cut ? 1 : 0;"));
+        assertTrue("and the overview gets a black row along the top edge under the notch",
+                notch.contains("band(root, cut);") && notch.contains("root.indexOfChild(notch)"));
+        assertTrue("The overview's notch keeps it up each second", browse.contains("TvHomeNotch.edge(root, notch.getVisibility() == View.VISIBLE)"));
+    }
+
+    @Test
+    public void theCardsFactsGoWithTheFocusAndAfterTheirTime() throws IOException {
+        String notch = read("src/main/java/com/liskovsoft/smartyoutubetv2/tv/util/TvHomeNotch.java");
+        String browse = read("src/main/java/com/liskovsoft/smartyoutubetv2/tv/util/TvHomeNotchBrowse.java");
+        assertTrue("The notch hears where the focus goes, in its window and when the window loses it",
+                notch.contains("tree.addOnGlobalFocusChangeListener(mFocusWatch)") && notch.contains("tree.addOnWindowFocusChangeListener(mWindowWatch)"));
+        assertTrue("Off the cards the notch shows its base content",
+                browse.contains("if (card == null) {") && browse.contains("notch.card(null, new TvHomeNotchFacts.Shown());"));
+        assertTrue("Back on the card the lists had selected, the notch takes it again",
+                browse.contains("} else if (sKey == null && card.getTag(R.id.tvhome_card_video) instanceof Video) {"));
+        assertTrue("The facts stay for the chosen time, then the base content until another card comes",
+                notch.contains("postDelayed(mCardEnd, mHoldMs)") && notch.contains("if (mCardDone) {")
+                        && browse.contains("notch.hold(LaternaData.notchBrowseHold())"));
+        assertArrayEquals(new int[] {3, 5, 7, 10, NotchSlots.HOLD_FOCUS}, NotchSlots.HOLD);
+        assertEquals(7, NotchSlots.hold(7));
+        assertEquals("Anything else stays while the card has the focus", NotchSlots.HOLD_FOCUS, NotchSlots.hold(4));
+        assertEquals(0, NotchSlots.HOLD_FOCUS);
+    }
+
+    @Test
+    public void thePreloadAsksNearestFirstAndWithinItsBounds() {
+        java.util.List<TvHomeNotchPreload.Card> cards = new java.util.ArrayList<>();
+        cards.add(new TvHomeNotchPreload.Card("right2", false, "A", 900, 300));
+        cards.add(new TvHomeNotchPreload.Card("below", false, "A", 100, 650));
+        cards.add(new TvHomeNotchPreload.Card("right1", false, "A", 500, 300));
+        cards.add(new TvHomeNotchPreload.Card("known", false, "A", 120, 300));
+        cards.add(new TvHomeNotchPreload.Card("right1", false, "A", 500, 300));
+        cards.add(new TvHomeNotchPreload.Card("", false, "A", 100, 300));
+        java.util.List<TvHomeNotchPreload.Card> order = TvHomeNotchPreload.order(cards, 100, 300, id -> id.equals("known"));
+        assertEquals(3, order.size());
+        assertEquals("The card beside the focus first", "right1", order.get(0).videoId);
+        assertEquals("A row away (350 at 1.5) before two cards away (800)", "below", order.get(1).videoId);
+        assertEquals("right2", order.get(2).videoId);
+
+        java.util.List<TvHomeNotchPreload.Card> many = new java.util.ArrayList<>();
+        for (int i = 0; i < 100; i++) {
+            many.add(new TvHomeNotchPreload.Card("v" + i, false, "A", i * 10, 0));
+        }
+        assertEquals("At most AHEAD per rest", TvHomeNotchPreload.AHEAD, TvHomeNotchPreload.order(many, 0, 0, id -> false).size());
+        assertEquals(2, TvHomeNotchPreload.PARALLEL);
+
+        TvHomeNotchPreload preload = new TvHomeNotchPreload();
+        for (int i = 0; i < TvHomeNotchPreload.DISLIKES_PER_MINUTE; i++) {
+            assertTrue(preload.dislike(1_000L + i));
+        }
+        assertFalse("No more dislikes ahead within the minute", preload.dislike(30_000L));
+        assertTrue("A minute on, again", preload.dislike(61_000L));
     }
 
     @Test
     public void theSmallNotchIsFlatterAndFollowsAtOnce() throws IOException {
         String notch = read("src/main/java/com/liskovsoft/smartyoutubetv2/tv/util/TvHomeNotch.java");
-        assertTrue("Small, the notch is 40 high instead of 52 and draws at four fifths",
-                notch.contains("mHeight = TvHomeGlass.pxi(context, small ? 40 : 52)") && notch.contains("float f = small ? 0.8f : 1f"));
+        assertTrue("Small, the notch is 46 deep instead of 60 and draws at four fifths",
+                notch.contains("mHeight = TvHomeGlass.pxi(context, small ? 46 : 60)") && notch.contains("float f = small ? 0.8f : 1f"));
         assertTrue("Each tick of the player takes the chosen size, so a change shows without a new video",
                 notch.split("notch.size\\(LaternaData.notchSmall\\(\\)\\);", -1).length == 3);
     }
@@ -217,6 +279,8 @@ public class TvHomeNotchTest {
         String browse = read("src/main/java/com/liskovsoft/smartyoutubetv2/tv/util/TvHomeNotchBrowse.java");
         assertEquals("The facts are asked for once the focus rests", 400, TvHomeNotchBrowse.REST_MS);
         assertTrue("Asked for once per video, kept after", browse.contains("sVideos.get(key)") && browse.contains("sVideos.put(videoId, facts)"));
+        assertTrue("The cards around the focus are asked for ahead, after the rest",
+                browse.contains("ahead(notch, card);") && browse.contains("TvHomeNotchPreload.order(cards, x, y,"));
         assertTrue("Not through MediaServiceManager, whose one metadata request the player shares",
                 !browse.contains("MediaServiceManager"));
     }

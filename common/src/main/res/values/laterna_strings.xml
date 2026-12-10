@@ -63,6 +63,10 @@
     <string name="laterna_notch_in_browse">In the overview</string>
     <string name="laterna_notch_card_channel">Channel</string>
     <string name="laterna_notch_card_details">Video details</string>
+    <!-- How long the focused card's facts stay in the overview's notch before the time stands alone again. -->
+    <string name="laterna_notch_hold">Card facts stay</string>
+    <string name="laterna_notch_hold_seconds">%d seconds</string>
+    <string name="laterna_notch_hold_focus">While focused</string>
     <string name="laterna_notch_where_both">Player and overview</string>
     <string name="laterna_notch_where_player">Player</string>
     <string name="laterna_notch_where_browse">Overview</string>

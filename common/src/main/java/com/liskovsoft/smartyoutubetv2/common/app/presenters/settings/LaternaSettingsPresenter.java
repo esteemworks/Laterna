@@ -11,6 +11,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.UiOptionItem
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.base.BasePresenter;
 import com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData;
+import com.liskovsoft.smartyoutubetv2.common.prefs.NotchSlots;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData;
 
@@ -213,7 +214,7 @@ public class LaternaSettingsPresenter extends BasePresenter<Void> {
      * The notch's page: its size and whether its clock shows the date; then, in the player, whether it shows there
      * (SmartTube's clock over the video, which the notch replaces), what stands left and right of the time and the
      * progress line; in the overview, whether it shows there (it takes the time from the bar) and what stands beside
-     * the time about the card with the focus; last the moments it names.
+     * the time about the card with the focus and for how long; last the moments it names.
      */
     private void showNotch() {
         AppDialogPresenter page = AppDialogPresenter.instance(getContext());
@@ -247,6 +248,7 @@ public class LaternaSettingsPresenter extends BasePresenter<Void> {
         }, LaternaData.notchBrowse()));
         page.appendRadioCategory(getContext().getString(R.string.laterna_notch_left), notchChoices(true, true));
         page.appendRadioCategory(getContext().getString(R.string.laterna_notch_right), notchChoices(true, false));
+        page.appendRadioCategory(getContext().getString(R.string.laterna_notch_hold), notchHolds());
         page.appendCategory(OptionCategory.header(getContext().getString(R.string.laterna_notch_moments)));
         page.appendSingleSwitch(UiOptionItem.from(getContext().getString(R.string.laterna_notch_chapters), option -> {
             if (option.isSelected() != LaternaData.notchChapters()) {
@@ -254,6 +256,18 @@ public class LaternaSettingsPresenter extends BasePresenter<Void> {
             }
         }, LaternaData.notchChapters()));
         page.showDialog(getContext().getString(R.string.laterna_notch));
+    }
+
+    /** How long the card's facts stay in the overview's notch: some seconds, or while the card has the focus. */
+    private List<OptionItem> notchHolds() {
+        List<OptionItem> options = new ArrayList<>();
+        for (int seconds : NotchSlots.HOLD) {
+            String name = seconds == NotchSlots.HOLD_FOCUS ? getContext().getString(R.string.laterna_notch_hold_focus)
+                    : getContext().getString(R.string.laterna_notch_hold_seconds, seconds);
+            options.add(UiOptionItem.from(name, option -> mData.setNotchBrowseHold(seconds),
+                    seconds == LaternaData.notchBrowseHold()));
+        }
+        return options;
     }
 
     /** The choices for one side, in the player or in the overview. */

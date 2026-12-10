@@ -6,6 +6,7 @@ import android.util.LruCache;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -18,27 +19,61 @@ import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData;
 import com.liskovsoft.smartyoutubetv2.tv.R;
+import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.complexcardview.ComplexImageCardView;
 import com.liskovsoft.youtubeapi.service.YouTubeServiceManager;
 import io.reactivex.disposables.Disposable;
 
+import java.lang.ref.WeakReference;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The notch in the overview (10.12.2026): when it is switched on for the overview, it hangs from the top edge over the
  * browse screens as in the player, takes the time (and the date, if on) from the bar's clock, which goes, and beside the
  * time says what the card with the focus does not: its channel and the channel's subscribers, a video's likes and
- * dislikes, how long a live has run and how many watch it. The facts are asked for once the focus rests
- * ({@link #REST_MS}) and kept per video and per channel, so moving back and forth asks nothing again.
+ * dislikes, how long a live has run and how many watch it. The facts stay for the chosen time (LaternaData
+ * .notchBrowseHold) and go as soon as no card has the focus (the bar, the section drawer, a menu): then the notch shows
+ * its base content, the time and the date if on.
+ * <p>
+ * The facts are kept per video and per channel. Once the focus rests ({@link #REST_MS}), the card with the focus is asked
+ * for, and with it, a few at a time and nearest first, the cards bound around it (TvHomeNotchPreload), so the notch and
+ * the cards' channel pictures are there when the focus comes; lists that load more as they scroll bring their new cards
+ * in with the next rest.
  */
 public final class TvHomeNotchBrowse {
-    /** How long the focus rests on a card before its facts are asked for. */
+    /** How long the focus rests on a card before its facts and its neighbours' are asked for. */
     static final int REST_MS = 400;
     private static final LruCache<String, TvHomeNotchFacts> sVideos = new LruCache<>(200);
     private static final LruCache<String, TvHomeNotchFacts> sChannels = new LruCache<>(200);
-    private static final List<Disposable> sLoading = new ArrayList<>();
+    /** Videos whose facts did not come a moment ago: not asked for ahead again, only when they take the focus. */
+    private static final LruCache<String, Boolean> sFailed = new LruCache<>(100);
+    /** Videos whose dislikes were asked for, so they are asked for once. */
+    private static final LruCache<String, Boolean> sDislikesAsked = new LruCache<>(200);
+    /** The videos whose facts are being asked for, with their request (null for a moment while it starts). */
+    private static final Map<String, Disposable> sAsking = new HashMap<>();
+    /** The dislikes and live starts being asked for. */
+    private static final List<Disposable> sExtras = new ArrayList<>();
+    /** The cards still to ask for ahead, nearest to the focus first. */
+    private static final ArrayDeque<TvHomeNotchPreload.Card> sAhead = new ArrayDeque<>();
+    private static final TvHomeNotchPreload sPreload = new TvHomeNotchPreload();
     @Nullable
     private static Runnable sPending;
+    /** Counts the cards that took the focus, so a rest that was overtaken by another card does nothing. */
+    private static int sRest;
+    /** The card with the focus and what it shows, while a card has it. */
+    @Nullable
+    private static String sKey;
+    private static WeakReference<View> sCard = new WeakReference<>(null);
+    @Nullable
+    private static String sText;
+    @Nullable
+    private static String sTitle;
+    @Nullable
+    private static String sAuthor;
+    private static boolean sLive;
 
     private TvHomeNotchBrowse() {
     }
@@ -94,7 +129,27 @@ public final class TvHomeNotchBrowse {
         }
         TvHomeNotch.Notch notch = new TvHomeNotch.Notch(view.getContext());
         notch.setId(R.id.tvhome_notch);
-        notch.browse(() -> tick(root));
+        ViewTreeObserver.OnGlobalFocusChangeListener focus = (before, now) -> {
+            View card = now != null ? card(now) : null;
+            if (card == null) {
+                leave(notch); // the focus left the cards (the bar, the section drawer, a suggestion): the base content
+            } else if (sKey == null && card.getTag(R.id.tvhome_card_video) instanceof Video) {
+                // Back on a card from elsewhere: the lists tell no new selection when it is the one they had.
+                focus(card, (Video) card.getTag(R.id.tvhome_card_video));
+            }
+        };
+        ViewTreeObserver.OnWindowFocusChangeListener window = has -> {
+            if (!has) {
+                leave(notch); // a menu, a dialog or the player over the screen: nothing more is asked for ahead
+                sAhead.clear();
+                return;
+            }
+            View card = card(root.findFocus());
+            if (card != null && card.getTag(R.id.tvhome_card_video) instanceof Video) {
+                focus(card, (Video) card.getTag(R.id.tvhome_card_video));
+            }
+        };
+        notch.browse(() -> tick(root), focus, window, TvHomeNotchBrowse::stop);
         root.addView(notch, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL));
         tick(root);
@@ -102,22 +157,36 @@ public final class TvHomeNotchBrowse {
     }
 
     /** Each second while the notch shows in the overview: its size, its sides, the time and the date. */
-    private static void tick(View root) {
+    private static void tick(FrameLayout root) {
         TvHomeNotch.Notch notch = root.findViewById(R.id.tvhome_notch);
         if (notch == null) {
             return;
         }
         Context context = root.getContext();
         notch.size(LaternaData.notchSmall());
+        notch.hold(LaternaData.notchBrowseHold());
         notch.choose(LaternaData.notchBrowseLeft(), LaternaData.notchBrowseRight(), false, LaternaData.notchDate());
         notch.time(TvHomeNotch.clockText(context));
         notch.date(TvHomeNotch.dateText(context));
         notch.running(context);
+        TvHomeNotch.edge(root, notch.getVisibility() == View.VISIBLE); // nothing behind it above its height
+    }
+
+    /** The video card that holds [view] (a card with the focus), else null. */
+    @Nullable
+    private static View card(@Nullable View view) {
+        View focused = sCard.get();
+        for (View at = view; at != null; at = at.getParent() instanceof View ? (View) at.getParent() : null) {
+            if (at instanceof ComplexImageCardView || at == focused) {
+                return at;
+            }
+        }
+        return null;
     }
 
     /**
      * From the browse screens when a card takes the focus: what is known about it shows at once; else the notch shows
-     * the time alone until the focus has rested and the facts are there.
+     * its base content until the focus has rested and the facts are there.
      */
     public static void focus(@Nullable View card, @Nullable Video item) {
         if (card == null || item == null || !TvHomeLook.isOn(card.getContext())) {
@@ -131,71 +200,218 @@ public final class TvHomeNotchBrowse {
         if (!LaternaData.notchBrowse()) {
             return;
         }
+        boolean channel = item.isChannel();
+        String key = channel ? item.channelId : item.videoId;
+        sCard = new WeakReference<>(card);
+        if (key != null && TextUtils.equals(key, sKey) && TextUtils.equals(key, notch.cardKey())) {
+            return; // the same card again (its row was bound anew): it keeps what it shows and its time
+        }
         if (sPending != null) {
             notch.removeCallbacks(sPending);
             sPending = null;
         }
-        RxHelper.disposeActions(sLoading);
-        sLoading.clear();
-        boolean channel = item.isChannel();
-        String key = channel ? item.channelId : item.videoId;
-        String text = cardText(card);
-        String title = item.getTitle();
-        String author = item.getAuthor();
+        sKey = key;
+        sText = cardText(card);
+        sTitle = item.getTitle();
+        sAuthor = item.getAuthor();
+        sLive = item.isLive;
         TvHomeNotchFacts known = key == null ? null : channel ? sChannels.get(key) : sVideos.get(key);
-        notch.card(key, TvHomeNotchFacts.pick(known, channel, item.isLive, text, title, author));
-        if (known != null || key == null || channel) {
-            return; // a channel's own card has nothing to ask for: its facts come with the videos of the channel
-        }
-        String videoId = item.videoId;
+        notch.card(key, TvHomeNotchFacts.pick(known, channel, item.isLive, sText, sTitle, sAuthor));
+        String videoId = channel ? null : item.videoId; // a channel's own card has nothing to ask for: its facts come with its videos
         boolean live = item.isLive;
-        sPending = () -> load(notch, videoId, live, text, title, author);
+        String author = item.getAuthor();
+        int rest = ++sRest;
+        sPending = () -> {
+            if (rest == sRest) {
+                rest(notch, card, videoId, live, author);
+            }
+        };
         notch.postDelayed(sPending, REST_MS);
     }
 
-    private static void load(TvHomeNotch.Notch notch, String videoId, boolean live, String text, String title, String author) {
+    /**
+     * The focus is on no card of [notch]'s screen any more: the notch shows its base content. What is being asked for
+     * comes on into the store. A card on another screen (one that opened over this) keeps the focus it has.
+     */
+    private static void leave(TvHomeNotch.Notch notch) {
+        View focused = sCard.get();
+        if (focused == null || focused.getRootView() == notch.getRootView()) {
+            if (sPending != null) {
+                notch.removeCallbacks(sPending);
+                sPending = null;
+            }
+            sRest++;
+            sKey = null;
+            sCard = new WeakReference<>(null);
+        }
+        if (notch.cardKey() != null) {
+            notch.card(null, new TvHomeNotchFacts.Shown());
+        }
+    }
+
+    /** The screen with the notch closed: nothing is asked for any more. */
+    private static void stop() {
         sPending = null;
+        sRest++;
+        sKey = null;
+        sCard = new WeakReference<>(null);
+        sAhead.clear();
+        for (Disposable asking : sAsking.values()) {
+            if (asking != null) {
+                asking.dispose();
+            }
+        }
+        sAsking.clear();
+        RxHelper.disposeActions(sExtras);
+        sExtras.clear();
+    }
+
+    /** The focus rested on a card: its facts are asked for unless known, then the cards around it. */
+    private static void rest(TvHomeNotch.Notch notch, View card, @Nullable String videoId, boolean live, String author) {
+        sPending = null;
+        if (videoId != null) {
+            if (sVideos.get(videoId) == null) {
+                if (!sAsking.containsKey(videoId)) {
+                    ask(notch, videoId, live, author, true);
+                }
+            } else {
+                extras(notch, videoId, live, true);
+            }
+        }
+        ahead(notch, card);
+    }
+
+    /**
+     * The cards bound around the focus (those on the screen and the few the lists keep ready beyond its edge) that are
+     * not known yet, nearest first, in place of those still waiting from the last rest.
+     */
+    private static void ahead(TvHomeNotch.Notch notch, View focused) {
+        if (!notch.isAttachedToWindow()) {
+            return;
+        }
+        List<TvHomeNotchPreload.Card> cards = new ArrayList<>();
+        bound(notch.getRootView(), cards, new int[2]);
+        int[] at = new int[2];
+        focused.getLocationOnScreen(at);
+        float x = at[0] + focused.getWidth() / 2f;
+        float y = at[1] + focused.getHeight() / 2f;
+        sAhead.clear();
+        sAhead.addAll(TvHomeNotchPreload.order(cards, x, y,
+                id -> sVideos.get(id) != null || sAsking.containsKey(id) || sFailed.get(id) != null));
+        next(notch);
+    }
+
+    private static void bound(View view, List<TvHomeNotchPreload.Card> cards, int[] at) {
+        if (view.getVisibility() != View.VISIBLE) {
+            return;
+        }
+        if (view instanceof ComplexImageCardView) {
+            Object shown = view.getTag(R.id.tvhome_card_video);
+            if (shown instanceof Video && !((Video) shown).isChannel() && view.isAttachedToWindow()) {
+                Video video = (Video) shown;
+                view.getLocationOnScreen(at);
+                cards.add(new TvHomeNotchPreload.Card(video.videoId, video.isLive, video.getAuthor(),
+                        at[0] + view.getWidth() / 2f, at[1] + view.getHeight() / 2f));
+            }
+            return;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                bound(group.getChildAt(i), cards, at);
+            }
+        }
+    }
+
+    /** Asks for the next cards ahead while fewer than {@link TvHomeNotchPreload#PARALLEL} are on their way. */
+    private static void next(TvHomeNotch.Notch notch) {
+        while (sAsking.size() < TvHomeNotchPreload.PARALLEL && !sAhead.isEmpty() && notch.isAttachedToWindow()) {
+            TvHomeNotchPreload.Card card = sAhead.pollFirst();
+            if (sVideos.get(card.videoId) == null && !sAsking.containsKey(card.videoId)) {
+                ask(notch, card.videoId, card.live, card.author, false);
+            }
+        }
+    }
+
+    /** Asks for a video's facts: for the card with the focus ([focused]) or ahead. */
+    private static void ask(TvHomeNotch.Notch notch, String videoId, boolean live, @Nullable String author, boolean focused) {
         MediaItemService service = YouTubeServiceManager.instance().getMediaItemService();
         Context context = notch.getContext();
-        sLoading.add(RxHelper.execute(service.getMetadataObserve(videoId), metadata -> {
+        sAsking.put(videoId, null);
+        Disposable asking = RxHelper.execute(service.getMetadataObserve(videoId), metadata -> {
             TvHomeNotchFacts facts = TvHomeNotchFacts.of(metadata.getAuthor(), metadata.getSubscriberCount(),
                     metadata.getAuthorImageUrl(), metadata.getLikeCount(), metadata.getViewCount(), live);
             if (!TextUtils.isEmpty(metadata.getChannelId())) {
                 sChannels.put(metadata.getChannelId(), facts.channel());
+                boolean met = TvHomeAvatars.url(context, metadata.getChannelId(), author) != null;
                 TvHomeAvatars.remember(context, metadata.getChannelId(), metadata.getAuthor(), metadata.getAuthorImageUrl());
                 // Also under the card's own name for it, which may not be the metadata's (TvHomeLook.cardMeta looks by both).
                 TvHomeAvatars.remember(context, null, author, metadata.getAuthorImageUrl());
-                if (!TextUtils.isEmpty(metadata.getAuthorImageUrl())) {
+                if (!met && !TextUtils.isEmpty(metadata.getAuthorImageUrl())) {
                     cards(notch.getRootView(), metadata.getChannelId(), metadata.getAuthor(), videoId);
                 }
             }
-            update(notch, videoId, facts, live, text, title, author);
-            if (live) {
-                sLoading.add(RxHelper.execute(service.getFormatInfoObserve(videoId), info -> {
+            sVideos.put(videoId, facts);
+            done(notch, videoId);
+            shown(notch, videoId);
+            extras(notch, videoId, live, focused || TextUtils.equals(videoId, sKey));
+        }, error -> {
+            sFailed.put(videoId, Boolean.TRUE);
+            done(notch, videoId);
+        });
+        if (sAsking.containsKey(videoId)) {
+            sAsking.put(videoId, asking);
+        }
+    }
+
+    private static void done(TvHomeNotch.Notch notch, String videoId) {
+        sAsking.remove(videoId);
+        next(notch);
+    }
+
+    /**
+     * What comes from elsewhere: a live's start, only for the card with the focus; real dislikes, where SmartTube's likes
+     * counter is on (they come from Return YouTube Dislike), for the card with the focus and ahead within
+     * {@link TvHomeNotchPreload#DISLIKES_PER_MINUTE}. The metadata's own dislikes are an estimate from the likes and are
+     * never shown.
+     */
+    private static void extras(TvHomeNotch.Notch notch, String videoId, boolean live, boolean focused) {
+        MediaItemService service = YouTubeServiceManager.instance().getMediaItemService();
+        TvHomeNotchFacts facts = sVideos.get(videoId);
+        if (facts == null) {
+            return;
+        }
+        if (live) {
+            if (focused && facts.liveStartMs <= 0) {
+                sExtras.add(RxHelper.execute(service.getFormatInfoObserve(videoId), info -> {
                     long start = info.getStartTimeMs() > 0 ? info.getStartTimeMs() : DateHelper.toUnixTimeMs(info.getStartTimestamp());
                     TvHomeNotchFacts kept = sVideos.get(videoId);
                     if (kept != null && start > 0) {
-                        update(notch, videoId, kept.withLiveStart(start), true, text, title, author);
-                    }
-                }, error -> { }));
-            } else if (PlayerTweaksData.instance(context).isLikesCounterEnabled()) {
-                // Real dislikes only where SmartTube's likes counter is on: they come from Return YouTube Dislike. The
-                // metadata's own dislikes are an estimate from the likes and are never shown.
-                sLoading.add(RxHelper.execute(service.getDislikeDataObserve(videoId), dislikes -> {
-                    TvHomeNotchFacts kept = sVideos.get(videoId);
-                    if (kept != null) {
-                        update(notch, videoId, kept.withDislikes(dislikes.getDislikeCount()), false, text, title, author);
+                        sVideos.put(videoId, kept.withLiveStart(start));
+                        shown(notch, videoId);
                     }
                 }, error -> { }));
             }
-        }, error -> { }));
+            return;
+        }
+        if (sDislikesAsked.get(videoId) != null || !PlayerTweaksData.instance(notch.getContext()).isLikesCounterEnabled()
+                || !(focused || sPreload.dislike(System.currentTimeMillis()))) {
+            return;
+        }
+        sDislikesAsked.put(videoId, Boolean.TRUE);
+        sExtras.add(RxHelper.execute(service.getDislikeDataObserve(videoId), dislikes -> {
+            TvHomeNotchFacts kept = sVideos.get(videoId);
+            if (kept != null) {
+                sVideos.put(videoId, kept.withDislikes(dislikes.getDislikeCount()));
+                shown(notch, videoId);
+            }
+        }, error -> sDislikesAsked.remove(videoId)));
     }
 
-    private static void update(TvHomeNotch.Notch notch, String videoId, TvHomeNotchFacts facts, boolean live, String text,
-                               String title, String author) {
-        sVideos.put(videoId, facts);
-        if (TextUtils.equals(videoId, notch.cardKey())) {
-            notch.card(videoId, TvHomeNotchFacts.pick(facts, false, live, text, title, author));
+    /** The notch takes what is known of the video when its card has the focus. */
+    private static void shown(TvHomeNotch.Notch notch, String videoId) {
+        if (TextUtils.equals(videoId, sKey) && TextUtils.equals(videoId, notch.cardKey())) {
+            notch.card(videoId, TvHomeNotchFacts.pick(sVideos.get(videoId), false, sLive, sText, sTitle, sAuthor));
         }
     }
 
@@ -204,13 +420,12 @@ public final class TvHomeNotchBrowse {
      * they are bound again (TvHomeLook.cardMeta, TvHomeAvatars).
      */
     private static int cards(View view, String channelId, @Nullable String author, String videoId) {
-        if (view instanceof com.liskovsoft.smartyoutubetv2.tv.ui.widgets.complexcardview.ComplexImageCardView) {
+        if (view instanceof ComplexImageCardView) {
             Object shown = view.getTag(R.id.tvhome_card_video);
             if (shown instanceof Video && (TextUtils.equals(((Video) shown).videoId, videoId)
                     || TextUtils.equals(((Video) shown).channelId, channelId)
                     || (author != null && TextUtils.equals(((Video) shown).getAuthor(), author)))) {
-                com.liskovsoft.smartyoutubetv2.tv.ui.widgets.complexcardview.ComplexImageCardView card =
-                        (com.liskovsoft.smartyoutubetv2.tv.ui.widgets.complexcardview.ComplexImageCardView) view;
+                ComplexImageCardView card = (ComplexImageCardView) view;
                 card.setContentText(TvHomeLook.cardMeta(card, (Video) shown));
                 return 1;
             }

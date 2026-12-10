@@ -59,6 +59,9 @@
     <string name="laterna_notch_in_browse">In der Übersicht</string>
     <string name="laterna_notch_card_channel">Kanal</string>
     <string name="laterna_notch_card_details">Videodetails</string>
+    <string name="laterna_notch_hold">Kartendaten bleiben</string>
+    <string name="laterna_notch_hold_seconds">%d Sekunden</string>
+    <string name="laterna_notch_hold_focus">Solange markiert</string>
     <string name="laterna_notch_where_both">Player und Übersicht</string>
     <string name="laterna_notch_where_player">Player</string>
     <string name="laterna_notch_where_browse">Übersicht</string>

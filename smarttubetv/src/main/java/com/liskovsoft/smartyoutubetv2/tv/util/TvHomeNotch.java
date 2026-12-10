@@ -210,20 +210,50 @@ public final class TvHomeNotch {
 
     /**
      * Where the interface is drawn smaller than the screen and scaled up (the TCL draws it at 1920 x 1080 and its chip
-     * scales it to 4K), the scaler blends the top row of pixels with the nothing above it, and the video shines through
-     * right above the notch. While the notch shows, the video starts one pixel lower, so nothing is under that row.
+     * scales it to 4K), the scaler blends the top row of pixels with the nothing above it, and what lies behind shines
+     * through right above the notch. So while the notch shows on such a screen, nothing behind it starts above its
+     * height: in the player the video (a layer of its own) starts one pixel lower; in the overview, where the
+     * background, the glass and the content are drawn into the interface itself, a black row of one pixel runs along
+     * the top edge under the notch. Elsewhere nothing changes.
      */
     static void edge(ViewGroup root, boolean on) {
+        boolean cut = on && scaledUp(root);
         ViewGroup frame = root.findViewById(R.id.surface_root);
-        View surface = frame != null && frame.getChildCount() > 0 ? frame.getChildAt(0) : null;
+        if (frame == null) {
+            band(root, cut);
+            return;
+        }
+        View surface = frame.getChildCount() > 0 ? frame.getChildAt(0) : null;
         if (!(surface instanceof SurfaceView) || !(surface.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)) {
             return;
         }
-        int top = on && scaledUp(root) ? 1 : 0;
+        int top = cut ? 1 : 0;
         ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) surface.getLayoutParams();
         if (params.topMargin != top) {
             params.topMargin = top;
             surface.setLayoutParams(params);
+        }
+    }
+
+    /** The overview's black row along the top edge, just under the notch and over everything else; made when needed. */
+    private static void band(ViewGroup root, boolean on) {
+        View band = root.findViewById(R.id.tvhome_notch_edge);
+        if (band == null) {
+            View notch = root.findViewById(R.id.tvhome_notch);
+            if (!on || notch == null || notch.getParent() != root) {
+                return;
+            }
+            band = new View(root.getContext());
+            band.setId(R.id.tvhome_notch_edge);
+            band.setBackgroundColor(0xFF000000);
+            band.setFocusable(false);
+            band.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            root.addView(band, root.indexOfChild(notch), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1,
+                    Gravity.TOP));
+        }
+        int shown = on ? View.VISIBLE : View.GONE;
+        if (band.getVisibility() != shown) {
+            band.setVisibility(shown);
         }
     }
 
@@ -274,11 +304,14 @@ public final class TvHomeNotch {
         /** Whether the measures below are the small notch's; null before the first size. */
         @Nullable
         private Boolean mSmall;
+        /**
+         * The notch's depth, as a real cutout's fixed: it keeps the band of the player's progress line under the content
+         * everywhere, also where no line shows (the overview, the line switched off), so the notch never grows downwards
+         * when the player opens. Only the size (normal, small) changes it; the notch grows in width alone.
+         */
         private int mHeight;
-        /** The height while the progress line shows: the line gets a band of its own under the content. */
-        private int mHeightLined;
-        /** Where the content's middle sits while the progress line shows. */
-        private float mMiddleLined;
+        /** Where the content's middle sits, above the line's band. */
+        private float mMiddle;
         /** How far the progress line's lower edge stays above the notch's. */
         private float mLineFoot;
         private float mShoulder;
@@ -325,6 +358,24 @@ public final class TvHomeNotch {
         @Nullable
         private String mCardKey;
         private TvHomeNotchFacts.Shown mCard = new TvHomeNotchFacts.Shown();
+        /** How long a card's facts stay before the base content returns, in ms; 0 for as long as the card has the focus. */
+        private int mHoldMs;
+        /** Whether the facts of the card with the focus have had their time: they stay away until another card comes. */
+        private boolean mCardDone;
+        /** Whether the facts of the card with the focus are counting down their time. */
+        private boolean mCardHeld;
+        private final Runnable mCardEnd = () -> {
+            mCardDone = true;
+            mCardHeld = false;
+            show(mCardKey, new TvHomeNotchFacts.Shown());
+        };
+        /** In the overview: what follows the focus as it leaves the cards or the window, set up while attached. */
+        @Nullable
+        private android.view.ViewTreeObserver.OnGlobalFocusChangeListener mFocusWatch;
+        @Nullable
+        private android.view.ViewTreeObserver.OnWindowFocusChangeListener mWindowWatch;
+        @Nullable
+        private Runnable mBrowseGone;
         @Nullable
         private android.graphics.Bitmap mCardAvatar;
         @Nullable
@@ -383,8 +434,9 @@ public final class TvHomeNotch {
         }
 
         /**
-         * The notch's measures, normal or small. The small notch is flatter (40 instead of 52, 46 instead of 60 with
-         * the line) and draws everything at four fifths. A change takes effect at once, also while a video plays.
+         * The notch's measures, normal or small. The notch is 60 deep, its content centred 25 down with the progress
+         * line's band beneath; the small notch is flatter (46, content 19 down) and draws everything at four fifths. A
+         * change takes effect at once, also while a video plays.
          */
         void size(boolean small) {
             if (mSmall != null && mSmall == small) {
@@ -393,9 +445,8 @@ public final class TvHomeNotch {
             mSmall = small;
             Context context = getContext();
             float f = small ? 0.8f : 1f;
-            mHeight = TvHomeGlass.pxi(context, small ? 40 : 52);
-            mHeightLined = TvHomeGlass.pxi(context, small ? 46 : 60);
-            mMiddleLined = TvHomeGlass.px(context, small ? 19 : 25);
+            mHeight = TvHomeGlass.pxi(context, small ? 46 : 60);
+            mMiddle = TvHomeGlass.px(context, small ? 19 : 25);
             mLineFoot = TvHomeGlass.px(context, small ? 5.5f : 7);
             mShoulder = TvHomeGlass.px(context, 18 * f);
             mCorner = TvHomeGlass.px(context, 26 * f);
@@ -509,11 +560,7 @@ public final class TvHomeNotch {
 
         void progress(float progress) {
             if (Math.abs(progress - mProgress) > 0.0005f) {
-                boolean lined = line();
                 mProgress = progress;
-                if (lined != line()) {
-                    requestLayout();
-                }
                 invalidate();
             }
         }
@@ -526,13 +573,45 @@ public final class TvHomeNotch {
             postDelayed(mBack, MOMENT_MS);
         }
 
-        /** Makes this the overview's notch: [tick] runs once a second while it is on the screen. */
-        void browse(Runnable tick) {
+        /**
+         * Makes this the overview's notch: [tick] runs once a second while it is on the screen, [focus] and [window] hear
+         * where the focus goes, so the card's facts go when no card has it, and [gone] runs when its screen closes.
+         */
+        void browse(Runnable tick, android.view.ViewTreeObserver.OnGlobalFocusChangeListener focus,
+                    android.view.ViewTreeObserver.OnWindowFocusChangeListener window, Runnable gone) {
             mBrowseTick = tick;
+            mBrowseGone = gone;
+            mFocusWatch = focus;
+            mWindowWatch = window;
             if (isAttachedToWindow()) {
                 removeCallbacks(mEverySecond);
                 post(mEverySecond);
+                watch(true);
             }
+        }
+
+        private void watch(boolean on) {
+            android.view.ViewTreeObserver tree = getViewTreeObserver();
+            if (!tree.isAlive()) {
+                return;
+            }
+            if (mFocusWatch != null) {
+                tree.removeOnGlobalFocusChangeListener(mFocusWatch);
+                if (on) {
+                    tree.addOnGlobalFocusChangeListener(mFocusWatch);
+                }
+            }
+            if (mWindowWatch != null) {
+                tree.removeOnWindowFocusChangeListener(mWindowWatch);
+                if (on) {
+                    tree.addOnWindowFocusChangeListener(mWindowWatch);
+                }
+            }
+        }
+
+        /** How long a card's facts stay, in seconds; 0 for as long as the card has the focus. Counts from the next card. */
+        void hold(int seconds) {
+            mHoldMs = Math.max(0, seconds) * 1000;
         }
 
         @Nullable
@@ -540,8 +619,28 @@ public final class TvHomeNotch {
             return mCardKey;
         }
 
-        /** What is said of the card with the focus ([key] its video's or channel's id); empty shows the time alone. */
+        /**
+         * What is said of the card with the focus ([key] its video's or channel's id); empty shows the base content, the
+         * time (and the date). Once the facts show, they stay for the chosen time ({@link #hold}), then the base content
+         * returns and stays until another card takes the focus.
+         */
         void card(@Nullable String key, TvHomeNotchFacts.Shown shown) {
+            if (!TextUtils.equals(key, mCardKey)) {
+                removeCallbacks(mCardEnd);
+                mCardDone = false;
+                mCardHeld = false;
+            }
+            if (mCardDone) {
+                return;
+            }
+            if (!shown.isEmpty() && !mCardHeld && mHoldMs > 0) {
+                mCardHeld = true;
+                postDelayed(mCardEnd, mHoldMs);
+            }
+            show(key, shown);
+        }
+
+        private void show(@Nullable String key, TvHomeNotchFacts.Shown shown) {
             mCardKey = key;
             mCard = shown;
             String subs = TvHomeNotchFacts.count(shown.subscribers);
@@ -767,7 +866,7 @@ public final class TvHomeNotch {
             if (mWidth <= 0f) {
                 mWidth = mShown >= 1f ? momentWidth() : restWidth();
             }
-            setMeasuredDimension(Math.round(mWidth + 2 * mShoulder), line() ? mHeightLined : mHeight);
+            setMeasuredDimension(Math.round(mWidth + 2 * mShoulder), mHeight);
         }
 
         @Override
@@ -776,6 +875,7 @@ public final class TvHomeNotch {
             if (mBrowseTick != null) {
                 removeCallbacks(mEverySecond);
                 post(mEverySecond);
+                watch(true);
             }
         }
 
@@ -783,6 +883,11 @@ public final class TvHomeNotch {
         protected void onDetachedFromWindow() {
             super.onDetachedFromWindow();
             removeCallbacks(mEverySecond);
+            removeCallbacks(mCardEnd);
+            watch(false);
+            if (mBrowseGone != null) {
+                mBrowseGone.run();
+            }
             if (mGlide != null) {
                 mGlide.cancel();
             }
@@ -824,9 +929,9 @@ public final class TvHomeNotch {
 
             canvas.save();
             canvas.clipRect(left, 0, right, h);
-            // With the line the notch is 60 high and the content centred 25 down: 8 between the picture (34) and the line.
-            // Small, it is 46 high and the content centred 19 down: 5 between the picture (27) and the line.
-            float middle = line() ? mMiddleLined : h / 2;
+            // The notch is 60 deep and the content centred 25 down: 8 between the picture (34) and the line's band, with
+            // or without the line. Small, it is 46 deep and the content centred 19 down: 5 between the picture (27) and the band.
+            float middle = mMiddle;
             float base = middle - (mText.descent() + mText.ascent()) / 2;
             float softBase = middle - (mSoft.descent() + mSoft.ascent()) / 2;
             if (mShown < 1f) {

@@ -126,6 +126,7 @@ public final class LaternaData {
     private static boolean sNotchBrowse;
     private static int sNotchBrowseLeft = NotchSlots.CARD_CHANNEL;
     private static int sNotchBrowseRight = NotchSlots.CARD_DETAILS;
+    private static int sNotchBrowseHold = NotchSlots.HOLD_FOCUS;
     /** The launcher's color as last read, kept; null until it was read once. */
     @Nullable
     private static int[] sLauncherTones;
@@ -151,6 +152,7 @@ public final class LaternaData {
         sNotchBrowse = mPrefs.getBoolean("notchBrowse", false);
         sNotchBrowseLeft = NotchSlots.valid(mPrefs.getInt("notchBrowseLeft", NotchSlots.CARD_CHANNEL), NotchSlots.BROWSE);
         sNotchBrowseRight = NotchSlots.valid(mPrefs.getInt("notchBrowseRight", NotchSlots.CARD_DETAILS), NotchSlots.BROWSE);
+        sNotchBrowseHold = NotchSlots.hold(mPrefs.getInt("notchBrowseHold", NotchSlots.HOLD_FOCUS));
         if (mPrefs.getInt("notchVersion", 1) < NotchSlots.VERSION) {
             // The date became the switch of the notch's clock: a side that showed it shows nothing, the switch turns on.
             int[] moved = NotchSlots.migrate(sNotchLeft, sNotchRight, sNotchDate);
@@ -464,6 +466,19 @@ public final class LaternaData {
     public void setNotchBrowseRight(int item) {
         sNotchBrowseRight = item;
         mPrefs.edit().putInt("notchBrowseRight", item).apply();
+    }
+
+    /**
+     * How long the facts of the card with the focus stay in the overview's notch, in seconds, before its base content
+     * returns: 3, 5, 7 or 10, or {@link NotchSlots#HOLD_FOCUS} for as long as the card has the focus.
+     */
+    public static int notchBrowseHold() {
+        return sNotchBrowseHold;
+    }
+
+    public void setNotchBrowseHold(int seconds) {
+        sNotchBrowseHold = NotchSlots.hold(seconds);
+        mPrefs.edit().putInt("notchBrowseHold", sNotchBrowseHold).apply();
     }
 
     public static int notchLeft() {

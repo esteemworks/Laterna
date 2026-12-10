@@ -39,6 +39,7 @@
     <item name="tvhome_sheet_rows" type="id" />
     <item name="tvhome_comment_row" type="id" />
     <item name="tvhome_notch" type="id" />
+    <item name="tvhome_notch_edge" type="id" />
     <item name="tvhome_about_head" type="id" />
     <item name="tvhome_info_line" type="id" />
     <item name="tvhome_player_buttons" type="id" />
