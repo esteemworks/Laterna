@@ -183,6 +183,13 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
                 (viewHolder, row) -> {
                     long headerId = row.getHeaderItem().getId();
 
+                    if (TvHomeLook.isOn(getContext())) {
+                        // TV Home: the section's menu beside its entry in the drawer, not the sheet from the right.
+                        com.liskovsoft.smartyoutubetv2.tv.util.TvHomeContextMenu.section(getHeadersSupportFragment(), headerId,
+                                () -> mBrowsePresenter.onSectionLongPressed((int) headerId));
+                        return;
+                    }
+
                     mBrowsePresenter.onSectionLongPressed((int) headerId);
                 }
         );

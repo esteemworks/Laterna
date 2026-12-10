@@ -31,22 +31,32 @@ import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.ui.browse.SectionHeaderItem;
 
 /**
- * The section list as in the design (Main and Sections): closed it is the slim rail of icons at the left edge, the
- * current section a tile in the accent. With the focus it grows to the right on the launcher's curve, the names fade
- * in, the tile gives way to a short bar in the accent left of the current section, and the page moves aside and dims.
- * Home stands apart at the top, Settings at the bottom; between them the sections one can switch on and off.
+ * The section list as a drawer (Leon, 09.12.2026: "von links aus dem Bildschirmrand kommt und sich ausfährt"): closed
+ * it is the slim rail of icons lying against the screen's left edge, the current section a tile in the accent, as high
+ * as its entries need and centred. With the focus it slides out of the edge on the launcher's curve, the symbols riding
+ * at its end, the names fading in left of them; the tile gives way to a short bar in the accent right of the current
+ * section, and the page stays where it is and dims. Home stands apart at the top, Settings at the bottom; between them
+ * the sections one can switch on and off.
  */
 public final class TvHomeMenu {
-    /** The glass in design px: 40 from the edges, 100 wide while closed, 376 while open (Sections). */
+    /**
+     * The glass in design px: against the left edge, 100 wide while closed, 400 while open (Sections); at least 40
+     * from the top and the bottom, and no higher than its entries need.
+     */
     private static final int EDGE = 40;
+    /** How far the glass reaches past the screen's left edge, so its left corners lie outside and the edge is straight. */
+    private static final int BEYOND = 48;
     private static final int CLOSED = 100;
-    private static final int OPEN = 376;
+    static final int OPEN = 400;
     /** While open the entries move in a little from the glass's edge, room for the bar of the current section. */
     private static final int INDENT = 12;
     /** How much the page dims behind the open list: to 55 %, as in the design. */
     private static final float DIM = 0.45f;
     /** Room right of the glass for its shadow. */
-    private static final int SHADOW = 28;
+    private static final int SHADOW = 56;
+    /** How much the whole screen behind the open drawer is tinted: a breath, not a veil (Leon, 10.12.2026). */
+    private static final float TINT = 0.14f;
+    private static final float TINT_LIGHT = 0.08f;
     /** A row of the launcher's menus: 72, the focus plate fills it. */
     private static final int TILE = 72;
     /** The gap that sets Home and Settings apart, a fine line in its middle. */
@@ -107,6 +117,8 @@ public final class TvHomeMenu {
         LinearLayout row = new LinearLayout(c);
         row.setId(R.id.tvhome_account_row);
         row.setOrientation(LinearLayout.HORIZONTAL);
+        // As the entries: the picture at the drawer's end, the name left of it.
+        row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setClipChildren(false);
         row.setClipToPadding(false);
@@ -123,8 +135,13 @@ public final class TvHomeMenu {
         label.setEllipsize(android.text.TextUtils.TruncateAt.END);
         label.setText(accountName(c));
         label.setAlpha(labelAlpha(root));
+        label.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
+        label.setTextAlignment(View.TEXT_ALIGNMENT_GRAVITY);
         LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         labelParams.setMarginStart(px(c, 6 - (CLOSED - TILE) / 2));
+        // 24 from the plate's start to the name, as the entries' names.
+        labelParams.setMarginEnd(px(c, (CLOSED - TILE) / 2 + 20));
+        label.setPadding(px(c, 26), 0, 0, 0);
         row.addView(label, labelParams);
         // Focused, the row lights up as every entry of the list does, the plate as wide as theirs.
         TvHomeGlass.FocusPlate plate = new TvHomeGlass.FocusPlate(c, TvHomeGlass.px(c, 16));
@@ -182,7 +199,7 @@ public final class TvHomeMenu {
         }
     }
 
-    private static String accountName(Context c) {
+    static String accountName(Context c) {
         com.liskovsoft.mediaserviceinterfaces.oauth.Account current =
                 com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager.instance().getSelectedAccount();
         if (current != null && current.getName() != null) {
@@ -391,14 +408,15 @@ public final class TvHomeMenu {
         if (edge != null) {
             edge.setVisibility(View.GONE);
         }
-        int left = px(c, EDGE);
         int top = px(c, EDGE);
         int right = px(c, SHADOW);
         float radius = TvHomeGlass.px(c, 32);
-        // The view keeps the open width; the glass's end moves in and out (apply).
+        // The view keeps the open width; the glass's end moves in and out (apply). Its start lies past the screen's
+        // edge, so only its right corners are round.
+        // A clearer shadow than the other glass: the drawer is a layer in front of the page (Leon, 10.12.2026).
         root.setBackground(new Shifted(new TvHomeGlass.Glass(root, radius, TvHomeGlass.GLASS_TINT, false,
-                TvHomeGlass.SoftShadow.panel(c, radius)), top, top));
-        root.setPaddingRelative(left, top, right, top);
+                TvHomeGlass.SoftShadow.drawer(c, radius)), top, top));
+        root.setPaddingRelative(0, top, right, top);
         if (root instanceof ViewGroup) {
             ((ViewGroup) root).setClipChildren(false);
         }
@@ -407,8 +425,8 @@ public final class TvHomeMenu {
         params.height = ViewGroup.LayoutParams.MATCH_PARENT;
         list.setLayoutParams(params);
         int side = px(c, (CLOSED - TILE) / 2);
-        // Room at the top for the account and a gap below it (a real gap, no line).
-        list.setPadding(side, px(c, PAD + TILE + ACCOUNT_GAP), side, px(c, PAD));
+        // The account is a point of the top bar since 10.12.2026; the drawer holds the sections alone.
+        list.setPadding(side, px(c, PAD), side, px(c, PAD));
         list.setClipToPadding(false);
         list.setClipChildren(false);
         list.setWindowAlignment(VerticalGridView.WINDOW_ALIGN_BOTH_EDGE);
@@ -474,12 +492,12 @@ public final class TvHomeMenu {
         View first = list.getChildCount() > 0 ? list.getLayoutManager().findViewByPosition(0) : null;
         boolean rest = first != null && first.getTop() >= list.getPaddingTop() - 1;
         int top = list.getPaddingTop() - (rest ? px(list.getContext(), 8) : 0);
-        // At the right the glass's end, which moves while the list opens: names and plates end there.
-        Object end = list.getTag(R.id.tvhome_menu_clip);
-        int right = end instanceof Integer ? (Integer) end : 2 * w;
+        // At the left the screen's edge, where the glass starts: names that ride out with the drawer begin there.
+        Object start = list.getTag(R.id.tvhome_menu_clip);
+        int left = start instanceof Integer ? (Integer) start : -w;
         android.graphics.Rect had = list.getClipBounds();
-        if (had == null || had.top != top || had.right != right || had.bottom != list.getHeight()) {
-            list.setClipBounds(new android.graphics.Rect(-w, top, right, list.getHeight()));
+        if (had == null || had.top != top || had.left != left || had.bottom != list.getHeight()) {
+            list.setClipBounds(new android.graphics.Rect(left, top, 2 * w, list.getHeight()));
         }
     }
 
@@ -613,9 +631,9 @@ public final class TvHomeMenu {
         }
         View page = root.getRootView().findViewById(R.id.browse_container_dock);
         if (page != null) {
-            // Moved and dimmed as a whole, not drawn again each frame: the shelves' veils off, the layer's paint dims.
+            // Faded as a whole, not drawn again each frame: one layer whose strength changes.
             veil(page, 0);
-            page.setLayerType(View.LAYER_TYPE_HARDWARE, dim(c, Math.round(255 * DIM * from)));
+            page.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         }
         ValueAnimator anim = ValueAnimator.ofFloat(from, to);
         // The launcher's bar: 280 ms on its curve.
@@ -632,7 +650,6 @@ public final class TvHomeMenu {
                     root.setTag(R.id.tvhome_menu_anim, null);
                     if (page != null) {
                         page.setLayerType(View.LAYER_TYPE_NONE, null);
-                        veil(page, Math.round(255 * DIM * openness(root)));
                     }
                 }
             }
@@ -652,14 +669,14 @@ public final class TvHomeMenu {
         root.setTag(R.id.tvhome_menu_on, opening);
         int full = Math.round(TvHomeGlass.px(c, OPEN));
         int shown = Math.round(TvHomeGlass.px(c, CLOSED + (OPEN - CLOSED) * f));
-        int width = px(c, EDGE) + full + px(c, SHADOW);
+        int width = full + px(c, SHADOW);
         ViewGroup.LayoutParams params = root.getLayoutParams();
         if (params != null && params.width != width) {
             params.width = width;
             root.setLayoutParams(params);
         }
         if (root.getBackground() instanceof Shifted) {
-            ((Shifted) root.getBackground()).set(px(c, EDGE), px(c, SHADOW) + full - shown);
+            ((Shifted) root.getBackground()).set(-px(c, BEYOND), px(c, SHADOW) + full - shown);
         }
         float alpha = labelAlpha(root);
         int side = px(c, (CLOSED - TILE) / 2);
@@ -667,16 +684,18 @@ public final class TvHomeMenu {
         int indent = Math.round(TvHomeGlass.px(c, INDENT) * f);
         VerticalGridView list = root.findViewById(R.id.browse_headers);
         if (list != null) {
-            // The same room left and right of the plates; while open both grow, room for the bar at the left. The
-            // padding stays the open one: the entries slide instead, and their plates show as wide as there is room.
+            // The same room left and right of the plates; while open both grow, room for the bar at the right. The
+            // padding stays the open one: the entries ride out with the glass's end instead, the symbols at the end,
+            // and their plates show as wide as there is room.
             int start = side + indentFull;
             if (list.getPaddingLeft() != start || list.getPaddingRight() != start) {
                 list.setPadding(start, list.getPaddingTop(), start, list.getPaddingBottom());
             }
-            list.setTranslationX(indent - indentFull);
+            int slide = shown - full + indentFull - indent;
+            list.setTranslationX(slide);
             int seen = shown - 2 * (side + indent);
             list.setTag(R.id.tvhome_menu_seen, seen);
-            list.setTag(R.id.tvhome_menu_clip, start + seen + side + indent);
+            list.setTag(R.id.tvhome_menu_clip, -slide);
             clip(list);
             for (int i = 0; i < list.getChildCount(); i++) {
                 View child = list.getChildAt(i);
@@ -694,41 +713,102 @@ public final class TvHomeMenu {
                 // The plate where the entries' plates are: in from the glass's edge, and further in while open.
                 ((Shifted) row.getBackground()).set(side + indent, side + indent + full - shown);
             }
-            // Picture and name move in with the entries' symbols and names, and end at the glass's end.
+            // Picture and name ride with the entries' symbols and names, the picture at the glass's end.
             if (row instanceof ViewGroup) {
                 ViewGroup group = (ViewGroup) row;
                 for (int i = 0; i < group.getChildCount(); i++) {
-                    group.getChildAt(i).setTranslationX(indent);
+                    group.getChildAt(i).setTranslationX(shown - full - indent);
                 }
             }
             int h = Math.max(1, row.getHeight());
-            row.setClipBounds(new Rect(-full, -h, shown, 2 * h));
+            row.setClipBounds(new Rect(0, -h, shown, 2 * h));
         }
-        // The page beside the list: it moves right of the open glass, 40 px apart, and dims; the top right stays. The
-        // shelf dims under a veil, so that its glass stays glass; the big title, text over the scene, fades.
+        // The page stays where it is under the drawer and steps back as the bar and the clock at the top right do:
+        // what lies on the glass fades, the glass itself stays milky glass and is not darkened (Leon, 10.12.2026: a
+        // faded glass lost its frost). Behind it all, the whole screen takes a light tint.
         View top = root.getRootView();
-        float shift = TvHomeGlass.px(c, OPEN - CLOSED) * f;
         View dock = top.findViewById(R.id.browse_container_dock);
+        float faded = 1f - DIM * f;
         if (dock != null) {
-            dock.setTranslationX(shift);
-            int dim = Math.round(255 * DIM * f);
-            if (dock.getLayerType() == View.LAYER_TYPE_HARDWARE && root.getTag(R.id.tvhome_menu_anim) != null) {
-                dock.setLayerPaint(dim(c, dim));
-            } else {
-                veil(dock, dim);
-            }
+            dock.setTranslationX(0f);
+            dock.setAlpha(1f);
+            recede(dock, faded);
         }
+        tint(root, f);
         View section = top.findViewById(R.id.tvhome_section_title);
         if (section != null) {
-            section.setTranslationX(shift);
+            section.setTranslationX(0f);
             section.setAlpha(1f - DIM * f);
+        }
+        View corner = top.findViewById(R.id.tvhome_top_right);
+        if (corner instanceof ViewGroup) {
+            // The bar and the clock chip keep their glass; their points and words fade.
+            ViewGroup row = (ViewGroup) corner;
+            for (int i = 0; i < row.getChildCount(); i++) {
+                View part = row.getChildAt(i);
+                if (part.getId() == R.id.tvhome_title_bar || part.getId() == R.id.tvhome_clock_chip) {
+                    for (int j = 0; j < ((ViewGroup) part).getChildCount(); j++) {
+                        ((ViewGroup) part).getChildAt(j).setAlpha(faded);
+                    }
+                } else {
+                    part.setAlpha(faded);
+                }
+            }
         }
     }
 
-    /** The veil a shelf of glass starts with: a page loaded under the open list (Back to Home, a reload) is dimmed too. */
+    /** The veil a shelf of glass starts with: none, what lies on it fades under the open drawer (recede). */
     static int veilNow() {
+        return 0;
+    }
+
+    /** How strong what lies on the page's glass is now: 1 with the drawer closed, less while it is open. */
+    static float pageAlpha() {
         View root = sRoot.get();
-        return root == null ? 0 : Math.round(255 * DIM * openness(root));
+        return root == null ? 1f : 1f - DIM * openness(root);
+    }
+
+    /** What lies on every shelf of glass under [view] fades to [alpha]; the shelves' glass stays (shelfGlass). */
+    private static void recede(View view, float alpha) {
+        if (view.getTag(R.id.tvhome_shelf_veil) != null && view instanceof ViewGroup) {
+            ViewGroup host = (ViewGroup) view;
+            for (int i = 0; i < host.getChildCount(); i++) {
+                if (host.getChildAt(i).getAlpha() != alpha) {
+                    host.getChildAt(i).setAlpha(alpha);
+                }
+            }
+            return;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                recede(group.getChildAt(i), alpha);
+            }
+        }
+    }
+
+    /** The light tint over the whole screen behind the open drawer, under the drawer itself. */
+    private static void tint(View root, float f) {
+        View headersDock = root.getRootView().findViewById(R.id.browse_headers_dock);
+        if (headersDock == null || !(headersDock.getParent() instanceof ViewGroup)) {
+            return;
+        }
+        ViewGroup frame = (ViewGroup) headersDock.getParent();
+        View tint = frame.findViewById(R.id.tvhome_menu_tint);
+        if (tint == null) {
+            if (f <= 0f) {
+                return;
+            }
+            tint = new View(root.getContext());
+            tint.setId(R.id.tvhome_menu_tint);
+            tint.setFocusable(false);
+            tint.setClickable(false);
+            frame.addView(tint, frame.indexOfChild(headersDock), new ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
+        float strength = TvHomeGlass.of(root.getContext()).light ? TINT_LIGHT : TINT;
+        tint.setBackgroundColor(Math.round(255 * strength * f) << 24);
+        tint.setVisibility(f > 0f ? View.VISIBLE : View.GONE);
     }
 
     /** Sets the veil over every shelf of glass under [view] (TvHomeLook.shelfGlass). */
@@ -769,7 +849,8 @@ public final class TvHomeMenu {
         if (seen instanceof Integer && entry.getBackground() instanceof TvHomeGlass.FocusPlate) {
             // Not laid out yet: as wide as the list's room, as it will be.
             int width = entry.getWidth() > 0 ? entry.getWidth() : list.getWidth() - list.getPaddingLeft() - list.getPaddingRight();
-            ((TvHomeGlass.FocusPlate) entry.getBackground()).cut(Math.max(0, width - (Integer) seen));
+            // Short at its start: the symbol stands at the entry's end, the glass's end, and the names come from the left.
+            ((TvHomeGlass.FocusPlate) entry.getBackground()).cutStart(Math.max(0, width - (Integer) seen));
         }
     }
 
@@ -789,7 +870,7 @@ public final class TvHomeMenu {
     }
 
     /**
-     * The current section: closed, the accent tile; open, the bar left of it (Groups), the tile gone, so that the focus
+     * The current section: closed, the accent tile; open, the bar right of it (Groups), the tile gone, so that the focus
      * plate alone frames the entry. It alone stays at full strength.
      */
     static void markCurrent(VerticalGridView list) {
@@ -798,7 +879,7 @@ public final class TvHomeMenu {
     }
 
     /**
-     * How far the shown section's tile has turned into the bar left of it: as far as the list is open, while the focus
+     * How far the shown section's tile has turned into the bar right of it: as far as the list is open, while the focus
      * is on that section. With the focus elsewhere the tile stays, so the shown section is always marked.
      */
     private static float bar(RecyclerView list) {
@@ -886,8 +967,11 @@ public final class TvHomeMenu {
             return;
         }
         Context c = list.getContext();
-        int avail = list.getHeight() - list.getPaddingTop() - list.getPaddingBottom();
         int gaps = (homeFirst(list) ? 1 : 0) + (settingsLast(list, n) ? 1 : 0);
+        if (height(list, n, gaps)) {
+            return; // laid out again at the new height, and fitted then
+        }
+        int avail = list.getHeight() - list.getPaddingTop() - list.getPaddingBottom();
         int spacing = (avail - n * px(c, TILE) - gaps * px(c, GAP)) / (n - 1);
         spacing = Math.max(0, Math.min(px(c, 8), spacing));
         if (list.getVerticalSpacing() != spacing) {
@@ -899,6 +983,34 @@ public final class TvHomeMenu {
             list.setTag(R.id.tvhome_menu_open, rest);
             list.post(list::invalidateItemDecorations);
         }
+    }
+
+    /**
+     * The glass as high as its entries need, at most the screen less 40 above and below, and centred on the screen:
+     * more sections, a taller drawer growing both ways (Leon, 10.12.2026, after trying it flush with the shelf's top:
+     * the different radii looked off and the open drawer covered the shelf's edge). True if it changed, so the list is
+     * laid out again.
+     */
+    private static boolean height(VerticalGridView list, int n, int gaps) {
+        if (!(list.getParent() instanceof View)) {
+            return false;
+        }
+        View root = (View) list.getParent();
+        Context c = root.getContext();
+        int whole = root.getHeight();
+        if (whole == 0) {
+            return false;
+        }
+        int need = px(c, PAD) + n * px(c, TILE) + (n - 1) * px(c, 8) + gaps * px(c, GAP) + px(c, PAD);
+        int pad = Math.max(px(c, EDGE), (whole - need) / 2);
+        if (root.getPaddingTop() == pad && root.getPaddingBottom() == pad) {
+            return false;
+        }
+        root.setPaddingRelative(root.getPaddingStart(), pad, root.getPaddingEnd(), pad);
+        if (root.getBackground() instanceof Shifted) {
+            ((Shifted) root.getBackground()).vertical(pad, pad);
+        }
+        return true;
     }
 
     private static int icon(RecyclerView list, int position) {
@@ -971,19 +1083,21 @@ public final class TvHomeMenu {
                 if (!apart) {
                     continue;
                 }
-                float y = child.getTop() + child.getTranslationY() - mGap / 2f;
-                float l = parent.getPaddingLeft() + mInset;
+                // In the middle between the plates: the gap and the list's spacing together.
+                int spacing = parent instanceof VerticalGridView ? ((VerticalGridView) parent).getVerticalSpacing() : 0;
+                float y = child.getTop() + child.getTranslationY() - (mGap + spacing) / 2f;
+                float r = parent.getWidth() - parent.getPaddingRight() - mInset;
                 Object seen = parent.getTag(R.id.tvhome_menu_seen);
-                float r = (seen instanceof Integer ? parent.getPaddingLeft() + (Integer) seen
-                        : parent.getWidth() - parent.getPaddingRight()) - mInset;
+                float l = (seen instanceof Integer ? parent.getWidth() - parent.getPaddingRight() - (Integer) seen
+                        : parent.getPaddingLeft()) + mInset;
                 canvas.drawRoundRect(l, y - mThick / 2, r, y + mThick / 2, mThick / 2, mThick / 2, mLine);
             }
             piece(canvas, parent);
         }
 
         /**
-         * The shown section's mark on its way from the tile behind the symbol to the bar left of the entry: one shape
-         * of the accent that shrinks and slides, under the entry, while the tile itself fades.
+         * The shown section's mark on its way from the tile behind the symbol to the bar right of the entry, at the
+         * drawer's end: one shape of the accent that shrinks and slides, under the entry, while the tile itself fades.
          */
         private void piece(Canvas canvas, RecyclerView parent) {
             float b = bar(parent);
@@ -1005,14 +1119,14 @@ public final class TvHomeMenu {
                 float t0 = mAt[1] + mTileInset;
                 float r0 = mAt[0] + icon.getWidth() - mTileInset;
                 float b0 = mAt[1] + icon.getHeight() - mTileInset;
-                float x = child.getLeft() + child.getTranslationX() - mMarkGap;
+                float x = child.getRight() + child.getTranslationX() + mMarkGap;
                 float y = (child.getTop() + child.getBottom()) / 2f + child.getTranslationY();
-                float l1 = x - mMarkWidth;
+                float r1 = x + mMarkWidth;
                 float t1 = y - mMarkHeight / 2;
                 float b1 = y + mMarkHeight / 2;
                 float radius = mTileRadius + (mMarkWidth / 2 - mTileRadius) * b;
                 mMark.setAlpha(255);
-                canvas.drawRoundRect(l0 + (l1 - l0) * b, t0 + (t1 - t0) * b, r0 + (x - r0) * b, b0 + (b1 - b0) * b,
+                canvas.drawRoundRect(l0 + (x - l0) * b, t0 + (t1 - t0) * b, r0 + (r1 - r0) * b, b0 + (b1 - b0) * b,
                         radius, radius, mMark);
                 return;
             }
@@ -1023,8 +1137,8 @@ public final class TvHomeMenu {
     /** A drawable kept [start] and [end] in from its bounds' sides, which can change while it shows. */
     static final class Shifted extends android.graphics.drawable.Drawable {
         private final android.graphics.drawable.Drawable mInner;
-        private final int mTop;
-        private final int mBottom;
+        private int mTop;
+        private int mBottom;
         private int mStart;
         private int mEnd;
 
@@ -1056,6 +1170,16 @@ public final class TvHomeMenu {
                 public void unscheduleDrawable(@NonNull android.graphics.drawable.Drawable who, @NonNull Runnable what) {
                 }
             };
+
+        /** Kept [top] and [bottom] in from its bounds' upper and lower sides: the rail as high as its entries. */
+        void vertical(int top, int bottom) {
+            if (top != mTop || bottom != mBottom) {
+                mTop = top;
+                mBottom = bottom;
+                onBoundsChange(getBounds());
+                invalidateSelf();
+            }
+        }
 
         void set(int start, int end) {
             if (start != mStart || end != mEnd) {

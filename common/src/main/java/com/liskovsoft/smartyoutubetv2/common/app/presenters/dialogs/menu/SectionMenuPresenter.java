@@ -173,6 +173,28 @@ public class SectionMenuPresenter extends BaseMenuPresenter {
             return;
         }
 
+        if (com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.isOn(getContext())) {
+            // Laterna: Home stays first and is not moved, nothing goes above it (Leon, 10.12.2026); a move goes one
+            // shown place at a time and leaves the page as it is.
+            if (mSection.getId() == MediaGroup.TYPE_HOME) {
+                return;
+            }
+            BrowsePresenter browse = BrowsePresenter.instance(getContext());
+            int at = browse.shownIndex(mSection.getId());
+            int above = at > 0 ? browse.shownIdAt(at - 1) : -1;
+            if (at > 0 && above != MediaGroup.TYPE_HOME) {
+                mDialogPresenter.appendSingleButton(
+                        UiOptionItem.from(getContext().getString(R.string.move_section_up),
+                                optionItem -> browse.moveSectionShown(mSection, true)));
+            }
+            if (at >= 0 && browse.shownIdAt(at + 1) != -1) {
+                mDialogPresenter.appendSingleButton(
+                        UiOptionItem.from(getContext().getString(R.string.move_section_down),
+                                optionItem -> browse.moveSectionShown(mSection, false)));
+            }
+            return;
+        }
+
         mDialogPresenter.appendSingleButton(
                 UiOptionItem.from(getContext().getString(R.string.move_section_up), optionItem -> {
                     //mDialogPresenter.closeDialog();
@@ -284,6 +306,13 @@ public class SectionMenuPresenter extends BaseMenuPresenter {
         mIsMoveSectionEnabled = mainUIData.isMenuItemEnabled(MainUIData.MENU_ITEM_MOVE_SECTION_UP);
         mIsMoveSectionEnabled = mainUIData.isMenuItemEnabled(MainUIData.MENU_ITEM_MOVE_SECTION_DOWN);
         mIsRenameSectionEnabled = mainUIData.isMenuItemEnabled(MainUIData.MENU_ITEM_RENAME_SECTION);
+
+        if (com.liskovsoft.smartyoutubetv2.common.prefs.LaternaData.isOn(getContext())) {
+            // Laterna: a section's menu always arranges the drawer (Leon, 10.12.2026). With refresh alone in it,
+            // SmartTube ran that one option at once and the menu was never seen.
+            mIsMoveSectionEnabled = true;
+            mIsRenameSectionEnabled = true;
+        }
     }
 
     private void initMenuMapping() {

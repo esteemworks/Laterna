@@ -59,10 +59,17 @@
     <item name="tvhome_search_page" type="id" />
     <item name="tvhome_glass_top" type="id" />
     <item name="tvhome_header_small" type="id" />
+    <item name="tvhome_clock_chip" type="id" />
+    <item name="tvhome_orb_picture_pad" type="id" />
     <item name="tvhome_header_level" type="id" />
     <item name="tvhome_header_motion" type="id" />
     <item name="tvhome_pane_track" type="id" />
     <item name="tvhome_tooltip" type="id" />
     <item name="tvhome_notice" type="id" />
     <item name="tvhome_action_id" type="id" />
+    <item name="tvhome_bar_point" type="id" />
+    <item name="tvhome_bar_symbol" type="id" />
+    <item name="tvhome_bar_out" type="id" />
+    <item name="tvhome_bar_slide" type="id" />
+    <item name="tvhome_menu_tint" type="id" />
 </resources>

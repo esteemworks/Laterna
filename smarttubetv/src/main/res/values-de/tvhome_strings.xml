@@ -4,6 +4,7 @@
     <string name="tvhome_unsubscribe">Deabonnieren</string>
     <string name="tvhome_chapter">Kapitel %d</string>
     <string name="tvhome_notch_ends">Ende %s</string>
+    <string name="tvhome_date_short" translatable="false">EEE d. MMM</string>
     <string name="tvhome_notch_chapter">%1$d von %2$d</string>
     <string name="tvhome_notif_new">Neu</string>
     <string name="tvhome_notif_earlier">Früher</string>

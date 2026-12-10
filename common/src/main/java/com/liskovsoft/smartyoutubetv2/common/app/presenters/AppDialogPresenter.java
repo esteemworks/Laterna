@@ -31,6 +31,24 @@ public class AppDialogPresenter extends BasePresenter<AppDialogView> {
     private boolean mIsExpandable = true;
     private int mId;
 
+    /**
+     * Laterna: a menu of plain actions can open beside the thing it is about instead of as a sheet (TvHomeContextMenu
+     * in the TV module). [show] answers false when it cannot, and the sheet opens as before.
+     */
+    public interface Anchored {
+        boolean show(CharSequence title, List<OptionCategory> categories, Runnable onFinish);
+
+        boolean close();
+    }
+
+    public static Anchored sAnchored;
+    /** When the next menu was asked to open beside its thing; a request older than a few seconds is forgotten. */
+    private static long sAnchorNextAt;
+
+    public static void anchorNext() {
+        sAnchorNextAt = System.currentTimeMillis();
+    }
+
     private CharSequence mBackupTitle;
     private List<OptionCategory> mBackupCategories;
     private int mBackupId;
@@ -122,6 +140,13 @@ public class AppDialogPresenter extends BasePresenter<AppDialogView> {
     }
 
     public void showDialog(CharSequence dialogTitle, Runnable onFinish) {
+        boolean anchored = System.currentTimeMillis() - sAnchorNextAt < 3_000;
+        sAnchorNextAt = 0;
+        if (anchored && sAnchored != null && sAnchored.show(dialogTitle, mCategories, onFinish)) {
+            resetData();
+            return;
+        }
+
         mTitle = dialogTitle;
         mOnFinish.add(onFinish);
         
@@ -138,6 +163,10 @@ public class AppDialogPresenter extends BasePresenter<AppDialogView> {
     }
 
     public void closeDialog() {
+        if (sAnchored != null && sAnchored.close()) {
+            return;
+        }
+
         if (getView() != null) {
             getView().finish();
         }
