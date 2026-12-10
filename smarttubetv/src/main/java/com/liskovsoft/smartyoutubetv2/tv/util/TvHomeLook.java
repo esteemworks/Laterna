@@ -404,6 +404,62 @@ public final class TvHomeLook {
         }, end + TvHomeGlass.pxi(c, 22), TvHomeGlass.pxi(c, 44), false); // no fade here: it doubled the slow frames on the TCL
     }
 
+    /**
+     * Channels: the list of channels and the videos beside it on one shelf of glass, as Home's rows (Leon, 10.12.2026:
+     * the list lay on the scene). The list is the glass's left column, 20 inside; nothing rolls up past the glass's
+     * top edge.
+     */
+    public static void multiGrid(@Nullable View frame, @Nullable ViewGroup dock, @Nullable VerticalGridView list,
+                                 @Nullable VerticalGridView videos) {
+        if (frame == null || dock == null || list == null || videos == null || !isOn(frame.getContext())) {
+            return;
+        }
+        Context c = frame.getContext();
+        int start = c.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_start);
+        int top = c.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_top);
+        shelfGlass(frame, start);
+        // The glass's insets came along as the frame's padding: the lists keep the whole width and place themselves.
+        frame.setPadding(0, 0, 0, 0);
+        // The lists are cut at the glass's top edge: what rolls past it is not drawn over the scene.
+        dock.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            int edge = top - v.getTop();
+            android.graphics.Rect clip = new android.graphics.Rect(0, Math.max(0, edge), r - l, b - t);
+            if (!clip.equals(v.getClipBounds())) {
+                v.setClipBounds(clip);
+            }
+        });
+        // The list 20 inside the glass's left edge and nothing after it: the videos' own margin parts them.
+        int inside = dp(c, 20);
+        list.setPaddingRelative(start + inside, list.getPaddingTop(), 0, list.getPaddingBottom());
+        // After the videos only the glass's own end: with SmartTube's wider room both lists together were wider than the
+        // screen, and the dock moved them sideways with the focus.
+        videos.setPaddingRelative(videos.getPaddingStart(), videos.getPaddingTop(), dp(c, 20), videos.getPaddingBottom());
+        // The videos' track at the glass's inner right edge, as on the other shelves; the grid starts at the glass's top.
+        int end = c.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_end);
+        if (videos.getTag(R.id.tvhome_pane_track) == null) {
+            videos.setTag(R.id.tvhome_pane_track, Boolean.TRUE);
+            TvHomeTrack.attach(videos, new TvHomeTrack.Window() {
+                @Override
+                public int top(androidx.recyclerview.widget.RecyclerView view) {
+                    return 0;
+                }
+
+                @Override
+                public int bottom(androidx.recyclerview.widget.RecyclerView view) {
+                    return view.getHeight();
+                }
+            }, end + TvHomeGlass.pxi(c, 22), TvHomeGlass.pxi(c, 44), false);
+        }
+    }
+
+    /**
+     * The width of the channel list's column on the glass of Channels: 424 in the design, so the three columns of
+     * videos beside it end as far from the glass's right edge as the list starts from its left.
+     */
+    public static int channelColumn(Context context) {
+        return TvHomeGlass.pxi(context, 424);
+    }
+
     /** Inner margin of a grid on its shelf, at the sides and above the first line of cards. */
     private static final int GRID_MARGIN_DP = 28;
 

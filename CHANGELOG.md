@@ -2,6 +2,10 @@
 
 Laterna follows SmartTube's version numbers; each entry names the SmartTube version it is built on.
 
+## 32.87.32 (SmartTube 32.87)
+
+- Channels lies on the shelf of glass as Home does: the channel list is its left column and the videos stand beside it, instead of both lying on the scene. What rolls up stops at the glass's top edge, and the lists no longer slide sideways when the focus moves between them
+
 ## 32.87.31 (SmartTube 32.87)
 
 - The channel list under Channels shows each channel as a row of the menus: its picture round, its name beside it, a soft plate on the row with the focus and a point in the accent where there is something new, instead of SmartTube's grey bars

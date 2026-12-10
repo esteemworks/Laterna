@@ -95,7 +95,7 @@ public class SearchFieldPresenter extends Presenter {
     private void updateDimensions(Context context) {
         Pair<Integer, Integer> dimens = getCardDimensPx(context);
 
-        mWidth = dimens.first;
+        mWidth = com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook.isOn(context) ? com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook.channelColumn(context) : dimens.first; // TV Home: the column on the glass of Channels
         mHeight = dimens.second;
     }
 

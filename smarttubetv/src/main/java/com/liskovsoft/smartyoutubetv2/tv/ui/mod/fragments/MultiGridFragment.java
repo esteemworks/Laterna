@@ -327,6 +327,8 @@ public class MultiGridFragment extends Fragment implements BrowseSupportFragment
 
         mGridViewHolder2 = mGridPresenter2.onCreateViewHolder(gridDock);
         mGridViewHolder2.getGridView().setOnChildLaidOutListener(mChildLaidOutListener2);
+        com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook.multiGrid(view.findViewById(R.id.grid_frame), gridDock,
+                mGridViewHolder1.getGridView(), mGridViewHolder2.getGridView()); // TV Home: both lists on the shelf of glass
         //gridDock.addView(mGridViewHolder2.view);
 
         mSceneAfterEntranceTransition = TransitionHelper.createScene(gridDock, new Runnable() {
