@@ -75,5 +75,6 @@
     <item name="tvhome_menu_tint" type="id" />
     <item name="tvhome_ticker" type="id" />
     <item name="tvhome_channel_mark" type="id" />
+    <item name="tvhome_channel_row" type="id" />
     <item name="tvhome_channel_sort" type="id" />
 </resources>

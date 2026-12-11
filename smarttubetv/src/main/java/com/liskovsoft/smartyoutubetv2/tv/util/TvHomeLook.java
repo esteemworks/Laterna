@@ -449,7 +449,9 @@ public final class TvHomeLook {
         TvHomeChannelMark.attach(list);
         if (list.getTag(R.id.tvhome_pane_track) == null) {
             list.setTag(R.id.tvhome_pane_track, Boolean.TRUE);
-            TvHomeTrack.attach(list, new GlassWindow(frame, top), TvHomeGlass.pxi(c, 10), TvHomeGlass.pxi(c, 44), false);
+            // Both lists fade into the glass at its top (Leon, 11.12.2026), not at the screen's foot. The other shelves
+            // cut hard there, for the TCL's sake; Channels has two small lists.
+            TvHomeTrack.attach(list, new GlassWindow(frame, top), TvHomeGlass.pxi(c, 10), TvHomeGlass.pxi(c, 44), true, false);
         }
         // After the videos only the glass's own end: with SmartTube's wider room both lists together were wider than the
         // screen, and the dock moved them sideways with the focus.
@@ -467,7 +469,7 @@ public final class TvHomeLook {
                     int glassEnd = view.getRootView().getWidth() - end;
                     return mAt[0] + view.getWidth() - (glassEnd - fromGlass);
                 }
-            }, end + fromGlass, TvHomeGlass.pxi(c, 44), false);
+            }, end + fromGlass, TvHomeGlass.pxi(c, 44), true, false);
         }
     }
 

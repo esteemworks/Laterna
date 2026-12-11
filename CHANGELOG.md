@@ -2,6 +2,14 @@
 
 Laterna follows SmartTube's version numbers; each entry names the SmartTube version it is built on.
 
+## 32.87.35 (SmartTube 32.87)
+
+- The chosen channel's ring in Channels has its glow, a soft light in the accent around it, as the rail's current section has
+- The notch on Channels follows the focus: on a channel's row it shows the channel's subscribers, on the videos beside the list each video's facts. It no longer kept the first video's, and after another channel was chosen it no longer stayed empty or showed the first video of the new channel while the focus was still on its row
+- On Channels what rolls up fades out at the glass's top edge, in the list of channels and among the videos
+- With the videos rolled down the head of Channels stays small when the focus goes back to the channel list; it grew again although the videos were still rolled
+- The notch has its page under Look in Laterna's settings, no longer under Player: it shows in the overview too
+
 ## 32.87.34 (SmartTube 32.87)
 
 - Channels shows which channel the videos belong to: the chosen channel keeps a ring in the accent around its picture, with room to it and the glow of the rail's current section, and its name in full light. With the focus on the channel the ring glides into a bar left of the row, as the drawer marks its section

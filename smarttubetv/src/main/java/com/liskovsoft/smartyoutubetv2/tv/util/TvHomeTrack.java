@@ -46,6 +46,7 @@ final class TvHomeTrack extends RecyclerView.ItemDecoration {
     private final int mInsetEnd;
     private final int mTrackPad;
     private final boolean mFade;
+    private boolean mFadeBottom = true;
     private final Paint mTrack = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint mGrip = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint mErase = new Paint();
@@ -65,7 +66,13 @@ final class TvHomeTrack extends RecyclerView.ItemDecoration {
      * both in real px.
      */
     static TvHomeTrack attach(RecyclerView list, Window window, int insetEnd, int trackPad, boolean fade) {
+        return attach(list, window, insetEnd, trackPad, fade, true);
+    }
+
+    /** [fadeBottom] false: the list fades at the window's top only (it runs on past the screen's foot). */
+    static TvHomeTrack attach(RecyclerView list, Window window, int insetEnd, int trackPad, boolean fade, boolean fadeBottom) {
         TvHomeTrack track = new TvHomeTrack(list, window, insetEnd, trackPad, fade);
+        track.mFadeBottom = fadeBottom;
         // First of the decorations: what the others draw under the entries (cards, group lines) fades with them.
         list.addItemDecoration(track, 0);
         list.addOnScrollListener(new RecyclerView.OnScrollListener() {
@@ -122,7 +129,7 @@ final class TvHomeTrack extends RecyclerView.ItemDecoration {
         }
         mRolledBefore = mRolled;
         float fade = TvHomeGlass.px(list.getContext(), FADE);
-        if (mFade && (mRolled > 0f || mWhole - mSeen - mRolled > 0f)) {
+        if (mFade && (mRolled > 0f || (mFadeBottom && mWhole - mSeen - mRolled > 0f))) {
             // The entries are drawn into a layer of their own, so the fade can erase over them. Wider than the list:
             // plates and glows lie past its sides.
             mLayer = c.saveLayer(-list.getWidth(), mWindow.top(list) - fade, 2 * list.getWidth(), list.getHeight() + fade, null);
@@ -180,7 +187,9 @@ final class TvHomeTrack extends RecyclerView.ItemDecoration {
             float fade = TvHomeGlass.px(list.getContext(), FADE);
             float rest = mWhole - mSeen - mRolled;
             erase(c, list, top, top + fade, Math.min(1f, Math.max(0f, mRolled / fade)), true);
-            erase(c, list, bottom - fade, bottom, Math.min(1f, Math.max(0f, rest / fade)), false);
+            if (mFadeBottom) {
+                erase(c, list, bottom - fade, bottom, Math.min(1f, Math.max(0f, rest / fade)), false);
+            }
             c.restoreToCount(mLayer);
             mLayer = -1;
         }

@@ -63,11 +63,13 @@ public class LaternaSettingsPresenter extends BasePresenter<Void> {
         appendBackground(settings);
         appendAccent(settings);
         appendGlass(settings);
+        // The notch shows on every screen, not only in the player (Leon, 11.12.2026): with the look, its page parted
+        // into the player and the overview.
+        appendNotch(settings);
         settings.appendCategory(OptionCategory.header(getContext().getString(R.string.laterna_motion)));
         appendMotion(settings);
         settings.appendCategory(OptionCategory.header(getContext().getString(R.string.laterna_group_player)));
         appendBar(settings);
-        appendNotch(settings);
         // Without the family's manager Laterna updates itself; with it, the manager does, and this switch would say nothing.
         if (!com.liskovsoft.smartyoutubetv2.common.utils.LaternaFamily.managerInstalled(getContext())) {
             settings.appendCategory(OptionCategory.header(getContext().getString(R.string.laterna_group_updates)));

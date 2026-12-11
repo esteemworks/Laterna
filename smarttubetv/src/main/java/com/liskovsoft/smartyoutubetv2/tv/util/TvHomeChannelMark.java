@@ -37,7 +37,8 @@ final class TvHomeChannelMark extends RecyclerView.ItemDecoration {
     private final float mRing;
     private final float mRingGap;
     private final int mGlowTone;
-    private TvHomeGlass.SoftShadow mGlow;
+    private final Paint mGlow = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final android.graphics.Matrix mGlowAt = new android.graphics.Matrix();
     private float mGlowFor;
     private final float mWidth;
     private final float mHeight;
@@ -174,14 +175,26 @@ final class TvHomeChannelMark extends RecyclerView.ItemDecoration {
             float r = r0 + (r1 - r0) * b;
             float bottom = b0 + (b1 - b0) * b;
             if (b < 1f) {
-                // The rail's lit point: the launcher's glow under the ring, gone as it turns into the bar.
-                float size = r0 - l0 + stroke;
-                if (mGlow == null || mGlowFor != size) {
-                    mGlow = new TvHomeGlass.SoftShadow(size / 2, mGap * 2.25f, mGap * 0.75f, 0.6f, mGlowTone);
-                    mGlowFor = size;
+                // The rail's lit point: the launcher's glow under the ring (its tone, 0.6 strong, 18 soft, 6 down),
+                // gone as it turns into the bar. Round, as the ring: the rail's SoftShadow skips shapes smaller than
+                // its corner, and a disc is all corner.
+                float ring = (r0 - l0 + mRing) / 2;
+                float soft = mGap * 2.25f;
+                float reach = ring + soft;
+                if (mGlowFor != reach) {
+                    int tone = mGlowTone & 0x00FFFFFF;
+                    int strong = tone | (Math.round(255 * 0.6f) << 24);
+                    mGlow.setShader(new android.graphics.RadialGradient(0f, 0f, reach,
+                            new int[] {strong, strong, tone},
+                            new float[] {0f, (ring - mRing) / reach, 1f}, android.graphics.Shader.TileMode.CLAMP));
+                    mGlowFor = reach;
                 }
-                float half = stroke / 2;
-                mGlow.draw(canvas, l - half, t - half, r + half, bottom + half, 1f - b);
+                float cx = (l0 + r0) / 2;
+                float cy = (t0 + b0) / 2 + mGap * 0.75f;
+                mGlowAt.setTranslate(cx, cy);
+                mGlow.getShader().setLocalMatrix(mGlowAt);
+                mGlow.setAlpha(Math.round(255 * (1f - b)));
+                canvas.drawCircle(cx, cy, reach, mGlow);
             }
             mMark.setStrokeWidth(stroke);
             canvas.drawRoundRect(l, t, r, bottom, radius, radius, mMark);

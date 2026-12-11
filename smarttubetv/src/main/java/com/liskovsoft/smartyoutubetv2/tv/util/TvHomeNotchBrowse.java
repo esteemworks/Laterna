@@ -133,9 +133,14 @@ public final class TvHomeNotchBrowse {
             View card = now != null ? card(now) : null;
             if (card == null) {
                 leave(notch); // the focus left the cards (the bar, the section drawer, a suggestion): the base content
-            } else if (sKey == null && card.getTag(R.id.tvhome_card_video) instanceof Video) {
-                // Back on a card from elsewhere: the lists tell no new selection when it is the one they had.
-                focus(card, (Video) card.getTag(R.id.tvhome_card_video));
+            } else if (card.getTag(R.id.tvhome_card_video) instanceof Video) {
+                // Back on a card from elsewhere: the lists tell no new selection when it is the one they had (on
+                // Channels from the videos back to the chosen channel, whose row stays selected).
+                Video video = (Video) card.getTag(R.id.tvhome_card_video);
+                String key = isChannel(card, video) ? channelKey(video) : video.videoId;
+                if (sKey == null || !TextUtils.equals(key, sKey)) {
+                    focus(card, video);
+                }
             }
         };
         ViewTreeObserver.OnWindowFocusChangeListener window = has -> {
@@ -177,11 +182,45 @@ public final class TvHomeNotchBrowse {
     private static View card(@Nullable View view) {
         View focused = sCard.get();
         for (View at = view; at != null; at = at.getParent() instanceof View ? (View) at.getParent() : null) {
-            if (at instanceof ComplexImageCardView || at == focused) {
+            if (at instanceof ComplexImageCardView || at == focused || at.getTag(R.id.tvhome_card_video) instanceof Video) {
                 return at;
             }
         }
         return null;
+    }
+
+    /**
+     * From the lists of Channels when an item is selected: only while its list has the focus. A list selects its first
+     * item anew when it loads, the videos beside the channels each time another channel is chosen, and that is no card
+     * the viewer has come to (Leon, 10.12.2026: the channel's row showed the facts of its first video).
+     */
+    public static void selected(@Nullable View card, @Nullable Video item) {
+        if (card == null || item == null) {
+            return;
+        }
+        card.post(() -> {
+            if (card.hasFocus() || card.isFocused()) {
+                focus(card, item);
+            }
+        });
+    }
+
+    /**
+     * A channel's own item: a channel card, or a row of the list of Channels, which names no channel id at all (its
+     * videos come by a page key), so it is known by the mark its presenter leaves on it.
+     */
+    private static boolean isChannel(View card, Video item) {
+        return item.videoId == null && (item.channelId != null || Boolean.TRUE.equals(card.getTag(R.id.tvhome_channel_row)));
+    }
+
+    /** The key of a channel's item: its id, else (a row of the list of Channels) its name. */
+    @Nullable
+    private static String channelKey(Video item) {
+        if (item.channelId != null) {
+            return item.channelId;
+        }
+        String title = item.getTitle();
+        return title != null ? "row:" + title : null;
     }
 
     /**
@@ -200,8 +239,8 @@ public final class TvHomeNotchBrowse {
         if (!LaternaData.notchBrowse()) {
             return;
         }
-        boolean channel = item.isChannel();
-        String key = channel ? item.channelId : item.videoId;
+        boolean channel = isChannel(card, item);
+        String key = channel ? channelKey(item) : item.videoId;
         sCard = new WeakReference<>(card);
         if (key != null && TextUtils.equals(key, sKey) && TextUtils.equals(key, notch.cardKey())) {
             return; // the same card again (its row was bound anew): it keeps what it shows and its time
@@ -295,7 +334,20 @@ public final class TvHomeNotchBrowse {
         }
         Video video = ofChannel(notch.getRootView(), channelId, name);
         if (video == null) {
-            if (tries < 8) {
+            // On Channels the videos beside the list are the chosen channel's but name no channel: the first of them,
+            // once its metadata says it is this channel's (until the new videos have come, the last channel's stand).
+            View beside = notch.getRootView().findViewById(R.id.browse_grid2);
+            Video first = beside != null ? firstVideo(beside) : null;
+            String owner = first != null ? sOwners.get(first.videoId) : null;
+            String ownerName = first != null ? sOwnerNames.get(first.videoId) : null;
+            if (first != null && (TextUtils.equals(owner, channelId) || (name != null && TextUtils.equals(ownerName, name)))) {
+                video = first;
+            } else if (first != null && owner == null && sVideos.get(first.videoId) == null && !sAsking.containsKey(first.videoId)) {
+                ask(notch, first.videoId, first.isLive, first.getAuthor(), true); // whose it is, the metadata tells
+            }
+        }
+        if (video == null) {
+            if (tries < 16) {
                 notch.postDelayed(() -> channelFacts(notch, channelId, name, rest, tries + 1), 500);
             }
             return;
@@ -310,9 +362,35 @@ public final class TvHomeNotchBrowse {
         if (!sAsking.containsKey(video.videoId)) {
             ask(notch, video.videoId, video.isLive, video.getAuthor(), true);
         }
-        if (tries < 8) {
+        if (tries < 16) {
             notch.postDelayed(() -> channelFacts(notch, channelId, name, rest, tries + 1), 500);
         }
+    }
+
+    /** The channel of each video asked for, by the metadata: which channel the videos beside the list belong to. */
+    private static final java.util.Map<String, String> sOwners = new java.util.HashMap<>();
+    private static final java.util.Map<String, String> sOwnerNames = new java.util.HashMap<>();
+
+    /** The first video card in [view], in drawing order. */
+    @Nullable
+    private static Video firstVideo(View view) {
+        if (view.getVisibility() != View.VISIBLE) {
+            return null;
+        }
+        if (view instanceof ComplexImageCardView) {
+            Object shown = view.getTag(R.id.tvhome_card_video);
+            return shown instanceof Video && !((Video) shown).isChannel() && ((Video) shown).videoId != null ? (Video) shown : null;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                Video found = firstVideo(group.getChildAt(i));
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
     }
 
     /** A video of the channel on a card on the screen, by the channel's id or its name. */
@@ -410,6 +488,8 @@ public final class TvHomeNotchBrowse {
             TvHomeNotchFacts facts = TvHomeNotchFacts.of(metadata.getAuthor(), metadata.getSubscriberCount(),
                     metadata.getAuthorImageUrl(), metadata.getLikeCount(), metadata.getViewCount(), live);
             if (!TextUtils.isEmpty(metadata.getChannelId())) {
+                sOwners.put(videoId, metadata.getChannelId());
+                sOwnerNames.put(videoId, metadata.getAuthor());
                 sChannels.put(metadata.getChannelId(), facts.channel());
                 channelShown(notch, metadata.getChannelId());
                 boolean met = TvHomeAvatars.url(context, metadata.getChannelId(), author) != null;

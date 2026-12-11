@@ -116,6 +116,10 @@ public class ChannelCardPresenter extends LongClickPresenter {
         textView.setBackgroundColor(video.hasNewContent ? mNewContentBackgroundColor : mDefaultBackgroundColor);
         textView.setTag(R.id.channel_new_content, video.hasNewContent ? true : null);
         TvHomeLook.channelRowLit(viewHolder.view, viewHolder.view.hasFocus(), video.hasNewContent);
+        if (TvHomeLook.isOn(context)) {
+            viewHolder.view.setTag(R.id.tvhome_card_video, video); // TV Home: the notch finds the channel when the focus comes back to its row
+            viewHolder.view.setTag(R.id.tvhome_channel_row, Boolean.TRUE); // a channel, though its item names no channel id
+        }
 
 
         ImageView imageView = viewHolder.view.findViewById(R.id.channel_image);

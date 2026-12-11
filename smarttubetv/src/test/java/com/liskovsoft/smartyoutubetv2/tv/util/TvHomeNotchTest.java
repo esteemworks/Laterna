@@ -98,7 +98,8 @@ public class TvHomeNotchTest {
         assertTrue("Off the cards the notch shows its base content",
                 browse.contains("if (card == null) {") && browse.contains("notch.card(null, new TvHomeNotchFacts.Shown());"));
         assertTrue("Back on the card the lists had selected, the notch takes it again",
-                browse.contains("} else if (sKey == null && card.getTag(R.id.tvhome_card_video) instanceof Video) {"));
+                browse.contains("} else if (card.getTag(R.id.tvhome_card_video) instanceof Video) {")
+                        && browse.contains("if (sKey == null || !TextUtils.equals(key, sKey)) {"));
         assertTrue("The facts stay for the chosen time, then the base content until another card comes",
                 notch.contains("postDelayed(mCardEnd, mHoldMs)") && notch.contains("if (mCardDone) {")
                         && browse.contains("notch.hold(LaternaData.notchBrowseHold())"));
@@ -272,7 +273,8 @@ public class TvHomeNotchTest {
         for (String grid : new String[] {"MultipleRowsFragment", "MultiVideoGridFragment", "VideoGridFragment"}) {
             String source = read("src/main/java/com/liskovsoft/smartyoutubetv2/tv/ui/browse/video/" + grid + ".java");
             assertTrue(grid + " tells the notch which card has the focus",
-                    source.contains("TvHomeNotchBrowse.focus(itemViewHolder.view, (Video) item)"));
+                    source.contains(grid.equals("MultiVideoGridFragment") ? "TvHomeNotchBrowse.selected(itemViewHolder.view, (Video) item)"
+                            : "TvHomeNotchBrowse.focus(itemViewHolder.view, (Video) item)"));
         }
         String search = read("src/main/java/com/liskovsoft/smartyoutubetv2/tv/ui/search/tags/SearchTagsFragment.java");
         assertTrue("The search results tell the notch too", search.contains("TvHomeNotchBrowse.focus(mSelectedView, (Video) item)"));

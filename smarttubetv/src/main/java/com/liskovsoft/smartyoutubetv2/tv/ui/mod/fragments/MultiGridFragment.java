@@ -240,7 +240,9 @@ public class MultiGridFragment extends Fragment implements BrowseSupportFragment
         }
 
         // TODO: set value depending on card size. Current settings for small cards.
-        mMainFragmentAdapter.getFragmentHost().showTitleView(mSelectedPosition1 < 4);
+        // TV Home: the head is full only while neither list has rolled (Leon, 11.12.2026: back on the channels the head
+        // grew while the videos stood rolled).
+        mMainFragmentAdapter.getFragmentHost().showTitleView(!list1Rolled() && !list2Rolled());
 
         //if (!mGridViewHolder1.getGridView().hasPreviousViewInSameRow(mSelectedPosition1)) {
         //    mMainFragmentAdapter.getFragmentHost().showTitleView(true);
@@ -255,11 +257,32 @@ public class MultiGridFragment extends Fragment implements BrowseSupportFragment
                 || mMainFragmentAdapter.getFragmentHost() == null) {
             return;
         }
-        if (!mGridViewHolder2.getGridView().hasPreviousViewInSameRow(mSelectedPosition2)) {
+        if (!list2Rolled() && !list1Rolled()) {
             mMainFragmentAdapter.getFragmentHost().showTitleView(true);
         } else {
             mMainFragmentAdapter.getFragmentHost().showTitleView(false);
         }
+    }
+
+    /** The channels have rolled: a channel past the first few is chosen. */
+    private boolean list1Rolled() {
+        return mSelectedPosition1 >= 4;
+    }
+
+    /** The videos have rolled: the chosen one is below their first line. */
+    private boolean list2Rolled() {
+        if (mGridViewHolder2 == null) {
+            return false;
+        }
+        androidx.leanback.widget.VerticalGridView grid = mGridViewHolder2.getGridView();
+        int position = grid.getSelectedPosition();
+        if (position <= 0 || grid.getAdapter() == null || grid.getAdapter().getItemCount() == 0) {
+            return false;
+        }
+        if (grid.findViewHolderForAdapterPosition(position) == null) {
+            return position >= 3; // not laid out: by the three columns of the glass
+        }
+        return grid.hasPreviousViewInSameRow(position);
     }
 
     /**
