@@ -41,6 +41,7 @@
     <string name="tvhome_channel_bell">Notifications</string>
     <string name="tvhome_channel_search">Search this channel</string>
     <string name="tvhome_channel_sort">Sort videos</string>
+    <string name="tvhome_back">Back</string>
     <string name="tvhome_sort_default">Default</string>
     <string name="tvhome_sort_newest">Newest upload</string>
     <string name="tvhome_sort_unseen">Unseen first</string>

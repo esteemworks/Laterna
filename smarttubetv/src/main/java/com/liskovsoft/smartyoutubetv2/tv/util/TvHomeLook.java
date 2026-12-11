@@ -1839,8 +1839,8 @@ public final class TvHomeLook {
         if (editor != null) {
             editor.setTextColor(text);
             editor.setHintTextColor(soft);
-            editor.setTypeface(TvHomeGlass.text(context, 700, 44));
-            editor.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 44));
+            editor.setTypeface(TvHomeGlass.text(context, 700, 32));
+            editor.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 32));
             editor.setLetterSpacing(-0.02f);
             if (field != null) {
                 View.OnFocusChangeListener before = editor.getOnFocusChangeListener();
@@ -1856,11 +1856,11 @@ public final class TvHomeLook {
         // rail (red is for where one is, not for a button). Searching is the keyboard's own key: no button of its own.
         View mic = bar.findViewById(R.id.lb_search_bar_speech_orb);
         if (mic instanceof SearchOrbView) {
-            glassOrb((SearchOrbView) mic, TvHomeGlass.of(context).light ? 0x99FFFFFF : 0x2EFFFFFF, MIC_DISC, 13, TILE_CORNER); // a rounded square, not a disc
+            glassOrb((SearchOrbView) mic, TvHomeGlass.of(context).light ? 0x99FFFFFF : 0x2EFFFFFF, FIELD_MIC, 10, TILE_CORNER); // a rounded square, not a disc
         }
         View filter = bar.findViewById(R.id.search_settings_orb);
         if (filter instanceof SearchOrbView) {
-            glassOrb((SearchOrbView) filter, 0x00000000, BAR_TILE, 20, TILE_CORNER);
+            glassOrb((SearchOrbView) filter, 0x00000000, FIELD_TILE, 14, TILE_CORNER);
             ((SearchOrbView) filter).setOrbIcon(ContextCompat.getDrawable(context, R.drawable.tvhome_ic_tune));
             SearchOrbView.Colors colors = ((SearchOrbView) filter).getOrbColors();
             ((SearchOrbView) filter).setOrbColors(new SearchOrbView.Colors(colors.color, colors.brightColor,
@@ -1938,9 +1938,9 @@ public final class TvHomeLook {
         fp.setMarginEnd(0);
         field.setLayoutParams(fp);
 
-        int tile = TvHomeGlass.pxi(c, BAR_TILE);
-        int pad = TvHomeGlass.pxi(c, BAR_PAD);
-        int gap = TvHomeGlass.pxi(c, BAR_GAP);
+        int tile = TvHomeGlass.pxi(c, FIELD_TILE);
+        int pad = TvHomeGlass.pxi(c, FIELD_PAD);
+        int gap = TvHomeGlass.pxi(c, FIELD_GAP);
         android.widget.RelativeLayout.LayoutParams lp = (android.widget.RelativeLayout.LayoutParams) filter.getLayoutParams();
         lp.removeRule(android.widget.RelativeLayout.START_OF);
         lp.removeRule(android.widget.RelativeLayout.ALIGN_PARENT_END);
@@ -1951,7 +1951,7 @@ public final class TvHomeLook {
         android.widget.RelativeLayout.LayoutParams mp = (android.widget.RelativeLayout.LayoutParams) mic.getLayoutParams();
         mp.addRule(android.widget.RelativeLayout.ALIGN_END, R.id.lb_search_bar_items);
         mp.setMarginStart(0);
-        mp.setMarginEnd(pad + tile + gap + (tile - TvHomeGlass.pxi(c, MIC_DISC)) / 2); // centred in a tile's place
+        mp.setMarginEnd(pad + tile + gap + (tile - TvHomeGlass.pxi(c, FIELD_MIC)) / 2); // centred in a tile's place
         mic.setLayoutParams(mp);
         mic.bringToFront(); // over the field's glass
         filter.bringToFront();
@@ -1960,9 +1960,9 @@ public final class TvHomeLook {
         ImageView badge = bar.findViewById(R.id.lb_search_bar_badge);
         if (badge != null && badge.getLayoutParams() instanceof android.widget.RelativeLayout.LayoutParams) {
             android.widget.RelativeLayout.LayoutParams bp = (android.widget.RelativeLayout.LayoutParams) badge.getLayoutParams();
-            bp.width = TvHomeGlass.pxi(c, 36);
-            bp.height = TvHomeGlass.pxi(c, 36);
-            bp.setMarginStart(TvHomeGlass.pxi(c, 36));
+            bp.width = TvHomeGlass.pxi(c, 32);
+            bp.height = TvHomeGlass.pxi(c, 32);
+            bp.setMarginStart(TvHomeGlass.pxi(c, 24));
             badge.setLayoutParams(bp);
             badge.setImageDrawable(ContextCompat.getDrawable(c, R.drawable.tvhome_ic_search));
             badge.setVisibility(View.VISIBLE);
@@ -1970,7 +1970,7 @@ public final class TvHomeLook {
         View editor = bar.findViewById(R.id.lb_search_text_editor);
         if (editor != null && editor.getLayoutParams() instanceof android.widget.RelativeLayout.LayoutParams) {
             android.widget.RelativeLayout.LayoutParams ep = (android.widget.RelativeLayout.LayoutParams) editor.getLayoutParams();
-            ep.setMarginStart(TvHomeGlass.pxi(c, 23));
+            ep.setMarginStart(TvHomeGlass.pxi(c, 16));
             editor.setLayoutParams(ep);
         }
         field.setPaddingRelative(0, 0, pad + 2 * tile + gap + TvHomeGlass.pxi(c, 24), 0);
@@ -2481,6 +2481,78 @@ public final class TvHomeLook {
                 noSpace(((ViewGroup) view).getChildAt(i));
             }
         }
+    }
+
+    /**
+     * The sheet's back button on a page below the first (kit stylesheet, Settings, Head): 72 on the calm surface,
+     * radius 20, the symbol 32, 16 before the title, its middle level with the title's. OK goes back a page, as Back.
+     * Until 32.87.40 a sub page showed only its title where the first page's stood (layout pass, 11.12.2026).
+     */
+    public static void preferenceBack(@Nullable View view, @Nullable android.app.Fragment parent) {
+        if (view == null || parent == null || !isOn(view.getContext())) {
+            return;
+        }
+        View box = view.findViewById(R.id.decor_title_container);
+        View title = view.findViewById(R.id.decor_title);
+        if (!(box instanceof FrameLayout) || title == null || box.findViewById(R.id.tvhome_pref_back) != null) {
+            return;
+        }
+        // The page's transaction is on the back stack only once it runs: looked at after the view is laid out.
+        box.post(() -> {
+            if (!parent.isAdded() || parent.getChildFragmentManager().getBackStackEntryCount() == 0
+                    || box.findViewById(R.id.tvhome_pref_back) != null) {
+                return;
+            }
+            Context c = box.getContext();
+            int size = TvHomeGlass.pxi(c, 72);
+            float corner = TvHomeGlass.px(c, 20);
+            FrameLayout back = new FrameLayout(c);
+            back.setId(R.id.tvhome_pref_back);
+            back.setFocusable(true);
+            back.setClickable(true);
+            if (VERSION.SDK_INT >= 26) {
+                back.setDefaultFocusHighlightEnabled(false);
+            }
+            back.setContentDescription(c.getString(R.string.tvhome_back));
+            GradientDrawable surface = new GradientDrawable();
+            surface.setColor(ContextCompat.getColor(c, R.color.tvhome_calm));
+            surface.setCornerRadius(corner);
+            TvHomeGlass.FocusPlate plate = new TvHomeGlass.FocusPlate(c, corner);
+            plate.setAlpha(0);
+            back.setBackground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] {surface, plate}));
+            back.setOnFocusChangeListener((v, has) -> fade(v, plate, has));
+            back.setOnClickListener(v -> {
+                if (parent.isAdded()) {
+                    parent.getChildFragmentManager().popBackStack();
+                }
+            });
+            android.widget.ImageView symbol = new android.widget.ImageView(c);
+            symbol.setImageResource(R.drawable.tvhome_ic_back);
+            int symbolSize = TvHomeGlass.pxi(c, 32);
+            back.addView(symbol, new FrameLayout.LayoutParams(symbolSize, symbolSize, Gravity.CENTER));
+            FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(size, size, Gravity.TOP | Gravity.START);
+            params.setMarginStart(title.getLeft());
+            params.topMargin = title.getTop() + (title.getHeight() - size) / 2;
+            ((FrameLayout) box).addView(back, params);
+            // Up from the first row reaches it: Leanback's list keeps the focus at its front unless let out.
+            View list = view.findViewById(R.id.list);
+            if (list instanceof androidx.recyclerview.widget.RecyclerView
+                    && ((androidx.recyclerview.widget.RecyclerView) list).getLayoutManager() != null) {
+                Object manager = ((androidx.recyclerview.widget.RecyclerView) list).getLayoutManager();
+                try { // GridLayoutManager is the package's own class: its public method is reached by reflection
+                    java.lang.reflect.Method out = manager.getClass().getMethod("setFocusOutAllowed", boolean.class, boolean.class);
+                    out.setAccessible(true);
+                    out.invoke(manager, true, false);
+                } catch (Exception ignored) {
+                    // Up then stays in the list; Back still goes back
+                }
+            }
+            if (title.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) title.getLayoutParams();
+                lp.setMarginStart(lp.getMarginStart() + size + TvHomeGlass.pxi(c, 16));
+                title.setLayoutParams(lp);
+            }
+        });
     }
 
     /** The dialog's outer container stays clear, so only the panel of glass shows, without the old slab behind it. */
@@ -3030,13 +3102,17 @@ public final class TvHomeLook {
     private static final int ACCOUNT_PICTURE = 34;
     /** The search field's tiles: 72 with 14 to the field's end and 16 between. */
     private static final int BAR_TILE = 72;
+    /** Inside the search field of 72: the filter a tile of 56, the microphone 44, 8 from the field's end, 12 apart. */
+    private static final int FIELD_TILE = 56;
+    private static final int FIELD_MIC = 44;
+    private static final int FIELD_PAD = 8;
+    private static final int FIELD_GAP = 12;
     private static final int BAR_PAD = 14;
     private static final int BAR_GAP = 16;
     private static final int BAR_RADIUS = 32;
     /** A tile in the bar takes the rail's corner of 16; a corner this big makes a disc. */
     private static final int TILE_CORNER = 16;
     /** The microphone in the search field: a plate as big as the account's picture, with the rail's corner. */
-    private static final int MIC_DISC = 56;
     private static final int ROUND = 999;
 
     /** A point of the bar at the top right: a clear tile with the bar's plate corner of 20, its symbol at 32. */
@@ -3464,10 +3540,11 @@ public final class TvHomeLook {
         if (text == null || !isOn(text.getContext())) {
             return false;
         }
-        // In a row a short title takes one line, as on the launcher. Grids hold the full height, see shelfGrid.
-        text.setMinLines(1);
         // Below the title: the channel and the facts, a line each (cardMeta).
         text.setMaxLines(text.getId() == R.id.content_text ? Math.max(lines, 2) : lines);
+        // Every caption keeps its full height, in rows as in grids: a short title's channel and facts moved up, and the
+        // lines of a row stood at different heights (layout pass, 11.12.2026; before, a row followed the launcher).
+        text.setMinLines(text.getMaxLines());
         return true;
     }
 

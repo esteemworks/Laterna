@@ -2,6 +2,13 @@
 
 Laterna follows SmartTube's version numbers; each entry names the SmartTube version it is built on.
 
+## 32.87.40 (SmartTube 32.87)
+
+- Cards in rows keep two lines for their title, as in grids: under a short title the channel and the facts stood higher than beside it
+- The settings' pages below the first carry the sheet's back button before their title (72, radius 20); Up from the first row reaches it, OK goes back a page
+- The search field is 72 high like the other search fields (filter tile 56, microphone 44, text 32) and stands 56 under the glass's top like every shelf's content (it was 100 high, 36 under)
+- The chevron at the end of a settings row ends where the switches end (11 px short before)
+
 ## 32.87.39 (SmartTube 32.87)
 
 - A channel page's first row heading stands as far under the glass's edge as Home's: the page now aligns its rows as Home does (it stood 20 px higher)

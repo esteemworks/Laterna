@@ -33,6 +33,7 @@
     <string name="tvhome_channel_bell">Benachrichtigungen</string>
     <string name="tvhome_channel_search">Diesen Kanal durchsuchen</string>
     <string name="tvhome_channel_sort">Videos sortieren</string>
+    <string name="tvhome_back">Zurück</string>
     <string name="tvhome_sort_default">Standard</string>
     <string name="tvhome_sort_newest">Neuester Upload</string>
     <string name="tvhome_sort_unseen">Ungesehen zuerst</string>

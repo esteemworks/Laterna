@@ -35,11 +35,15 @@ import java.lang.ref.WeakReference;
  */
 public final class TvHomeSearch {
     private static final String TAG = "tvhome_search";
-    /** The field in the glass: 56 in from its sides, 36 below its top, 100 high with the bars' corner of 32. */
+    /**
+     * The field in the glass: 56 in from its sides and below its top, where every shelf's content starts, 72 high with
+     * the corner of 16, as the other search fields (Channels, a channel's page). Until 32.87.40 it stood 36 below the
+     * glass's top and was 100 high (layout pass, 11.12.2026).
+     */
     static final int FIELD_IN = 56;
-    static final int FIELD_TOP = 36;
-    static final int FIELD_HEIGHT = 100;
-    static final int FIELD_CORNER = 28; // a field, not a pill: under a third of its 100
+    static final int FIELD_TOP = 56;
+    static final int FIELD_HEIGHT = 72;
+    static final int FIELD_CORNER = 16;
     /** The tile in the bar it grows out of. */
     private static final int TILE_CORNER = 16;
     /** Results that scroll up end this far below the field. */

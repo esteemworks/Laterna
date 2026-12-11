@@ -336,6 +336,16 @@ public final class TvHomePreferences {
                 start.setBounds(0, 0, size, size);
             }
             value.setCompoundDrawablesRelative(start, null, end, null);
+            // The chevron's stroke ends 12 short of its box's end (its path runs to 15 of 24): the box reaches that far
+            // past the value, so the stroke ends where the switches of the other rows end (11 px apart before).
+            if (value.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) value.getLayoutParams();
+                int past = end != null && !checked ? -TvHomeGlass.pxi(context, 11) : 0;
+                if (lp.getMarginEnd() != past) {
+                    lp.setMarginEnd(past);
+                    value.setLayoutParams(lp);
+                }
+            }
             value.setCompoundDrawablePadding(TvHomeGlass.pxi(context, start != null ? 14 : 8));
             value.setVisibility(leadsOn || checked || start != null || (text != null && text.length() > 0) ? View.VISIBLE : View.GONE);
             value.setText(text);
