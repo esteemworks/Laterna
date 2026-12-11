@@ -2,6 +2,14 @@
 
 Laterna follows SmartTube's version numbers; each entry names the SmartTube version it is built on.
 
+## 32.87.38 (SmartTube 32.87)
+
+- Soft shadows and glows fade out fully: each was cut straight at the distance of its blur, where it still had about a twentieth of its strength (most visible as a line above a focused card's glow)
+- The channel picture's shadow is whole: the screen cut it straight at the left
+- The settings sheet has its shadow along the left again, and the shadow under the top bar and the clock is no longer cut flat at their foot
+- Sign in and Add device: the shadows of the code's panel and of the actions' sheet are no longer cut by the frame around them
+- A focused card's glow reaches up past its row's frame toward the heading
+
 ## 32.87.37 (SmartTube 32.87)
 
 - A channel's head sits against the glass's top edge instead of in the middle of its band: the notch hanging from the screen's top covered the top of a long name

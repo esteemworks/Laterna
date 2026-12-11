@@ -730,7 +730,10 @@ public final class TvHomeGlass {
         SoftShadow(float radius, float blur, float drop, float strength, int tone) {
             mRadius = radius;
             mDrop = drop;
-            mPad = (int) Math.ceil(blur);
+            // Room for the whole blur: Android's blur of radius r has a sigma of 0.577 r + 0.5 and reaches some three
+            // sigmas. A room of r cut every shadow and glow straight at r from its shape, where it still had about a
+            // twentieth of its strength (the line above a focused card, 11.12.2026).
+            mPad = (int) Math.ceil(blur * 1.75f + 2f);
             mCorner = mPad + (int) Math.ceil(radius + blur);
             mSize = mCorner * 2 + 2;
             mKnee = mPad + (int) Math.ceil(radius + Math.max(drop, blur * 0.75f));

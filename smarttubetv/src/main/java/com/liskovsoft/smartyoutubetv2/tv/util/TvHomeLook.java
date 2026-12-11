@@ -145,6 +145,30 @@ public final class TvHomeLook {
     }
 
     /**
+     * Room a view leaves around a child whose shadow or glow reaches past it: the panel shadow's 40 of blur reach some
+     * 72 (SoftShadow), plus its drop of 10.
+     */
+    static final int SHADOW_ROOM = 80;
+
+    /** Room in the channel page's head for its picture's shadow (an elevation of 14). */
+    private static final int HEAD_ROOM = 48;
+
+    /**
+     * Lets a shadow or glow drawn past [view] show: every parent from [view]'s up to [stop] stops cutting its children
+     * at their bounds. A parent that clips cuts a child's shadow straight, wherever the child touches its edge.
+     */
+    static void unclipUpTo(@Nullable View view, @Nullable View stop) {
+        ViewParent parent = view != null ? view.getParent() : null;
+        for (int i = 0; i < 8 && parent instanceof ViewGroup; i++, parent = parent.getParent()) {
+            ((ViewGroup) parent).setClipChildren(false);
+            ((ViewGroup) parent).setClipToPadding(false);
+            if (parent == stop || ((View) parent).getId() == android.R.id.content) {
+                return;
+            }
+        }
+    }
+
+    /**
      * The channel page's head, as in the design (Channel): the channel's picture as a disc (its initials on the accent
      * while there is none), its name in the big cut, the subscribers in the accent's narrow cut below it.
      */
@@ -167,7 +191,11 @@ public final class TvHomeLook {
             // Against the glass's top, not centred in the band: the notch hangs from the screen's top and covered the
             // top of a long name (JP Performance GmbH on the TCL, 11.12.2026).
             head.setGravity(Gravity.BOTTOM);
-            head.setPadding(0, 0, 0, TvHomeGlass.pxi(c, 8));
+            // The picture's shadow reaches past the picture's start and foot: the head starts that much further out, so
+            // the screen's content, which cuts every child at its bounds, no longer cut the shadow straight at the left.
+            head.setPaddingRelative(TvHomeGlass.pxi(c, HEAD_ROOM), 0, 0, TvHomeGlass.pxi(c, 8));
+            head.setClipChildren(false);
+            head.setClipToPadding(false);
             int disc = TvHomeGlass.pxi(c, 120);
             FrameLayout avatar = new FrameLayout(c);
             GradientDrawable round = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] {
@@ -229,7 +257,7 @@ public final class TvHomeLook {
 
             FrameLayout.LayoutParams headParams = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                     c.getResources().getDimensionPixelSize(R.dimen.tvhome_shelf_inset_top), Gravity.TOP);
-            headParams.setMarginStart(dp(c, 20) + dp(c, GRID_MARGIN_DP));
+            headParams.setMarginStart(Math.max(0, dp(c, 20) + dp(c, GRID_MARGIN_DP) - TvHomeGlass.pxi(c, HEAD_ROOM)));
             headParams.setMarginEnd(dp(c, 48));
             content.addView(head, headParams);
             channelBar(content);
@@ -2075,6 +2103,11 @@ public final class TvHomeLook {
         // A sheet over the screen: the strong glass of the launcher's settings, with the deepest shadow.
         sheet.setBackground(TvHomeGlass.glass(sheet, radius, TvHomeGlass.GLASS_STRONG, true,
                 TvHomeGlass.SoftShadow.floating(context, radius), 0, dp(context, 20), dp(context, 20), dp(context, 20)));
+        // The glass starts at the sheet's start, its shadow left of it: the views up to the page let it out, and the
+        // container leaves room for it (preferenceContainer). Before, it ended in a straight line along the left.
+        if (sheet != view) {
+            unclipUpTo(sheet, view);
+        }
         View titleBox = view.findViewById(R.id.decor_title_container);
         if (titleBox != null) {
             titleBox.setBackgroundColor(ContextCompat.getColor(context, R.color.tvhome_clear));
@@ -2451,9 +2484,18 @@ public final class TvHomeLook {
         container.setBackgroundColor(ContextCompat.getColor(c, R.color.tvhome_clear));
         container.setOutlineProvider(ViewOutlineProvider.BACKGROUND);
         container.setElevation(0);
-        // The launcher's sheet: 880 of glass, which ends 20 dp before the container's end.
+        // The launcher's sheet: 880 of glass, which ends 20 dp before the container's end. At the right the container
+        // leaves room at its start for the sheet's shadow; it still cuts what slides out of it between pages.
         ViewGroup.LayoutParams lp = container.getLayoutParams();
-        int width = TvHomeGlass.pxi(c, 880) + dp(c, 20);
+        boolean atEnd = !(lp instanceof FrameLayout.LayoutParams)
+                || (((FrameLayout.LayoutParams) lp).gravity & Gravity.HORIZONTAL_GRAVITY_MASK) != Gravity.START;
+        int room = atEnd ? TvHomeGlass.pxi(c, SHADOW_ROOM) : 0;
+        container.setPaddingRelative(room, 0, 0, 0);
+        if (container instanceof ViewGroup) {
+            ((ViewGroup) container).setClipChildren(false);
+            ((ViewGroup) container).setClipToPadding(false);
+        }
+        int width = TvHomeGlass.pxi(c, 880) + dp(c, 20) + room;
         if (lp != null && lp.width != width) {
             lp.width = width;
             container.setLayoutParams(lp);
@@ -2675,7 +2717,9 @@ public final class TvHomeLook {
         logo.setPadding(0, 0, 0, 0);
         logo.setBackground(null);
         // The pill 40 px from the top and the right edge, where the glass ends; the title starts where the glass starts.
-        title.setPaddingRelative(0, TvHomeGlass.pxi(context, 40), TvHomeGlass.pxi(context, 40), 0);
+        // Room below the pills for their shadow (40 blur, 10 drop): the title ended at the pills' foot, and its parent
+        // cut the shadow flat there.
+        title.setPaddingRelative(0, TvHomeGlass.pxi(context, 40), TvHomeGlass.pxi(context, 40), TvHomeGlass.pxi(context, SHADOW_ROOM));
         // Left of the pill, a disc of its own for the notifications: they are no section of the rail.
         LinearLayout topRight = new LinearLayout(context);
         topRight.setId(R.id.tvhome_top_right);
@@ -3831,8 +3875,11 @@ public final class TvHomeLook {
             @Override
             public void onViewAttachedToWindow(View v) {
                 // The row and the list around it let ring and glow show past the card.
+                // Up to the row's own frame, which cut the top of the glow under the row's heading; the list of rows
+                // keeps cutting, it holds the rows at the glass (glassChildren).
                 ViewParent parent = v.getParent();
-                for (int i = 0; i < 2 && parent instanceof ViewGroup; i++, parent = parent.getParent()) {
+                for (int i = 0; i < 4 && parent instanceof ViewGroup
+                        && (i < 2 || !(parent instanceof androidx.leanback.widget.VerticalGridView)); i++, parent = parent.getParent()) {
                     ((ViewGroup) parent).setClipChildren(false);
                     ((ViewGroup) parent).setClipToPadding(false);
                 }
@@ -4051,6 +4098,7 @@ public final class TvHomeLook {
             sheet.setOutlineProvider(null);
             sheet.setBackground(TvHomeGlass.glass(sheet, radius, TvHomeGlass.GLASS_STRONG, true,
                     TvHomeGlass.SoftShadow.floating(c, radius), 0, edge, edge, edge));
+            unclipUpTo(sheet, root);
         }
         View guidance = root.findViewById(R.id.content_fragment);
         if (guidance != null) {
@@ -4058,6 +4106,8 @@ public final class TvHomeLook {
             float radius = TvHomeGlass.px(c, 40);
             guidance.setBackground(TvHomeGlass.glass(guidance, radius, TvHomeGlass.GLASS_TINT, true,
                     TvHomeGlass.SoftShadow.panel(c, radius), edge, edge, TvHomeGlass.pxi(c, 16), edge));
+            // Its shadow needs more than the 16 at its end and the 40 below: the frame around cut it straight.
+            unclipUpTo(guidance, root);
         }
         View actions = root.findViewById(R.id.action_fragment);
         if (actions != null) {
