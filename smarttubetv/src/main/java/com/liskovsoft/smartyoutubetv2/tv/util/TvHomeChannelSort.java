@@ -128,7 +128,7 @@ public final class TvHomeChannelSort {
     }
 
     /** The quiet surface of a control on the glass: the scroll track's tone, no edge, no sheen. */
-    private static android.graphics.drawable.Drawable surface(Context c, float corner) {
+    static android.graphics.drawable.Drawable surface(Context c, float corner) {
         android.graphics.drawable.GradientDrawable flat = new android.graphics.drawable.GradientDrawable();
         flat.setCornerRadius(corner);
         flat.setColor(TvHomeGlass.of(c).track);
@@ -140,6 +140,42 @@ public final class TvHomeChannelSort {
         Context c = tile.getContext();
         MainUIData data = MainUIData.instance(c);
         int current = data.getChannelCategorySorting();
+        String[] titles = new String[ORDERS.length];
+        int checked = 0;
+        for (int i = 0; i < ORDERS.length; i++) {
+            titles[i] = c.getString(ORDERS[i][0]);
+            if (current == ORDERS[i][1] || (ORDERS[i][1] == MainUIData.CHANNEL_SORTING_LAST_VIEWED
+                    && current == MainUIData.CHANNEL_SORTING_DEFAULT)) {
+                checked = i;
+            }
+        }
+        // As wide as the head: from the field's left edge to the tile's right edge (Leon, 11.12.2026: it reached to the
+        // glass's edge before).
+        View head = tile.getParent() instanceof View ? (View) tile.getParent() : tile;
+        View field = head instanceof ViewGroup && ((ViewGroup) head).getChildCount() > 0 ? ((ViewGroup) head).getChildAt(0) : tile;
+        final int was = checked;
+        options(tile, field, tile, false, MENU_WIDTH_MIN, titles, checked, index -> {
+            if (index != was) {
+                data.setChannelCategorySorting(ORDERS[index][1]);
+                BrowsePresenter presenter = BrowsePresenter.instance(c);
+                presenter.updateChannelSorting();
+                presenter.refresh(false);
+            }
+        });
+    }
+
+    /** What a menu of choices does with the one taken. */
+    interface Pick {
+        void picked(int index);
+    }
+
+    /**
+     * A menu of the drawer beneath [anchor]: [titles] as rows, the [checked] one (or none, below 0) marked in the accent
+     * and taking the focus. It spans from [from]'s left edge to [to]'s right edge, at least [minWidth] wide, aligned to
+     * [from]'s left edge when [alignStart], else to [to]'s right edge. OK takes a row and closes the menu.
+     */
+    static void options(View anchor, View from, View to, boolean alignStart, int minWidth, String[] titles, int checked, Pick pick) {
+        Context c = anchor.getContext();
         FrameLayout screen = new FrameLayout(c);
         LinearLayout panel = new LinearLayout(c);
         panel.setOrientation(LinearLayout.VERTICAL);
@@ -150,41 +186,31 @@ public final class TvHomeChannelSort {
                 TvHomeGlass.SoftShadow.floating(c, radius), 0, 0, 0, 0));
         PopupWindow popup = new PopupWindow(screen, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, true);
         View focus = null;
-        for (int[] order : ORDERS) {
-            boolean on = current == order[1] || (order[1] == MainUIData.CHANNEL_SORTING_LAST_VIEWED
-                    && current == MainUIData.CHANNEL_SORTING_DEFAULT);
-            View row = row(c, c.getString(order[0]), on, () -> {
+        for (int i = 0; i < titles.length; i++) {
+            final int index = i;
+            View row = row(c, titles[i], i == checked, () -> {
                 popup.dismiss();
-                if (current != order[1]) {
-                    data.setChannelCategorySorting(order[1]);
-                    BrowsePresenter presenter = BrowsePresenter.instance(c);
-                    presenter.updateChannelSorting();
-                    presenter.refresh(false);
-                }
+                pick.picked(index);
             }, popup);
             panel.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, TvHomeGlass.pxi(c, ROW)));
-            if (on || focus == null) {
-                focus = on ? row : focus == null ? row : focus;
+            if (focus == null || i == checked) {
+                focus = i == checked || focus == null ? row : focus;
             }
         }
-        // As wide as the head: from the field's left edge to the tile's right edge (Leon, 11.12.2026: it reached to the
-        // glass's edge before).
-        View head = tile.getParent() instanceof View ? (View) tile.getParent() : tile;
-        View field = head instanceof ViewGroup && ((ViewGroup) head).getChildCount() > 0 ? ((ViewGroup) head).getChildAt(0) : tile;
         int[] at = new int[2];
-        tile.getLocationOnScreen(at);
-        int[] from = new int[2];
-        field.getLocationOnScreen(from);
-        int width = at[0] + tile.getWidth() - from[0];
-        if (width < TvHomeGlass.pxi(c, MENU_WIDTH_MIN)) {
-            width = TvHomeGlass.pxi(c, MENU_WIDTH_MIN);
-        }
+        to.getLocationOnScreen(at);
+        int[] start = new int[2];
+        from.getLocationOnScreen(start);
+        int width = Math.max(at[0] + to.getWidth() - start[0], TvHomeGlass.pxi(c, minWidth));
         panel.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED);
-        View root = tile.getRootView();
+        View root = anchor.getRootView();
+        int[] below = new int[2];
+        anchor.getLocationOnScreen(below);
         int edge = TvHomeGlass.pxi(c, 40);
         FrameLayout.LayoutParams place = new FrameLayout.LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT);
-        place.leftMargin = Math.max(edge, Math.min(at[0] + tile.getWidth() - width, root.getWidth() - edge - width));
-        place.topMargin = Math.max(edge, Math.min(at[1] + tile.getHeight() + TvHomeGlass.pxi(c, GAP),
+        int left = alignStart ? start[0] : at[0] + to.getWidth() - width;
+        place.leftMargin = Math.max(edge, Math.min(left, root.getWidth() - edge - width));
+        place.topMargin = Math.max(edge, Math.min(below[1] + anchor.getHeight() + TvHomeGlass.pxi(c, GAP),
                 root.getHeight() - edge - panel.getMeasuredHeight()));
         screen.addView(panel, place);
         screen.setClipChildren(false);

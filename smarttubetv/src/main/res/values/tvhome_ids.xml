@@ -77,4 +77,10 @@
     <item name="tvhome_channel_mark" type="id" />
     <item name="tvhome_channel_row" type="id" />
     <item name="tvhome_channel_sort" type="id" />
+    <item name="tvhome_channel_actions" type="id" />
+    <item name="tvhome_channel_subscribe" type="id" />
+    <item name="tvhome_channel_bell" type="id" />
+    <item name="tvhome_tile_plate" type="id" />
+    <item name="tvhome_channel_banner" type="id" />
+    <item name="tvhome_channel_veil" type="id" />
 </resources>

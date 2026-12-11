@@ -28,6 +28,11 @@
     <string name="tvhome_tip_previous">Vorheriges Video</string>
     <string name="tvhome_channels_search">Kanäle suchen</string>
     <string name="tvhome_channels_sort">Kanäle sortieren</string>
+    <string name="tvhome_channel_subscribe">Abonnieren</string>
+    <string name="tvhome_channel_subscribed">Abonniert</string>
+    <string name="tvhome_channel_bell">Benachrichtigungen</string>
+    <string name="tvhome_channel_search">Diesen Kanal durchsuchen</string>
+    <string name="tvhome_channel_sort">Videos sortieren</string>
     <string name="tvhome_sort_default">Standard</string>
     <string name="tvhome_sort_newest">Neuester Upload</string>
     <string name="tvhome_sort_unseen">Ungesehen zuerst</string>

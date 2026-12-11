@@ -40,6 +40,7 @@
     <string name="laterna_bar">Buttons in the bar</string>
     <string name="laterna_bar_count">%d in the bar</string>
     <!-- The notch in the player (TvHomeNotch): what it shows beside the time. -->
+    <string name="laterna_channel_banner">Channel banner</string>
     <string name="laterna_notch">Notch</string>
     <string name="laterna_notch_show">Show the notch</string>
     <string name="laterna_notch_size">Size</string>

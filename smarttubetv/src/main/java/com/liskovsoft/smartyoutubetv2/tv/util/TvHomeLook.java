@@ -149,7 +149,8 @@ public final class TvHomeLook {
      * while there is none), its name in the big cut, the subscribers in the accent's narrow cut below it.
      */
     public static void channelHeader(@Nullable android.app.Activity activity, @Nullable com.liskovsoft.smartyoutubetv2.common.app.models.data.Video channel,
-                                     @Nullable String channelId, @Nullable com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup group) {
+                                     @Nullable String channelId, @Nullable com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup group,
+                                     TvHomeChannelActions.Page page) {
         if (activity == null || !isOn(activity)) {
             return;
         }
@@ -216,6 +217,7 @@ public final class TvHomeLook {
             LinearLayout.LayoutParams subsParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             subsParams.topMargin = TvHomeGlass.pxi(c, 10);
             words.addView(subs, subsParams);
+            TvHomeChannelActions.attach(words, page);
             LinearLayout.LayoutParams wordsParams = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             wordsParams.setMarginStart(TvHomeGlass.pxi(c, 36));
             head.addView(words, wordsParams);
@@ -232,15 +234,9 @@ public final class TvHomeLook {
         String count = null;
         String avatarUrl = null;
         // The channel's own videos name it best: they carry it as their author. The channel item SmartTube keeps may
-        // carry the name of a tab instead ("Videos").
-        if (group != null && group.getVideos() != null) {
-            for (com.liskovsoft.smartyoutubetv2.common.app.models.data.Video video : group.getVideos()) {
-                if (video != null && video.hasVideo() && video.getAuthor() != null) {
-                    title = video.getAuthor();
-                    break;
-                }
-            }
-        }
+        // carry the name of a tab instead ("Videos"). The name most of them carry: a video shared with another channel
+        // carries both names ("kyo and Need To Know", Leon, 11.12.2026).
+        title = channelName(group);
         TextView shown = head.findViewById(R.id.tvhome_channel_name);
         if (title == null && shown.getText() != null && shown.getText().length() > 0) {
             title = shown.getText().toString(); // a later group without videos keeps the name found before
@@ -264,6 +260,14 @@ public final class TvHomeLook {
         } else {
             TvHomeAvatars.remember(c, channelId, title, avatarUrl);
         }
+        // The channel's own facts, once a video it owns told them (TvHomeChannelActions), name it surely.
+        String learned = TvHomeChannelActions.name(head);
+        if (learned != null) {
+            title = learned;
+        }
+        if (count == null || count.isEmpty()) {
+            count = TvHomeChannelActions.subscribers(head);
+        }
         ((TextView) head.findViewById(R.id.tvhome_channel_name)).setText(title);
         TextView subs = head.findViewById(R.id.tvhome_channel_subs);
         subs.setText(count);
@@ -274,7 +278,39 @@ public final class TvHomeLook {
             picture.setTag(avatarUrl);
             com.bumptech.glide.Glide.with(c).load(avatarUrl).into(picture);
         }
+        TvHomeChannelActions.update(head, channelId, title, group, channel);
+        TvHomeChannelBanner.show(content, channelId != null && channelId.startsWith("UC") ? channelId
+                : channel != null ? channel.channelId : null);
+        head.post(() -> TvHomeChannelBanner.fit(content));
     }
+
+    /** The author most of the group's videos carry, the first of them on a tie; none without videos. */
+    @Nullable
+    static String channelName(@Nullable com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup group) {
+        if (group == null || group.getVideos() == null) {
+            return null;
+        }
+        java.util.Map<String, Integer> counts = new java.util.LinkedHashMap<>();
+        for (com.liskovsoft.smartyoutubetv2.common.app.models.data.Video video : group.getVideos()) {
+            if (video != null && video.hasVideo() && video.getAuthor() != null) {
+                Integer n = counts.get(video.getAuthor());
+                counts.put(video.getAuthor(), n == null ? 1 : n + 1);
+            }
+        }
+        String best = null;
+        int most = 0;
+        for (java.util.Map.Entry<String, Integer> entry : counts.entrySet()) {
+            if (entry.getValue() > most) {
+                best = entry.getKey();
+                most = entry.getValue();
+            }
+        }
+        // A collaboration of several channels names the first and counts the others ("Need To Know and 4 more").
+        java.util.regex.Matcher more = best != null ? MORE.matcher(best) : null;
+        return more != null && more.matches() ? more.group(1) : best;
+    }
+
+    private static final java.util.regex.Pattern MORE = java.util.regex.Pattern.compile("^(.+?)\\s+(?:and|und)\\s+\\d+\\s+\\S+$");
 
     /**
      * The bar of the start page on the channel page as well (Leon, 10.12.2026): search, bell, account, gear and the

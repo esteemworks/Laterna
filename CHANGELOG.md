@@ -2,6 +2,13 @@
 
 Laterna follows SmartTube's version numbers; each entry names the SmartTube version it is built on.
 
+## 32.87.36 (SmartTube 32.87)
+
+- A channel's page has its controls in the head, under the channel's name: Subscribe in the accent, or Subscribed with the accent's check; while subscribed the bell with YouTube's choices (All, Personalized, None, the one in use checked); a tile that searches the channel, whose results come as the first row with the focus on them; a tile that sorts its videos. Left and right stay in the row
+- SmartTube's row of search and sorting above a channel's videos is gone in Laterna's look: Up from the videos slid the page down onto it and left an empty band. Up now goes to the controls in the head, and on into the top bar
+- A channel's page shows the channel's banner at its top, at the screen's width, fading into a color of the banner, which takes the scene's place. A veil of that color lies behind the name and the controls as far as they reach, so they read on any banner. A switch under Look turns it off
+- The head names the channel by its own videos' facts: a video shared with other channels no longer gives it the double name ("Need To Know and 4 more"), and the subscribers show even when the page was opened from a video
+
 ## 32.87.35 (SmartTube 32.87)
 
 - The chosen channel's ring in Channels has its glow, a soft light in the accent around it, as the rail's current section has

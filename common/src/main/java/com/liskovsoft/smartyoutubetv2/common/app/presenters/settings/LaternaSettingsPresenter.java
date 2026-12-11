@@ -66,6 +66,11 @@ public class LaternaSettingsPresenter extends BasePresenter<Void> {
         // The notch shows on every screen, not only in the player (Leon, 11.12.2026): with the look, its page parted
         // into the player and the overview.
         appendNotch(settings);
+        settings.appendSingleSwitch(UiOptionItem.from(getContext().getString(R.string.laterna_channel_banner), option -> {
+            if (option.isSelected() != LaternaData.channelBanner()) {
+                mData.setChannelBanner(option.isSelected());
+            }
+        }, LaternaData.channelBanner()));
         settings.appendCategory(OptionCategory.header(getContext().getString(R.string.laterna_motion)));
         appendMotion(settings);
         settings.appendCategory(OptionCategory.header(getContext().getString(R.string.laterna_group_player)));

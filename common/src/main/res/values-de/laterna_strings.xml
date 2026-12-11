@@ -36,6 +36,7 @@
     <string name="laterna_group_player">Player</string>
     <string name="laterna_bar">Knöpfe in der Leiste</string>
     <string name="laterna_bar_count">%d in der Leiste</string>
+    <string name="laterna_channel_banner">Kanalbanner</string>
     <string name="laterna_notch">Notch</string>
     <string name="laterna_notch_show">Notch zeigen</string>
     <string name="laterna_notch_size">Größe</string>

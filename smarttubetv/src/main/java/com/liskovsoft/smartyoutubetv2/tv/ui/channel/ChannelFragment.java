@@ -1,5 +1,6 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.channel;
 
+import com.liskovsoft.smartyoutubetv2.tv.util.TvHomeChannelActions;
 import com.liskovsoft.smartyoutubetv2.tv.util.TvHomeLook;
 
 import android.os.Bundle;
@@ -39,7 +40,9 @@ public class ChannelFragment extends MultipleRowsFragment implements ChannelView
         mChannelPresenter.setView(this);
 
         mProgressBarManager = new ProgressBarManager();
-        if (MainUIData.instance(getContext()).isChannelSearchBarEnabled()) {
+        // Laterna's head carries the search and the order itself (TvHomeChannelActions): SmartTube's row of them above the
+        // videos stays out, Up from the videos slid the page down onto it (Leon, 11.12.2026).
+        if (MainUIData.instance(getContext()).isChannelSearchBarEnabled() && !TvHomeLook.isOn(getContext())) {
             addHeader(new ChannelHeaderCallback() {
                 @Override
                 public void onSearchSettingsClicked() {
@@ -103,7 +106,53 @@ public class ChannelFragment extends MultipleRowsFragment implements ChannelView
     @Override
     public void update(com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup group) {
         super.update(group);
-        TvHomeLook.channelHeader(getActivity(), mChannelPresenter.getChannel(), mChannelPresenter.getChannelId(), group);
+        // The presenter's found videos (its group 112) come next to the focus, see setPosition.
+        mFound = group != null && group.getId() == 112 && TvHomeLook.isOn(getContext());
+        TvHomeLook.channelHeader(getActivity(), mChannelPresenter.getChannel(), mChannelPresenter.getChannelId(), group, mPage);
+    }
+
+    private final TvHomeChannelActions.Page mPage = new TvHomeChannelActions.Page() {
+        @Override
+        public void search(String query) {
+            mChannelPresenter.onSearchSubmit(query);
+        }
+
+        @Override
+        public void sort() {
+            mChannelPresenter.onSearchSettingsClicked();
+        }
+    };
+
+    private boolean mFound;
+
+    /**
+     * The presenter puts the focus on the found videos' row as the second, the first being SmartTube's search row. In
+     * Laterna's look there is none: the found row is the first.
+     */
+    @Override
+    public void setPosition(int index) {
+        boolean found = mFound && index == 1;
+        if (found) {
+            index = 0;
+        }
+        mFound = false;
+        super.setPosition(index);
+        // The search was started in the head: the focus follows to what it found, once its row is laid out (asked at
+        // once, the list gave it to the row the focus had last held).
+        if (found && getVerticalGridView() != null) {
+            androidx.leanback.widget.VerticalGridView grid = getVerticalGridView();
+            grid.postDelayed(() -> {
+                grid.setSelectedPosition(0);
+                grid.post(() -> {
+                    android.view.View first = grid.getLayoutManager() != null ? grid.getLayoutManager().findViewByPosition(0) : null;
+                    if (first != null) {
+                        first.requestFocus();
+                    } else {
+                        grid.requestFocus();
+                    }
+                });
+            }, 120);
+        }
     }
 
     @Override

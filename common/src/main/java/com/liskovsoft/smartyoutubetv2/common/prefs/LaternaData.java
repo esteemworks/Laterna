@@ -107,6 +107,7 @@ public final class LaternaData {
     @Nullable
     private static String sChosen;
     private static boolean sMotion = true;
+    private static boolean sChannelBanner = true;
     private static boolean sAutoUpdate = true;
     private static int sBar = -1; // set from the preferences when the data is made
     private static String sGlass = GLASS_FROSTED;
@@ -138,6 +139,7 @@ public final class LaternaData {
         mPrefs = context.getApplicationContext().getSharedPreferences("laterna", Context.MODE_PRIVATE);
         sChosen = mPrefs.getString("accent", null);
         sMotion = mPrefs.getBoolean("motion", true);
+        sChannelBanner = mPrefs.getBoolean("channelBanner", true);
         sAutoUpdate = mPrefs.getBoolean("autoUpdate", true);
         sBar = mPrefs.getInt("bar", BAR_DEFAULT);
         sGlass = mPrefs.getString("glass", GLASS_FROSTED);
@@ -260,6 +262,19 @@ public final class LaternaData {
 
     public static boolean motion() {
         return sMotion;
+    }
+
+    /**
+     * Whether a channel's page shows the channel's banner at its top, fading into a color of the banner, in place of
+     * the scene (Leon, 11.12.2026).
+     */
+    public static boolean channelBanner() {
+        return sChannelBanner;
+    }
+
+    public void setChannelBanner(boolean banner) {
+        sChannelBanner = banner;
+        mPrefs.edit().putBoolean("channelBanner", banner).apply();
     }
 
     /** The background in effect: one of {@link #BACKGROUND_IDS}, the lanterns for one not known. */
