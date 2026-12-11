@@ -164,7 +164,10 @@ public final class TvHomeLook {
             head = new LinearLayout(c);
             head.setId(R.id.tvhome_channel_header);
             head.setOrientation(LinearLayout.HORIZONTAL);
-            head.setGravity(Gravity.CENTER_VERTICAL);
+            // Against the glass's top, not centred in the band: the notch hangs from the screen's top and covered the
+            // top of a long name (JP Performance GmbH on the TCL, 11.12.2026).
+            head.setGravity(Gravity.BOTTOM);
+            head.setPadding(0, 0, 0, TvHomeGlass.pxi(c, 8));
             int disc = TvHomeGlass.pxi(c, 120);
             FrameLayout avatar = new FrameLayout(c);
             GradientDrawable round = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[] {
@@ -193,7 +196,9 @@ public final class TvHomeLook {
             picture.setId(R.id.tvhome_channel_picture);
             picture.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
             avatar.addView(picture, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-            head.addView(avatar, new LinearLayout.LayoutParams(disc, disc));
+            LinearLayout.LayoutParams avatarParams = new LinearLayout.LayoutParams(disc, disc);
+            avatarParams.bottomMargin = TvHomeGlass.pxi(c, 32); // its middle level with the name, subscribers and controls
+            head.addView(avatar, avatarParams);
 
             LinearLayout words = new LinearLayout(c);
             words.setOrientation(LinearLayout.VERTICAL);
@@ -215,7 +220,7 @@ public final class TvHomeLook {
             subs.setIncludeFontPadding(false);
             subs.setSingleLine(true);
             LinearLayout.LayoutParams subsParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            subsParams.topMargin = TvHomeGlass.pxi(c, 10);
+            subsParams.topMargin = TvHomeGlass.pxi(c, 6);
             words.addView(subs, subsParams);
             TvHomeChannelActions.attach(words, page);
             LinearLayout.LayoutParams wordsParams = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);

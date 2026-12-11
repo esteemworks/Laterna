@@ -2,6 +2,11 @@
 
 Laterna follows SmartTube's version numbers; each entry names the SmartTube version it is built on.
 
+## 32.87.37 (SmartTube 32.87)
+
+- A channel's head sits against the glass's top edge instead of in the middle of its band: the notch hanging from the screen's top covered the top of a long name
+- The focus coming into the head's controls from the top bar or from the videos lands on Subscribe, the row's first control, not on the control nearest to where it came from
+
 ## 32.87.36 (SmartTube 32.87)
 
 - A channel's page has its controls in the head, under the channel's name: Subscribe in the accent, or Subscribed with the accent's check; while subscribed the bell with YouTube's choices (All, Personalized, None, the one in use checked); a tile that searches the channel, whose results come as the first row with the focus on them; a tile that sorts its videos. Left and right stay in the row

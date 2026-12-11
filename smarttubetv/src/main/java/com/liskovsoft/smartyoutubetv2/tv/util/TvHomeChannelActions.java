@@ -89,7 +89,7 @@ public final class TvHomeChannelActions {
         if (words.findViewById(R.id.tvhome_channel_actions) != null) {
             return;
         }
-        LinearLayout row = new LinearLayout(c);
+        LinearLayout row = new Row(c);
         row.setId(R.id.tvhome_channel_actions);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -138,7 +138,7 @@ public final class TvHomeChannelActions {
         row.addView(sort, square(height, gap));
 
         LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, height);
-        rowParams.topMargin = TvHomeGlass.pxi(c, 20);
+        rowParams.topMargin = TvHomeGlass.pxi(c, 14);
         words.addView(row, rowParams);
         render(row);
     }
@@ -484,6 +484,30 @@ public final class TvHomeChannelActions {
             subscribe.requestFocus();
         }
         bell.setVisibility(ringing ? View.VISIBLE : View.GONE);
+    }
+
+    /**
+     * The row offers only its first control to a focus coming from above or below: Down from the top bar landed on
+     * the sort tile, the one nearest to the bar (TCL, 11.12.2026). Inside the row left and right go on as usual.
+     */
+    private static final class Row extends LinearLayout {
+        Row(Context context) {
+            super(context);
+        }
+
+        @Override
+        public void addFocusables(java.util.ArrayList<View> views, int direction, int focusableMode) {
+            if (!hasFocus() && (direction == View.FOCUS_DOWN || direction == View.FOCUS_UP)) {
+                for (int i = 0; i < getChildCount(); i++) {
+                    View child = getChildAt(i);
+                    if (child.getVisibility() == View.VISIBLE && child.isFocusable()) {
+                        child.addFocusables(views, direction, focusableMode);
+                        return;
+                    }
+                }
+            }
+            super.addFocusables(views, direction, focusableMode);
+        }
     }
 
     /** A control that takes the focus with the plate of light, no highlight of the system's. */
