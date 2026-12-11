@@ -104,6 +104,16 @@ public class ChannelFragment extends MultipleRowsFragment implements ChannelView
     }
 
     @Override
+    public void onViewCreated(@androidx.annotation.NonNull android.view.View view, @androidx.annotation.Nullable android.os.Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+        if (TvHomeLook.isOn(getContext())) {
+            // The rows as Browse aligns Home's: without it Leanback's own alignment put the first heading 20 px nearer
+            // the glass's edge than on Home (Leon, 11.12.2026).
+            setAlignment(getResources().getDimensionPixelSize(com.liskovsoft.smartyoutubetv2.tv.R.dimen.lb_browse_rows_margin_top));
+        }
+    }
+
+    @Override
     public void update(com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup group) {
         super.update(group);
         // The presenter's found videos (its group 112) come next to the focus, see setPosition.

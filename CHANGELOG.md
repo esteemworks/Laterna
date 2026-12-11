@@ -2,6 +2,12 @@
 
 Laterna follows SmartTube's version numbers; each entry names the SmartTube version it is built on.
 
+## 32.87.39 (SmartTube 32.87)
+
+- A channel page's first row heading stands as far under the glass's edge as Home's: the page now aligns its rows as Home does (it stood 20 px higher)
+- Grids (Subscriptions, History, Playlists) start where Home's rows start, 56 in from the glass, instead of centring four columns 14 px further in
+- Channels: the list and the videos start 56 in from the glass and 56 below its top, as the other shelves' contents; the channels follow each other 8 apart, as the rail's sections, instead of 30
+
 ## 32.87.38 (SmartTube 32.87)
 
 - Soft shadows and glows fade out fully: each was cut straight at the distance of its blur, where it still had about a twentieth of its strength (most visible as a line above a focused card's glow)

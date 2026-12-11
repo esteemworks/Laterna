@@ -513,8 +513,14 @@ public final class TvHomeLook {
         });
         // The list 20 inside the glass's left edge; after its column the room of its own track, then the videos' own
         // margin parts them.
-        int inside = dp(c, 20);
-        list.setPaddingRelative(start + inside, list.getPaddingTop(), TvHomeGlass.pxi(c, CHANNEL_TRACK_ROOM), list.getPaddingBottom());
+        // The list and the videos start where the other shelves' contents start: the inner margin in from the glass's
+        // side and below its top (they stood 40 in and 76 below, 11.12.2026). The channels follow each other as the
+        // rail's sections do, 8 apart (Leanback's 30 spread them).
+        int inside = dp(c, GRID_MARGIN_DP);
+        int below = top + dp(c, GRID_MARGIN_DP);
+        list.setPaddingRelative(start + inside, below, TvHomeGlass.pxi(c, CHANNEL_TRACK_ROOM), list.getPaddingBottom());
+        list.setVerticalSpacing(TvHomeGlass.pxi(c, 8));
+        videos.setPadding(videos.getPaddingLeft(), below, videos.getPaddingRight(), videos.getPaddingBottom());
         TvHomeChannelMark.attach(list);
         if (list.getTag(R.id.tvhome_pane_track) == null) {
             list.setTag(R.id.tvhome_pane_track, Boolean.TRUE);
@@ -647,7 +653,10 @@ public final class TvHomeLook {
                 }
             }
             int room = (r - l) - baseStart - baseEnd - (right - left);
-            int wanted = baseStart + Math.max(0, room / 2);
+            // Four columns leave a few px over: the grid then starts where Home's rows start, so the text stands where it
+            // stood on the section before (it moved 14 px between Home and Subscriptions, 11.12.2026). Only a grid with
+            // a column's worth of room over keeps its columns in the middle.
+            int wanted = baseStart + (room > TvHomeGlass.pxi(v.getContext(), 120) ? room / 2 : 0);
             if (right > left && Math.abs(wanted - v.getPaddingStart()) > 1) {
                 v.post(() -> v.setPaddingRelative(wanted, v.getPaddingTop(), baseEnd, v.getPaddingBottom()));
             }
