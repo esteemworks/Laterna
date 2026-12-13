@@ -60,6 +60,7 @@ public class MainApplication extends MultiDexApplication implements Configuratio
         super.onCreate();
         if (com.liskovsoft.smartyoutubetv2.common.utils.LaternaKeyService.ownProcess(this)) return; // TV Home: the YouTube button's small process starts nothing of the app
         com.liskovsoft.smartyoutubetv2.common.utils.LaternaSelfUpdate.plan(this); // TV Home: Laterna updates itself in the background where the manager is missing
+        com.liskovsoft.smartyoutubetv2.common.utils.LaternaYouTubeKey.heal(this); // TV Home: the YouTube button's service up where the TV did not start it
 
         // ByeByeDPI fix
         // https://android-review.googlesource.com/c/platform/external/conscrypt/+/89408/

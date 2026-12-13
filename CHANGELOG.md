@@ -2,6 +2,12 @@
 
 Laterna follows SmartTube's version numbers; each entry names the SmartTube version it is built on.
 
+## 32.87.43 (SmartTube 32.87)
+
+- The YouTube button's service checks itself: the settings ask the system whether it really runs, and say "Running", "Off" or "Blocked by the TV". Learning no longer says no button came when the service never started
+- Where the TV keeps the service from starting (TCL's app boot guard, other makers' autostart guards), Laterna brings it up itself when it starts: it wakes the service's own process first, then switches the service off and on, and tries again up to three times. It needs WRITE_SECURE_SETTINGS, given once over adb
+- `tools/Setup-Device.ps1` sets a TV up once for Laterna and Andito, whatever its maker: WRITE_SECURE_SETTINGS, every known autostart switch, no battery limits, then a check that each switched-on service runs. `-Undo` takes it back
+
 ## 32.87.42 (SmartTube 32.87)
 
 - The remote's YouTube button can open Laterna, also where YouTube or the TV's own home screen is switched off and the button did nothing: Settings, Laterna, Remote, YouTube button. Off until switched on. A small accessibility service of Laterna's own takes that one button and passes every other key on at once; it reads nothing on the screen and is switched on once in the TV's accessibility settings. The remote of the Dynalink Google TV stick is known, any other remote's button is learned once

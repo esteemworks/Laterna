@@ -77,6 +77,9 @@
     <string name="laterna_key">YouTube-Taste</string>
     <string name="laterna_key_on">An</string>
     <string name="laterna_key_off">Aus</string>
+    <string name="laterna_key_running">Läuft</string>
+    <string name="laterna_key_blocked">Vom Fernseher blockiert</string>
+    <string name="laterna_key_blocked_words">Eingeschaltet, aber der Fernseher lässt sie nicht starten. Einmal die Geräteeinrichtung vom Computer aus laufen lassen, danach startet sie von selbst</string>
     <string name="laterna_key_open">YouTube-Taste öffnet Laterna</string>
     <string name="laterna_key_service">Laterna YouTube-Taste</string>
     <string name="laterna_key_service_description">Lässt die YouTube-Taste der Fernbedienung Laterna öffnen. Sie nimmt nur diese eine Taste und gibt jede andere sofort weiter. Sie liest nichts vom Bildschirm.</string>

@@ -59,5 +59,10 @@
                 android:name="android.accessibilityservice"
                 android:resource="@xml/laterna_key_service" />
         </service>
+        <!-- Wakes the process above before Laterna switches the service on again (LaternaKeyWake). -->
+        <service
+            android:name="com.liskovsoft.smartyoutubetv2.common.utils.LaternaKeyWake"
+            android:exported="false"
+            android:process=":keys" />
     </application>
 </manifest>

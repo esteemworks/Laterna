@@ -26,12 +26,16 @@ public class LaternaKeySettingsPresenter extends BasePresenter<Void> {
     /** What the row on Laterna's page says: on or off. */
     public String value() {
         Context context = getContext();
+        if (LaternaYouTubeKey.isOn(context) && LaternaYouTubeKey.serviceBlocked(context)) {
+            return context.getString(R.string.laterna_key_blocked);
+        }
         return context.getString(LaternaYouTubeKey.isOn(context) && !LaternaYouTubeKey.tripped(context)
-                && LaternaYouTubeKey.serviceOn(context) ? R.string.laterna_key_on : R.string.laterna_key_off);
+                && LaternaYouTubeKey.serviceRunning(context) ? R.string.laterna_key_on : R.string.laterna_key_off);
     }
 
     public void show() {
         Context context = getContext();
+        LaternaYouTubeKey.heal(context);
         AppDialogPresenter page = AppDialogPresenter.instance(context);
         page.appendSingleSwitch(UiOptionItem.from(context.getString(R.string.laterna_key_open), option -> {
             if (option.isSelected() != LaternaYouTubeKey.isOn(context)) {
@@ -42,13 +46,17 @@ public class LaternaKeySettingsPresenter extends BasePresenter<Void> {
                 false, new RowLook(0, null) {
                     @Override
                     public CharSequence value() {
-                        return context.getString(LaternaYouTubeKey.serviceOn(context) ? R.string.laterna_key_on : R.string.laterna_key_off);
+                        if (LaternaYouTubeKey.serviceRunning(context)) {
+                            return context.getString(R.string.laterna_key_running);
+                        }
+                        return context.getString(LaternaYouTubeKey.serviceOn(context) ? R.string.laterna_key_blocked : R.string.laterna_key_off);
                     }
 
                     @Nullable
                     @Override
                     public CharSequence words() {
-                        return context.getString(R.string.laterna_key_service_words);
+                        return context.getString(LaternaYouTubeKey.serviceBlocked(context)
+                                ? R.string.laterna_key_blocked_words : R.string.laterna_key_service_words);
                     }
                 }));
         page.appendSingleButton(UiOptionItem.from(context.getString(R.string.laterna_key_button), null, option -> learn(),
@@ -108,10 +116,16 @@ public class LaternaKeySettingsPresenter extends BasePresenter<Void> {
     }
 
     private boolean serviceReady() {
-        if (LaternaYouTubeKey.serviceOn(getContext())) {
+        Context context = getContext();
+        if (LaternaYouTubeKey.serviceRunning(context)) {
             return true;
         }
-        MessageHelpers.showLongMessage(getContext(), R.string.laterna_key_service_first);
+        if (LaternaYouTubeKey.serviceOn(context)) {
+            LaternaYouTubeKey.heal(context);
+            MessageHelpers.showLongMessage(context, R.string.laterna_key_blocked_words);
+            return false;
+        }
+        MessageHelpers.showLongMessage(context, R.string.laterna_key_service_first);
         return false;
     }
 

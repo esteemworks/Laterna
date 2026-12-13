@@ -1,5 +1,6 @@
 package com.liskovsoft.smartyoutubetv2.common.utils;
 
+import android.accessibilityservice.AccessibilityServiceInfo;
 import android.annotation.SuppressLint;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
@@ -14,6 +15,7 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.util.Log;
+import android.view.accessibility.AccessibilityManager;
 import android.view.InputDevice;
 import android.view.KeyEvent;
 import androidx.annotation.Nullable;
@@ -228,6 +230,72 @@ public final class LaternaYouTubeKey {
             return false;
         }
         return enabledServices(context).contains(component(context));
+    }
+
+    /**
+     * True when the system has the service bound, i.e. it runs and sees keys. The accessibility manager lists only
+     * bound services here, whatever the settings say.
+     */
+    public static boolean serviceRunning(Context context) {
+        AccessibilityManager manager = (AccessibilityManager) context.getSystemService(Context.ACCESSIBILITY_SERVICE);
+        if (manager == null) {
+            return false;
+        }
+        String mine = component(context).flattenToString();
+        for (AccessibilityServiceInfo info : manager.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)) {
+            if (info != null && mine.equals(info.getId())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Switched on in the settings, yet not running: the TV keeps it from starting. Some makers stop apps from starting
+     * their own services (TCL's app boot guard, Xiaomi's autostart, and others); which one does not matter here.
+     */
+    public static boolean serviceBlocked(Context context) {
+        return serviceOn(context) && !serviceRunning(context);
+    }
+
+    private static final long WAKE_MS = 1_000;
+    private static final long HEAL_CHECK_MS = 4_500;
+
+    /**
+     * Brings the service up where the TV did not start it, with WRITE_SECURE_SETTINGS: off and on again in the settings
+     * while Laterna runs, so the system binds it now. Called when Laterna starts and when its page opens; does nothing
+     * while the YouTube button is off or the service runs.
+     */
+    public static void heal(Context context) {
+        Context app = context.getApplicationContext();
+        if (!isOn(app) || tripped(app) || !maySwitchService(app) || serviceRunning(app)) {
+            return;
+        }
+        Log.i(TAG, serviceOn(app) ? "service on but not running: switching it off and on" : "service off: switching it on");
+        heal(app, 1);
+    }
+
+    private static final int HEAL_TRIES = 3;
+
+    private static void heal(Context app, int attempt) {
+        Handler main = new Handler(Looper.getMainLooper());
+        // The service's process first, started by Laterna itself: a binding that has to start it counts as an autostart.
+        try {
+            app.startService(new Intent(app, LaternaKeyWake.class));
+        } catch (Exception e) { // not allowed from the background on this Android; the binding may still go through
+            Log.w(TAG, "could not wake the service's process", e);
+        }
+        // Always off and on again: the system binds on the change, and a service it once failed to start stays unbound
+        // until the setting changes.
+        main.postDelayed(() -> switchService(app, false), WAKE_MS);
+        main.postDelayed(() -> switchService(app, true), WAKE_MS + 600);
+        main.postDelayed(() -> {
+            boolean runs = serviceRunning(app);
+            Log.i(TAG, "healing, try " + attempt + ": the service " + (runs ? "runs" : "still does not run"));
+            if (!runs && attempt < HEAL_TRIES && isOn(app)) {
+                heal(app, attempt + 1);
+            }
+        }, HEAL_CHECK_MS);
     }
 
     private static List<ComponentName> enabledServices(Context context) {

@@ -85,6 +85,9 @@
     <string name="laterna_key">YouTube button</string>
     <string name="laterna_key_on">On</string>
     <string name="laterna_key_off">Off</string>
+    <string name="laterna_key_running">Running</string>
+    <string name="laterna_key_blocked">Blocked by the TV</string>
+    <string name="laterna_key_blocked_words">Switched on, but the TV does not let it start. Run the device setup once from the computer, then it starts by itself</string>
     <string name="laterna_key_open">Open Laterna with the YouTube button</string>
     <string name="laterna_key_service">Laterna YouTube button</string>
     <string name="laterna_key_service_description">Lets the YouTube button of the remote open Laterna. It takes that one button and passes every other key on at once. It reads nothing on the screen.</string>
