@@ -3422,6 +3422,16 @@ public final class TvHomeLook {
                 label.setLayoutParams(params);
             }
         }
+        if (label != null) {
+            // A name longer than the open drawer reads on while its entry has the focus, as a card's title does.
+            View.OnFocusChangeListener had = view.getOnFocusChangeListener();
+            view.setOnFocusChangeListener((v, focused) -> {
+                if (had != null) {
+                    had.onFocusChange(v, focused);
+                }
+                TvHomeTicker.follow(label, focused);
+            });
+        }
         TvHomeMenu.headerItem(view);
         view.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override

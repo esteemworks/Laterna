@@ -2,6 +2,10 @@
 
 Laterna follows SmartTube's version numbers; each entry names the SmartTube version it is built on.
 
+## 32.87.41 (SmartTube 32.87)
+
+- A section name too long for the open drawer (German "Wiedergabelisten" and the like) reads on with Laterna's own ticker while its entry has the focus: a second's wait, then it glides inside its box with faded edges and back. SmartTube's endless marquee drew its moving copy without a clip and ran out over the symbol and past the glass
+
 ## 32.87.40 (SmartTube 32.87)
 
 - Cards in rows keep two lines for their title, as in grids: under a short title the channel and the facts stood higher than beside it

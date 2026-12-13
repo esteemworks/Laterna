@@ -17,7 +17,9 @@
         android:scaleType="fitCenter"
         android:contentDescription="@string/header_icon" />
 
-    <com.liskovsoft.smartyoutubetv2.tv.ui.widgets.marqueetextviewcompat.HeaderMarqueeTextViewCompat
+    <!-- A plain line: a name too long for the drawer reads on with TvHomeTicker while focused, inside its own box.
+         SmartTube's marquee drew its moving copy unclipped and ran out over the symbol and the glass. -->
+    <TextView
         android:id="@+id/header_label"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -25,9 +27,7 @@
         android:layout_marginEnd="10dp"
         android:singleLine="true"
         android:maxWidth="150sp"
-        android:marqueeRepeatLimit="marquee_forever"
-        android:ellipsize="marquee"
-        android:scrollHorizontally="true"
+        android:ellipsize="end"
         android:textSize="14sp"
         android:textStyle="bold"
         android:textColor="@color/tvhome_text"
