@@ -2,6 +2,11 @@
 
 Laterna follows SmartTube's version numbers; each entry names the SmartTube version it is built on.
 
+## 32.87.42 (SmartTube 32.87)
+
+- The remote's YouTube button can open Laterna, also where YouTube or the TV's own home screen is switched off and the button did nothing: Settings, Laterna, Remote, YouTube button. Off until switched on. A small accessibility service of Laterna's own takes that one button and passes every other key on at once; it reads nothing on the screen and is switched on once in the TV's accessibility settings. The remote of the Dynalink Google TV stick is known, any other remote's button is learned once
+- The same page measures how much later keys arrive with the service on, 20 presses without it and 20 with it. When keys reach the service late in daily use, it stops taking keys by itself and the page says when and why
+
 ## 32.87.41 (SmartTube 32.87)
 
 - A section name too long for the open drawer (German "Wiedergabelisten" and the like) reads on with Laterna's own ticker while its entry has the focus: a second's wait, then it glides inside its box with faded edges and back. SmartTube's endless marquee drew its moving copy without a clip and ran out over the symbol and past the glass
