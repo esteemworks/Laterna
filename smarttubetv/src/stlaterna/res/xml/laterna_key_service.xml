@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Laterna: the YouTube button of the remote (LaternaKeyService). It may filter keys; it switches the filter on itself,
+     only while the button is on (flagRequestFilterKeyEvents is set at run time, not here). No events, no window content.
+     The feedback type is visual, not generic: a Grundig's home screen (Android TV 11) took a service with generic
+     feedback for an aid such as switch access and changed how a click works (Andito, 01.12.2026). -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityFeedbackType="feedbackVisual"
+    android:canRequestFilterKeyEvents="true"
+    android:canRetrieveWindowContent="false"
+    android:description="@string/laterna_key_service_description"
+    android:notificationTimeout="0" />

@@ -10,6 +10,11 @@
         <provider android:authorities="io.github.esteemworks.andito.look" />
         <provider android:authorities="local.tvhome.look" />
     </queries>
+    <!-- The YouTube button (LaternaKeyService): with this, given once over adb, Laterna switches its accessibility service
+         itself. Without it the user does it in the TV's settings. -->
+    <uses-permission
+        android:name="android.permission.WRITE_SECURE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
     <application>
         <activity
             android:name="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity"
@@ -39,5 +44,20 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+        <!-- The remote's YouTube button opens Laterna (LaternaYouTubeKey). Off until the user switches it on in the TV's
+             accessibility settings. A small process of its own; reads no window content. -->
+        <service
+            android:name="com.liskovsoft.smartyoutubetv2.common.utils.LaternaKeyService"
+            android:exported="true"
+            android:label="@string/laterna_key_service"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
+            android:process=":keys">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/laterna_key_service" />
+        </service>
     </application>
 </manifest>

@@ -75,6 +75,15 @@ public class LaternaSettingsPresenter extends BasePresenter<Void> {
         appendMotion(settings);
         settings.appendCategory(OptionCategory.header(getContext().getString(R.string.laterna_group_player)));
         appendBar(settings);
+        // The remote's YouTube button opens Laterna (LaternaYouTubeKey): its own page, off until switched on.
+        settings.appendCategory(OptionCategory.header(getContext().getString(R.string.laterna_group_remote)));
+        settings.appendSingleButton(UiOptionItem.from(getContext().getString(R.string.laterna_key), option ->
+                LaternaKeySettingsPresenter.instance(getContext()).show(), false, new RowLook(0, null) {
+                    @Override
+                    public CharSequence value() {
+                        return LaternaKeySettingsPresenter.instance(getContext()).value();
+                    }
+                }));
         // Without the family's manager Laterna updates itself; with it, the manager does, and this switch would say nothing.
         if (!com.liskovsoft.smartyoutubetv2.common.utils.LaternaFamily.managerInstalled(getContext())) {
             settings.appendCategory(OptionCategory.header(getContext().getString(R.string.laterna_group_updates)));

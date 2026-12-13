@@ -72,4 +72,31 @@
     <string name="laterna_accent_andito_words">%1$s, wie gerade auf dem Startbildschirm</string>
     <string name="laterna_group_updates">Updates</string>
     <string name="laterna_update_auto">Automatisch aktualisieren</string>
+    <!-- Die YouTube-Taste der Fernbedienung öffnet Laterna. -->
+    <string name="laterna_group_remote">Fernbedienung</string>
+    <string name="laterna_key">YouTube-Taste</string>
+    <string name="laterna_key_on">An</string>
+    <string name="laterna_key_off">Aus</string>
+    <string name="laterna_key_open">YouTube-Taste öffnet Laterna</string>
+    <string name="laterna_key_service">Laterna YouTube-Taste</string>
+    <string name="laterna_key_service_description">Lässt die YouTube-Taste der Fernbedienung Laterna öffnen. Sie nimmt nur diese eine Taste und gibt jede andere sofort weiter. Sie liest nichts vom Bildschirm.</string>
+    <string name="laterna_key_service_words">Die Bedienungshilfe, die die Taste annimmt, in den Einstellungen des Fernsehers</string>
+    <string name="laterna_key_service_first">Zuerst \"Laterna YouTube-Taste\" in den Bedienungshilfen des Fernsehers einschalten</string>
+    <string name="laterna_key_button">Taste</string>
+    <string name="laterna_key_button_none">Noch nicht angelernt</string>
+    <string name="laterna_key_button_known">%1$s, bekannte Fernbedienung %2$s</string>
+    <string name="laterna_key_button_learned">%1$s auf %2$s</string>
+    <string name="laterna_key_learn_now">Jetzt die YouTube-Taste der Fernbedienung drücken</string>
+    <string name="laterna_key_learned">Angelernt: %1$s</string>
+    <string name="laterna_key_learn_none">Keine Taste gekommen. Ist die Bedienungshilfe eingeschaltet?</string>
+    <string name="laterna_key_measure">Verzögerung der Tasten messen</string>
+    <string name="laterna_key_measure_none">Noch nicht gemessen</string>
+    <string name="laterna_key_measure_start">Eine Pfeiltaste 20-mal drücken (1 von 2)</string>
+    <string name="laterna_key_measure_second">Und noch einmal 20-mal (2 von 2)</string>
+    <string name="laterna_key_measure_result">Ohne: %1$s ms, mit: %2$s ms (Median / 95 %% / langsamste). %3$s</string>
+    <string name="laterna_key_measure_fine">Auf diesem Fernseher in Ordnung.</string>
+    <string name="laterna_key_measure_slow">Auf diesem Fernseher zu langsam: YouTube-Taste aus lassen.</string>
+    <string name="laterna_key_measure_failed">Messung abgebrochen: eine Minute lang kam keine Taste.</string>
+    <string name="laterna_key_tripped">Am %1$s selbst ausgeschaltet: %2$s</string>
+    <string name="laterna_key_tripped_late">%1$d der letzten %2$d Tasten kamen später als %3$d ms, die langsamste nach %4$d ms</string>
 </resources>

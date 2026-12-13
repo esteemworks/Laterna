@@ -135,6 +135,8 @@ public class MotherActivity extends FragmentActivity {
             return true;
         }
 
+        com.liskovsoft.smartyoutubetv2.common.utils.LaternaYouTubeKey.onKey(event); // TV Home: the YouTube button's delay measurement, idle otherwise
+
         if (event.getAction() == KeyEvent.ACTION_DOWN) {
             boolean isKeepScreenOff = mScreensaverManager.isScreenOff() && Helpers.equalsAny(event.getKeyCode(),
                     new int[]{KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_VOLUME_DOWN});
