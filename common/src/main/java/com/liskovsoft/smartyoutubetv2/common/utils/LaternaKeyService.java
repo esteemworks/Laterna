@@ -2,7 +2,6 @@ package com.liskovsoft.smartyoutubetv2.common.utils;
 
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.AccessibilityServiceInfo;
-import android.annotation.SuppressLint;
 import android.app.Application;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -42,7 +41,6 @@ import java.util.Arrays;
  * settings put secure enabled_accessibility_services &lt;what was there&gt;:io.github.esteemworks.laterna/com.liskovsoft.smartyoutubetv2.common.utils.LaternaKeyService
  * settings put secure accessibility_enabled 1
  */
-@SuppressLint("NewApi")
 public class LaternaKeyService extends AccessibilityService {
     private static final String TAG = "LaternaKeys";
     private static final String PROCESS = ":keys";
@@ -78,7 +76,16 @@ public class LaternaKeyService extends AccessibilityService {
 
     /** True when this process is the service's own: the app's start does nothing more in it. */
     public static boolean ownProcess(Application app) {
-        return Build.VERSION.SDK_INT >= 28 && Application.getProcessName().endsWith(PROCESS);
+        if (Build.VERSION.SDK_INT >= 28) {
+            return Application.getProcessName().endsWith(PROCESS);
+        }
+        // Before Android 9 the process's name stands in /proc, ended by a zero.
+        try (java.io.BufferedReader in = new java.io.BufferedReader(new java.io.FileReader("/proc/self/cmdline"))) {
+            String name = in.readLine();
+            return name != null && name.trim().endsWith(PROCESS);
+        } catch (java.io.IOException e) {
+            return false;
+        }
     }
 
     private final BroadcastReceiver mChanged = new BroadcastReceiver() {

@@ -1,7 +1,9 @@
 # Laterna's releases: a tag v<SmartTube version>.<n> (such as v32.87.1) builds the signed APKs, checks the signature and
 # publishes them with the notes from CHANGELOG.md, the update manifest laterna.json (SmartTube's own update check) and
 # esteemworks-app.json (EsteemWorks.Kit, STANDARD.md, section 11), which puts Laterna into the family's catalog once the
-# repository is public. Started by hand, it builds the same files as a test and keeps them as run artifacts, without a
+# repository is public. The build for older devices (stlaternalegacy: Android 7.1, Fire OS 6) goes along as
+# Laterna-<version>-legacy.apk with an update manifest of its own, laterna-legacy.json; the catalog does not list it.
+# Started by hand, it builds the same files as a test and keeps them as run artifacts, without a
 # release.
 name: Laterna release
 
@@ -83,7 +85,7 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew --console=plain :smarttubetv:testStlaternaDebugUnitTest --tests "com.liskovsoft.smartyoutubetv2.tv.util.TvHome*"
-          ./gradlew --console=plain :smarttubetv:assembleStlaternaRelease
+          ./gradlew --console=plain :smarttubetv:assembleStlaternaRelease :smarttubetv:assembleStlaternalegacyRelease
 
       - name: Check signature and collect
         id: collect
@@ -92,8 +94,13 @@ jobs:
           apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
           name="${{ steps.version.outputs.name }}"
           mkdir -p out
-          for abi in arm64-v8a armeabi-v7a universal; do
-            src=$(ls smarttubetv/build/outputs/apk/stlaterna/release/*_"$abi".apk)
+          # The older devices take one APK: every one of them runs 32-bit code, the Fire TV sticks nothing else.
+          for abi in arm64-v8a armeabi-v7a universal legacy; do
+            if [[ "$abi" == legacy ]]; then
+              src=$(ls smarttubetv/build/outputs/apk/stlaternalegacy/release/*_armeabi-v7a.apk)
+            else
+              src=$(ls smarttubetv/build/outputs/apk/stlaterna/release/*_"$abi".apk)
+            fi
             dst="out/Laterna-$name-$abi.apk"
             cp "$src" "$dst"
             sha=$("$apksigner" verify --print-certs "$dst" | awk '/certificate SHA-256 digest/ {print $NF; exit}')
@@ -130,8 +137,10 @@ jobs:
               name: {"versionCode": code, "changelog": lines},
           }
           json.dump(manifest, open('out/laterna.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
+          manifest["package"] = {"downloadUrl": f"{base}/Laterna-{name}-legacy.apk"}
+          json.dump(manifest, open('out/laterna-legacy.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
           EOF
-          cat out/laterna.json
+          cat out/laterna.json out/laterna-legacy.json
 
       - name: Catalog file
         run: |
@@ -193,7 +202,7 @@ jobs:
         run: |
           name="${{ steps.version.outputs.name }}"
           gh release create "v$name" --title "Laterna $name" --notes-file out/NOTES.md \
-            out/Laterna-*.apk out/SHA256SUMS.txt out/laterna.json out/esteemworks-app.json             $(ls out/Laterna-banner.png 2>/dev/null)
+            out/Laterna-*.apk out/SHA256SUMS.txt out/laterna.json out/laterna-legacy.json out/esteemworks-app.json             $(ls out/Laterna-banner.png 2>/dev/null)
 
       # GitHub starts the catalog's hourly schedule only about twice a day, so a release would wait up to half a day
       # before a manager sees it (seen 10.12.2026 with 32.87.28). The organization secret CATALOG_DISPATCH, a token that

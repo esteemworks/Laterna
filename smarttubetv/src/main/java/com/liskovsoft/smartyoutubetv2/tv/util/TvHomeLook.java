@@ -3526,7 +3526,9 @@ public final class TvHomeLook {
             title.setTypeface(TvHomeGlass.text(context, 700, 28));
             title.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 28));
             title.setIncludeFontPadding(false);
-            title.setFallbackLineSpacing(false);
+            if (VERSION.SDK_INT >= 28) {
+                title.setFallbackLineSpacing(false);
+            }
             ViewGroup.LayoutParams params = title.getLayoutParams();
             if (params instanceof ViewGroup.MarginLayoutParams) {
                 // The face's line box is tall (Bricolage, 1.8 of the size here); pulled up, the channel line stands
@@ -3539,7 +3541,9 @@ public final class TvHomeLook {
             content.setTypeface(TvHomeGlass.text(context, 450, 24));
             content.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvHomeGlass.px(context, 24));
             content.setIncludeFontPadding(false);
-            content.setFallbackLineSpacing(false);
+            if (VERSION.SDK_INT >= 28) {
+                content.setFallbackLineSpacing(false);
+            }
             // The channel on a line of its own, the facts on the next.
             content.setLineSpacing(TvHomeGlass.px(context, 6), 1f);
         }

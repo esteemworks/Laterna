@@ -1,7 +1,6 @@
 package com.liskovsoft.smartyoutubetv2.common.utils;
 
 import android.accessibilityservice.AccessibilityServiceInfo;
-import android.annotation.SuppressLint;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
@@ -48,7 +47,6 @@ import java.util.Locale;
  * {@link #SERVICE_PREFS} in its process. Both are read with MODE_MULTI_PROCESS, which reads the file again when it
  * changed. Only in Laterna (API 28 and up); the service is declared in Laterna's manifest only.
  */
-@SuppressLint("NewApi")
 public final class LaternaYouTubeKey {
     private static final String TAG = "LaternaKeys";
 

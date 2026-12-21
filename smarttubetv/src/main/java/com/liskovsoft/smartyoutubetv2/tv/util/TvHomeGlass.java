@@ -303,14 +303,31 @@ public final class TvHomeGlass {
         Typeface face = sCuts.get(key);
         if (face == null) {
             try {
-                face = new Typeface.Builder(context.getAssets(), "fonts/BricolageGrotesque.ttf")
-                        .setFontVariationSettings("'wght' " + weight + ", 'wdth' " + width + ", 'opsz' " + optical).build();
+                if (android.os.Build.VERSION.SDK_INT >= 26) {
+                    face = new Typeface.Builder(context.getAssets(), "fonts/BricolageGrotesque.ttf")
+                            .setFontVariationSettings("'wght' " + weight + ", 'wdth' " + width + ", 'opsz' " + optical).build();
+                } else {
+                    face = fixedCut(context, weight, width, optical);
+                }
             } catch (Exception e) {
                 face = weight >= 600 ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT;
             }
             sCuts.put(key, face);
         }
         return face;
+    }
+
+    /**
+     * Before Android 8 a variable font shows its default cut only (800, 100, 96: the display one). The build for older
+     * devices carries the other weights as files of their own (src/stlaternalegacy/make-cuts.py).
+     */
+    private static Typeface fixedCut(Context context, int weight, int width, int optical) {
+        if (weight >= 750 && width >= 90 && optical > 48) {
+            return Typeface.createFromAsset(context.getAssets(), "fonts/BricolageGrotesque.ttf");
+        }
+        int near = weight >= 750 ? 800 : weight >= 650 ? 700 : weight >= 550 ? 600 : 500;
+        return Typeface.createFromAsset(context.getAssets(),
+                "fonts/Bricolage-" + (width < 90 ? "600-75" : near + "-100") + ".ttf");
     }
 
     /** The cut for running words of {@code sizePx} (design px): small words get the open, sturdy drawing. */

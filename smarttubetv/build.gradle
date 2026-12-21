@@ -153,6 +153,15 @@ android {
         //checkReleaseBuilds false // fix for ClassNotFoundException: com.android.tools.lint.client.api.Vendor
     }
 
+    // Laterna's two builds share everything but the update manifest they follow.
+    sourceSets {
+        stlaterna.res.srcDirs = ['src/stlaterna/res', 'src/stlaternacurrent/res']
+        stlaternalegacy {
+            manifest.srcFile 'src/stlaterna/AndroidManifest.xml'
+            res.srcDirs = ['src/stlaterna/res', 'src/stlaternalegacy/res']
+        }
+    }
+
     // gradle 4.6 migration: disable dimensions mechanism
     // more: https://proandroiddev.com/advanced-android-flavors-part-4-a-new-version-fc2ad80c01bb
     flavorDimensions "default"
@@ -172,6 +181,17 @@ android {
             applicationId "io.github.esteemworks.laterna"
             // Android 9 and up, as the launcher: the look uses APIs of 26 and 28 (Typeface.Builder, fallback line spacing).
             minSdkVersion 28
+            targetSdkVersion project.properties.compileSdkVersion
+            matchingFallbacks = ['stfdroid']
+            ndk {
+                abiFilters 'armeabi-v7a', 'arm64-v8a'
+            }
+        }
+        // Laterna for older devices, first of all Fire TV sticks with Fire OS 6 (Android 7.1): the same app and package,
+        // an APK of its own with its own update manifest (laterna-legacy.json). What Android 8 and 9 add is left out.
+        stlaternalegacy {
+            applicationId "io.github.esteemworks.laterna"
+            minSdkVersion 25
             targetSdkVersion project.properties.compileSdkVersion
             matchingFallbacks = ['stfdroid']
             ndk {

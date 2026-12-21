@@ -2,6 +2,11 @@
 
 Laterna follows SmartTube's version numbers; each entry names the SmartTube version it is built on.
 
+## 32.87.44 (SmartTube 32.87)
+
+- Laterna for older devices, first of all Fire TV sticks with Fire OS 6 (Android 7.1): an APK of its own, `Laterna-32.87.44-legacy.apk`, with the same look. It looks for its own updates, loads them and offers them at the bell; Android before 12 asks once before it installs one
+- Nothing changes for Android 9 and later
+
 ## 32.87.43 (SmartTube 32.87)
 
 - The YouTube button's service checks itself: the settings ask the system whether it really runs, and say "Running", "Off" or "Blocked by the TV". Learning no longer says no button came when the service never started

@@ -47,10 +47,11 @@ import java.util.Set;
  * against the release's esteemworks-app.json, and its signing certificate against the one the release names.
  *
  * With the manager installed, Laterna installs no update itself: it opens the manager, which stays the installer of
- * record and keeps the silent updates of Android 12 and later. Only in Laterna, which starts at Android 9 (API 28); other
- * builds never get here.
+ * record and keeps the silent updates of Android 12 and later. Only in Laterna; other builds never get here.
+ *
+ * The family itself starts at Android 9 (API 28). On anything older (the build stlaternalegacy, Fire OS 6) there is no
+ * manager ([supported]): Laterna follows its own manifest and installs its updates itself.
  */
-@android.annotation.TargetApi(28)
 public final class LaternaFamily {
     public static final String ID = "laterna";
     public static final String MANAGER = "io.github.esteemworks.apps";
@@ -81,7 +82,15 @@ public final class LaternaFamily {
         return context != null && context.getResources().getBoolean(R.bool.laterna);
     }
 
+    /** Whether the family's manager can serve this TV: its catalog names Laterna's build for Android 9 and up. */
+    public static boolean supported() {
+        return Build.VERSION.SDK_INT >= 28;
+    }
+
     public static boolean managerInstalled(Context context) {
+        if (!supported()) {
+            return false;
+        }
         try {
             context.getPackageManager().getPackageInfo(MANAGER, 0);
             return true;
@@ -180,6 +189,9 @@ public final class LaternaFamily {
 
     /** The row's action without the manager: installs it from its newest release, off the main thread. */
     public static void getManager(Context context) {
+        if (Build.VERSION.SDK_INT < 28) {
+            return;
+        }
         Context app = context.getApplicationContext();
         if (!app.getPackageManager().canRequestPackageInstalls()) {
             say(app, app.getString(R.string.laterna_family_allow));
@@ -213,6 +225,7 @@ public final class LaternaFamily {
 
     /** Null when Android took the APK, else what went wrong, in words. */
     @Nullable
+    @androidx.annotation.RequiresApi(28)
     private static String install(Context context) throws IOException, JSONException {
         JSONObject json = new JSONObject(new String(fetch("https://github.com/" + MANAGER_REPO
                 + "/releases/latest/download/esteemworks-app.json", null), "UTF-8"));
@@ -345,6 +358,7 @@ public final class LaternaFamily {
     }
 
     /** SHA-256 of the certificates an APK file is signed with. */
+    @androidx.annotation.RequiresApi(28)
     static Set<String> certs(Context context, File apk) {
         Set<String> result = new HashSet<>();
         PackageInfo info = context.getPackageManager().getPackageArchiveInfo(apk.getPath(), PackageManager.GET_SIGNING_CERTIFICATES);

@@ -13,6 +13,7 @@ SmartTube, Google or YouTube. Made with AI.
 | --- | --- |
 | EsteemWorks, the family's app manager | Install [EsteemWorks for Android TV](https://github.com/esteemworks/app-manager/releases/latest) once; it installs Laterna and keeps it up to date |
 | The APK | `arm64-v8a` for most TVs, `armeabi-v7a` for older 32-bit ones, from the [releases](../../releases/latest) |
+| Fire TV with Fire OS 6, Android 7.1 and 8 | The APK named `legacy`, from the [releases](../../releases/latest) |
 
 ## What Laterna adds
 
@@ -32,7 +33,8 @@ Everything else is SmartTube as it is. Choosing another color scheme under Setti
 
 ## Install
 
-Laterna needs Android 9 or later. The simplest way is EsteemWorks for Android TV (above). By hand, take the APK from
+Laterna needs Android 9 or later; for Android 7.1 and 8, such as a Fire TV stick with Fire OS 6, there is the APK named
+`legacy`. It finds and loads its updates itself and asks before it installs one; EsteemWorks does not serve it. The simplest way is EsteemWorks for Android TV (above). By hand, take the APK from
 the [releases](../../releases/latest) and install it from a USB stick, or with ADB:
 
 ```
@@ -86,6 +88,7 @@ can be merged:
 | `TvHomeGlass.java` | glass, shadows, focus, fonts, motion |
 | `TvHomeLook.java` | the screens; `TvHomeLook.isOn` switches the whole look |
 | `TvHomeMenu.java`, `TvHomeRail.java`, `TvHomeScene.java`, `TvHomePreferences.java` | menu, rail, night scene, settings |
+| `smarttubetv/src/stlaternalegacy/` | the build for Android 7.1 and 8: its update manifest and fixed font cuts; all else is shared with `stlaterna` |
 | `smarttubetv/src/stlaterna/` | icon, banner, start window, Laterna's texts; `art/` holds the sources and the script that renders them |
 
 A change to a SmartTube file is a single line marked `// TV Home`.

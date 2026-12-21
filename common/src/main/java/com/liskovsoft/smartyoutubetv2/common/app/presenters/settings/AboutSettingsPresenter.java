@@ -118,6 +118,9 @@ public class AboutSettingsPresenter extends BasePresenter<Void> {
      * Laterna's page; without, "Get EsteemWorks" installs it from its newest release.
      */
     private void appendFamily(AppDialogPresenter settingsPresenter) {
+        if (!LaternaFamily.supported()) {
+            return;
+        }
         settingsPresenter.appendCategory(OptionCategory.header(getContext().getString(R.string.laterna_family_group)));
         if (LaternaFamily.managerInstalled(getContext())) {
             settingsPresenter.appendSingleButton(UiOptionItem.from(getContext().getString(R.string.laterna_family_open), null,

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The build for older devices follows a manifest of its own, which names its own APK. Laterna checks its own GitHub releases; the workflow laterna-release.yml publishes this manifest with every release. -->
+<resources>
+    <string-array name="update_urls">
+        <item>https://github.com/esteemworks/Laterna/releases/latest/download/laterna-legacy.json</item>
+    </string-array>
+</resources>

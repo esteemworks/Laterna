@@ -37,7 +37,6 @@ import java.util.Set;
  * up: the update keeps waiting at the bell. With the manager installed, the manager does it. Settings, Laterna, Update
  * automatically turns it off.
  */
-@android.annotation.TargetApi(28)
 public final class LaternaSelfUpdate {
     private static final int JOB = 0x1A7E;
     private static final long EVERY = 6 * 60 * 60 * 1000L;
